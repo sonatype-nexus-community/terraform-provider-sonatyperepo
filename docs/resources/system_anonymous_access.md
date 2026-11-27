@@ -15,7 +15,7 @@ Manage Anonymous Access
 ```terraform
 resource "sonatyperepo_system_anonymous_access" "anonymous_access" {
   enabled    = true
-  realm_name = "NexusAuthenticatingRealm"
+  realm_name = "NexusAuthorizingRealm"
   user_id    = "anonymous"
 }
 ```
