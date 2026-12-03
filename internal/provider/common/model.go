@@ -51,6 +51,19 @@ func (p *SonatypeDataSourceData) ClusterNodeCount(ctx context.Context, respDiags
 	// Services exists, so it must call the bootstrap (V382) client directly.
 	apiResponse, httpResponse, err := p.Client.StatusAPI.GetClusterSystemStatusChecks(p.AuthContext(ctx)).Execute()
 
+	// Sonatype Nexus Repository Cloud does not expose the cluster status check and answers 404,
+	// which the API client reports as an error.
+	if err != nil && httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
+		sharederr.HandleAPIWarning(
+			"Sonatype Nexus Repository Cluster Node Count is not available - assuming a single node",
+			&err,
+			httpResponse,
+			respDiags,
+		)
+		p.NodeCount = 1
+		return
+	}
+
 	if err != nil {
 		sharederr.HandleAPIError(
 			"Unable to check Sonatype Nexus Repository Cluster Node Count",

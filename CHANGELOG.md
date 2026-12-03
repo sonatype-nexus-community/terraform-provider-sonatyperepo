@@ -1,5 +1,10 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
+## 1.22.2 (Unreleased)
+
+BUG FIXES:
+* Fixed the provider failing to configure with `Unable to check Sonatype Nexus Repository Cluster Node Count` (`404 Not Found`) against Sonatype Nexus Repository Cloud (SaaS) [GH-551] - Nexus Repository Cloud does not expose the cluster status check (`/service/rest/beta/status/check/cluster`), and the 404 was treated as fatal before any Data Source or Resource was read. A 404 from that check now produces a warning and a single node is assumed, as already happened for other unexpected responses. All other failures (credentials, permissions, networking) still stop the provider. Because a single node is assumed, `cluster_stabilisation_delay_ms` is not applied
+
 ## 1.22.1 Nov 12, 2026
 
 BUG FIXES:
