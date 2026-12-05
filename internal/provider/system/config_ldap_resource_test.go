@@ -251,7 +251,7 @@ resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
 				ImportState:             true,
 				ImportStateId:           "Test LDAP Simple Auth",
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"auth_password"}, // password is write-only
+				ImportStateVerifyIgnore: []string{"auth_password", "auth_realm", "last_updated"}, // write-only, not-sent for SIMPLE auth, not set during import
 			},
 		},
 	})
