@@ -28,6 +28,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
@@ -143,7 +144,8 @@ func capabilityListServer(t *testing.T, failures int32, failureStatus int) (*htt
 	return server, &requests
 }
 
-// capabilityServices builds each client generation's CapabilityService against a server URL.
+// capabilityServices builds each client generation's CapabilityService, and the Nexus Repository
+// Cloud one, against a server URL.
 func capabilityServices(url string) map[string]CapabilityService {
 	c382 := sonatyperepoV382.NewConfiguration()
 	c382.Servers = sonatyperepoV382.ServerConfigurations{{URL: url}}
@@ -151,16 +153,20 @@ func capabilityServices(url string) map[string]CapabilityService {
 	c395.Servers = sonatyperepoV395.ServerConfigurations{{URL: url}}
 	c397 := sonatyperepoV397.NewConfiguration()
 	c397.Servers = sonatyperepoV397.ServerConfigurations{{URL: url}}
+	cCloud := sonatyperepoCloud.NewConfiguration()
+	cCloud.Servers = sonatyperepoCloud.ServerConfigurations{{URL: url}}
 	return map[string]CapabilityService{
-		"V382": &capabilityServiceV382{client: sonatyperepoV382.NewAPIClient(c382)},
-		"V395": &capabilityServiceV395{client: sonatyperepoV395.NewAPIClient(c395)},
-		"V397": &capabilityServiceV397{client: sonatyperepoV397.NewAPIClient(c397)},
+		"V382":  &capabilityServiceV382{client: sonatyperepoV382.NewAPIClient(c382)},
+		"V395":  &capabilityServiceV395{client: sonatyperepoV395.NewAPIClient(c395)},
+		"V397":  &capabilityServiceV397{client: sonatyperepoV397.NewAPIClient(c397)},
+		"Cloud": &capabilityServiceCloud{client: sonatyperepoCloud.NewAPIClient(cCloud)},
 	}
 }
 
-// TestCapabilityListRetriesServerErrors covers #537 for every client generation: a 500 from the
-// capability list (what Nexus returns, intermittently, while repositories are being deleted) is
-// retried and the capability is found, instead of surfacing as an error.
+// TestCapabilityListRetriesServerErrors covers #537 for every client generation, and Nexus
+// Repository Cloud: a 500 from the capability list (what Nexus returns, intermittently, while
+// repositories are being deleted) is retried and the capability is found, instead of surfacing as
+// an error.
 func TestCapabilityListRetriesServerErrors(t *testing.T) {
 	noDelays(t)
 
