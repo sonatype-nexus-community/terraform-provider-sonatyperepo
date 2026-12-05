@@ -34,3 +34,13 @@ provider "sonatyperepo" {
   password     = "password"
   version_hint = "3.89.1-01 (PRO)"
 }
+
+# Sonatype Nexus Repository Cloud is detected automatically when the URL host matches
+# *.repo.sonatype.app. Set cloud_mode to "on" or "off" only to override detection
+# (this can also be set using the NXRM_CLOUD_MODE environment variable):
+provider "sonatyperepo" {
+  url        = "https://my-sonatype-nexus-repository.tld:port"
+  username   = "username"
+  password   = "password"
+  cloud_mode = "off"
+}
