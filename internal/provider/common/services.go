@@ -145,13 +145,16 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 
 // NewServicesCloud resolves domain services for Nexus Repository Cloud, which has its own API
 // client instead of one of the on-premise generations above, and so is never chosen by version.
-// Only Repository has a Cloud adapter so far. Every other service is deliberately nil: either
+// A service without a Cloud adapter here is deliberately nil: either
 // its Cloud adapter has not been written yet, or Cloud has no such API (for example blob
 // stores). Callers must not reach a nil service. TestNewServicesCloud names every service
 // expected to be nil, so a service added to Services has to be classified for Cloud there.
 func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
 	return Services{
+		Status:          &statusServiceCloud{client: client},
+		Task:            &taskServiceCloud{client: client},
 		Repository:      &repositoryManagementServiceCloud{client: client},
+		Capability:      &capabilityServiceCloud{client: client},
 		Privilege:       &privilegeServiceCloud{client: client},
 		ContentSelector: &contentSelectorServiceCloud{client: client},
 		Role:            &roleServiceCloud{client: client},
