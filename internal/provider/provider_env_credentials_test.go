@@ -115,34 +115,22 @@ func TestAccProviderMissingCredentialsError(t *testing.T) {
 		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
 	}
 
-	// Save original values and whether they were set
-	origUrl, origUrlSet := os.LookupEnv("NXRM_SERVER_URL")
-	origUsername, origUsernameSet := os.LookupEnv("NXRM_SERVER_USERNAME")
-	origPassword, origPasswordSet := os.LookupEnv("NXRM_SERVER_PASSWORD")
+	// Use t.Setenv to set placeholder values; t.Setenv automatically restores
+	// original state (including unset) on test cleanup. Then unset them to test
+	// the missing-credentials error path.
+	t.Setenv("NXRM_SERVER_URL", "")
+	t.Setenv("NXRM_SERVER_USERNAME", "")
+	t.Setenv("NXRM_SERVER_PASSWORD", "")
 
-	// Clear the env vars to force an error
-	os.Unsetenv("NXRM_SERVER_URL")
-	os.Unsetenv("NXRM_SERVER_USERNAME")
-	os.Unsetenv("NXRM_SERVER_PASSWORD")
-
-	// Restore original state after test
-	defer func() {
-		if origUrlSet {
-			os.Setenv("NXRM_SERVER_URL", origUrl)
-		} else {
-			os.Unsetenv("NXRM_SERVER_URL")
-		}
-		if origUsernameSet {
-			os.Setenv("NXRM_SERVER_USERNAME", origUsername)
-		} else {
-			os.Unsetenv("NXRM_SERVER_USERNAME")
-		}
-		if origPasswordSet {
-			os.Setenv("NXRM_SERVER_PASSWORD", origPassword)
-		} else {
-			os.Unsetenv("NXRM_SERVER_PASSWORD")
-		}
-	}()
+	if err := os.Unsetenv("NXRM_SERVER_URL"); err != nil {
+		t.Fatalf("failed to unset NXRM_SERVER_URL: %v", err)
+	}
+	if err := os.Unsetenv("NXRM_SERVER_USERNAME"); err != nil {
+		t.Fatalf("failed to unset NXRM_SERVER_USERNAME: %v", err)
+	}
+	if err := os.Unsetenv("NXRM_SERVER_PASSWORD"); err != nil {
+		t.Fatalf("failed to unset NXRM_SERVER_PASSWORD: %v", err)
+	}
 
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){
