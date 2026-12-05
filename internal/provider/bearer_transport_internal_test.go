@@ -40,7 +40,6 @@ const (
 	wantBearerAuthorization = "Bearer " + testBearerToken
 	testBasicUsername       = "basic-user"
 	testBasicPassword       = "basic-password"
-	writablePath            = "/service/rest/v1/status/writable"
 	authorizationHeader     = "Authorization"
 	// noAuthorization is what authorizationRecorder records for a request sent without credentials.
 	noAuthorization = "<none>"
