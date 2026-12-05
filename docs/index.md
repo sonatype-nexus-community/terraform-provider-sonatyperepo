@@ -60,6 +60,16 @@ provider "sonatyperepo" {
   password     = "password"
   version_hint = "3.89.1-01 (PRO)"
 }
+
+# Sonatype Nexus Repository Cloud is detected automatically when the URL host matches
+# *.repo.sonatype.app. Set cloud_mode to "on" or "off" only to override detection
+# (this can also be set using the NXRM_CLOUD_MODE environment variable):
+provider "sonatyperepo" {
+  url        = "https://my-sonatype-nexus-repository.tld:port"
+  username   = "username"
+  password   = "password"
+  cloud_mode = "off"
+}
 ```
 
 ## Environment Variables
@@ -73,6 +83,7 @@ The provider supports the following environment variables for authentication and
 | `NXRM_SERVER_URL` | Sonatype Nexus Repository Server URL | `url` |
 | `NXRM_SERVER_USERNAME` | Username for authentication | `username` |
 | `NXRM_SERVER_PASSWORD` | Password for authentication | `password` |
+| `NXRM_CLOUD_MODE` | Sonatype Nexus Repository Cloud mode: `auto`, `on` or `off` | `cloud_mode` |
 
 ### Precedence
 
@@ -256,6 +267,21 @@ You can achieve this in a few ways, depending on your infrastructure:
 ### Optional
 
 - `api_base_path` (String) Base Path at which the API is present - defaults to `/service/rest`. This only needs to be set if you run Sonatype Nexus Repository at a Base Path that is not `/`.
+- `cloud_mode` (String) Whether the provider is connecting to Sonatype Nexus Repository Cloud. One of `auto`, `on` or `off` - defaults to `auto`. Can also be set using the `NXRM_CLOUD_MODE` environment variable.
+
+Cloud mode is decided by the first of these rules that applies:
+
+1. `cloud_mode` in the provider configuration, if set to `on` or `off`.
+2. Otherwise the `NXRM_CLOUD_MODE` environment variable, if set to `on` or `off`.
+3. Otherwise automatic detection: Cloud mode is on if the host of `url` matches `*.repo.sonatype.app`.
+4. Otherwise Cloud mode is off.
+
+`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.
+
+In Cloud mode the provider does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, and does not check the cluster status.
+
+> [!NOTE]
+> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.
 - `cluster_stabilisation_delay_ms` (Number) Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node.
 				
 > [!NOTE]
