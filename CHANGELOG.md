@@ -5,6 +5,9 @@
 DOCUMENTATION:
 * `sonatyperepo_cleanup_policy` resource documentation now states that Cleanup Policies require Nexus Repository PRO. The cleanup policy REST endpoint returns `404 Not Found` on Community Edition (OSS) [GH-549]
 
+BUG FIXES:
+* Provider prompts for `url`, `username`, `password` even when `NXRM_SERVER_URL`, `NXRM_SERVER_USERNAME`, `NXRM_SERVER_PASSWORD` environment variables are set [GH-548] - these attributes were marked `Required` in the schema, so Terraform prompted for them before the provider's `Configure` method ran. They are now `Optional`, and validation after environment-variable resolution gives a clear error if a value is missing from both the provider block and its corresponding environment variable
+
 ## 1.22.1 Nov 12, 2026
 
 BUG FIXES:
