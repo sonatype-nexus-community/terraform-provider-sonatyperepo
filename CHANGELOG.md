@@ -1,6 +1,6 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
-## 1.23.0 (Unreleased)
+## 1.22.2 (Unreleased)
 
 DOCUMENTATION:
 * `sonatyperepo_cleanup_policy` resource documentation now states that Cleanup Policies require Nexus Repository PRO. The cleanup policy REST endpoint returns `404 Not Found` on Community Edition (OSS) [GH-549]
