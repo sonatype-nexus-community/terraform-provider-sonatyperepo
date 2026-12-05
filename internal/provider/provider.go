@@ -77,6 +77,7 @@ type SonatypeRepoProviderModel struct {
 	Username                    types.String `tfsdk:"username"`
 	Password                    types.String `tfsdk:"password"`
 	ApiBasePath                 types.String `tfsdk:"api_base_path"`
+	CloudMode                   types.String `tfsdk:"cloud_mode"`
 	ClusterStabilisationDelayMs types.Int32  `tfsdk:"cluster_stabilisation_delay_ms"`
 	VersionHint                 types.String `tfsdk:"version_hint"`
 }
@@ -105,6 +106,22 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 			"api_base_path": schema.StringAttribute{
 				Optional:            true,
 				MarkdownDescription: "Base Path at which the API is present - defaults to `/service/rest`. This only needs to be set if you run Sonatype Nexus Repository at a Base Path that is not `/`.",
+			},
+			"cloud_mode": schema.StringAttribute{
+				MarkdownDescription: "Whether the provider is connecting to Sonatype Nexus Repository Cloud. One of `auto`, `on` or `off` - defaults to `auto`. Can also be set using the `NXRM_CLOUD_MODE` environment variable.\n\n" +
+					"Cloud mode is decided by the first of these rules that applies:\n\n" +
+					"1. `cloud_mode` in the provider configuration, if set to `on` or `off`.\n" +
+					"2. Otherwise the `NXRM_CLOUD_MODE` environment variable, if set to `on` or `off`.\n" +
+					"3. Otherwise automatic detection: Cloud mode is on if the host of `url` matches `*.repo.sonatype.app`.\n" +
+					"4. Otherwise Cloud mode is off.\n\n" +
+					"`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.\n\n" +
+					"In Cloud mode the provider does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, and does not check the cluster status.\n\n" +
+					"> [!NOTE]\n" +
+					"> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.",
+				Optional: true,
+				Validators: []validator.String{
+					stringvalidator.OneOf(common.AllCloudModes()...),
+				},
 			},
 			"cluster_stabilisation_delay_ms": schema.Int32Attribute{
 				Optional: true,
@@ -160,9 +177,15 @@ func (p *SonatypeRepoProvider) Configure(ctx context.Context, req provider.Confi
 		return
 	}
 
-	ds := p.createBootstrapClient(nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs)
+	cloudMode := p.resolveCloudMode(ctx, resp, &config, nxrmUrl)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	// Do Checks
+	ds := p.createBootstrapClient(nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs)
+	ds.CloudMode = cloudMode
+
+	// Do Checks (in Cloud mode these do not use the Server header and skip the cluster check)
 	p.checkVersion(ctx, &ds, resp, versionHint)
 	ds.ClusterNodeCount(ctx, &resp.Diagnostics)
 
@@ -236,6 +259,14 @@ func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, 
 		)
 	}
 
+	if config.CloudMode.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("cloud_mode"),
+			"Cloud mode is unknown",
+			"The provider cannot work with an unknown cloud_mode. Supply a concrete value in the provider block or via the NXRM_CLOUD_MODE environment variable.",
+		)
+	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -270,6 +301,19 @@ func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, 
 			"The provider cannot be configured without a password. Set the `password` attribute in the provider block or set the `NXRM_SERVER_PASSWORD` environment variable.",
 		)
 	}
+}
+
+// resolveCloudMode decides whether the provider runs in Sonatype Nexus Repository Cloud mode and logs why
+// (see common.ResolveCloudMode for the precedence rules).
+func (p *SonatypeRepoProvider) resolveCloudMode(ctx context.Context, resp *provider.ConfigureResponse, config *SonatypeRepoProviderModel, nxrmUrl string) bool {
+	decision, diags := common.ResolveCloudMode(config.CloudMode.ValueString(), os.Getenv(common.CLOUD_MODE_ENV_VAR), nxrmUrl)
+	resp.Diagnostics.Append(diags...)
+	if diags.HasError() {
+		return false
+	}
+
+	tflog.Info(ctx, decision.String())
+	return decision.Enabled
 }
 
 func (p *SonatypeRepoProvider) apiClientConfiguration(nxrmUrl, apiBasePath string) *sonatyperepo.Configuration {
@@ -347,6 +391,7 @@ func (p *SonatypeRepoProvider) createRealClient(nxrmUrl, apiBasePath string, ds 
 	clientV397 := sonatyperepoV397.NewAPIClient(configurationV397)
 
 	// 5. Resolve domain services to the client generation matching the connected server
+	// (in Cloud mode NxrmVersion is the version_hint or common.CloudModeVersion())
 	ds.Services = common.NewServices(ds.NxrmVersion, ds.Client, clientV395, clientV397)
 }
 
