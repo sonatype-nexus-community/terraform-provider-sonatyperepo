@@ -59,11 +59,11 @@ func configureRequest(t *testing.T, p *SonatypeRepoProvider, values map[string]s
 	}
 }
 
-// setCredentialEnvironment sets every NXRM_SERVER_* credential variable, to "" (not set) unless
-// given in env, so the developer's own environment cannot affect the test.
+// setCredentialEnvironment sets every NXRM_SERVER_* credential variable and NXRM_CLOUD_MODE, to ""
+// (not set) unless given in env, so the developer's own environment cannot affect the test.
 func setCredentialEnvironment(t *testing.T, env map[string]string) {
 	t.Helper()
-	for _, key := range []string{"NXRM_SERVER_URL", "NXRM_SERVER_USERNAME", "NXRM_SERVER_PASSWORD", "NXRM_SERVER_BEARER_TOKEN"} {
+	for _, key := range []string{"NXRM_SERVER_URL", "NXRM_SERVER_USERNAME", "NXRM_SERVER_PASSWORD", "NXRM_SERVER_BEARER_TOKEN", common.CLOUD_MODE_ENV_VAR} {
 		t.Setenv(key, env[key])
 	}
 }
@@ -82,19 +82,35 @@ func nexusFixture(serverHeader string) http.HandlerFunc {
 	}
 }
 
+// cloudFixture answers like Sonatype Nexus Repository Cloud: no Server header and no cluster
+// status check, and every other request with 200.
+func cloudFixture() http.HandlerFunc {
+	return func(w http.ResponseWriter, req *http.Request) {
+		if strings.HasSuffix(req.URL.Path, "/status/check/cluster") {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	}
+}
+
 // TestConfigureAuthenticatesEveryRequest configures the provider against a fixture server and
 // then sends a request through the bootstrap (V382) client and through the domain services of
 // the client generation chosen for the server version - as resources do - checking the
-// Authorization header of every request and that no secret is logged.
+// Authorization header of every request and that no secret is logged. In Cloud mode the cluster
+// status check is not sent, so the server receives one request fewer.
 func TestConfigureAuthenticatesEveryRequest(t *testing.T) {
 	wantBasic := "Basic " + base64.StdEncoding.EncodeToString([]byte(testBasicUsername+":"+testBasicPassword))
 	// The start-up writable check is sent without the request context's Basic credentials, the
 	// cluster check and later requests with them.
 	wantBasicSequence := []string{noAuthorization, wantBasic, wantBasic, wantBasic}
 	wantBearerSequence := []string{wantBearerAuthorization, wantBearerAuthorization, wantBearerAuthorization, wantBearerAuthorization}
+	wantCloudBasicSequence := []string{noAuthorization, wantBasic, wantBasic}
+	wantCloudBearerSequence := []string{wantBearerAuthorization, wantBearerAuthorization, wantBearerAuthorization}
 
 	cases := map[string]struct {
 		serverHeader string
+		cloud        bool
 		block        map[string]string
 		env          map[string]string
 		want         []string
@@ -141,10 +157,35 @@ func TestConfigureAuthenticatesEveryRequest(t *testing.T) {
 			env:          map[string]string{"NXRM_SERVER_USERNAME": testBasicUsername, "NXRM_SERVER_PASSWORD": testBasicPassword},
 			want:         wantBasicSequence,
 		},
+		"cloud_mode on with a bearer token in the provider block": {
+			cloud: true,
+			block: map[string]string{"cloud_mode": "on", "bearer_token": testBearerToken},
+			want:  wantCloudBearerSequence,
+		},
+		"NXRM_CLOUD_MODE on with a bearer token from NXRM_SERVER_BEARER_TOKEN": {
+			cloud: true,
+			env:   map[string]string{common.CLOUD_MODE_ENV_VAR: "on", "NXRM_SERVER_BEARER_TOKEN": testBearerToken},
+			want:  wantCloudBearerSequence,
+		},
+		"cloud_mode on with a bearer token in the provider block and username and password in the environment": {
+			cloud: true,
+			block: map[string]string{"cloud_mode": "on", "bearer_token": testBearerToken},
+			env:   map[string]string{"NXRM_SERVER_USERNAME": envUsername, "NXRM_SERVER_PASSWORD": envPassword},
+			want:  wantCloudBearerSequence,
+		},
+		"cloud_mode on with username and password in the provider block": {
+			cloud: true,
+			block: map[string]string{"cloud_mode": "on", "username": testBasicUsername, "password": testBasicPassword},
+			want:  wantCloudBasicSequence,
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			server := newAuthorizationRecorder(t, nexusFixture(tc.serverHeader))
+			handler := nexusFixture(tc.serverHeader)
+			if tc.cloud {
+				handler = cloudFixture()
+			}
+			server := newAuthorizationRecorder(t, handler)
 			setCredentialEnvironment(t, tc.env)
 			block := map[string]string{"url": server.URL}
 			for k, v := range tc.block {
@@ -160,6 +201,7 @@ func TestConfigureAuthenticatesEveryRequest(t *testing.T) {
 			require.False(t, resp.Diagnostics.HasError(), "unexpected errors: %v", diagnosticSummaries(resp.Diagnostics))
 			ds, ok := resp.ResourceData.(common.SonatypeDataSourceData)
 			require.True(t, ok)
+			assert.Equal(t, tc.cloud, ds.IsCloud())
 			_, err := ds.Client.StatusAPI.IsWritable(ds.AuthContext(ctx)).Execute()
 			require.NoError(t, err)
 			_, err = ds.Services.Status.IsWritable(ds.AuthContext(ctx))
