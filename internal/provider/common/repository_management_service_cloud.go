@@ -20,6 +20,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"reflect"
 
@@ -40,6 +42,15 @@ const (
 	// blobStoreNameJSONKey is the JSON key of the blob store name on the V382 storage attribute types.
 	blobStoreNameJSONKey = "blobStoreName"
 )
+
+// errCloudNotYetImplemented is wrapped by every RepositoryManagementService method the Cloud
+// adapter does not implement yet, so callers and tests can recognise it with errors.Is.
+var errCloudNotYetImplemented = errors.New("not yet implemented for Nexus Repository Cloud")
+
+// Compile-time check that the Cloud adapter implements the whole interface. Methods that are
+// not implemented yet live in the repository_management_service_cloud_*_stubs.go files, one per
+// format, which are deleted as each format is implemented.
+var _ RepositoryManagementService = (*repositoryManagementServiceCloud)(nil)
 
 // repositoryManagementServiceCloud implements RepositoryManagementService against the Nexus
 // Repository Cloud API client. Like the V395 and V397 adapters, it bridges to and from V382
@@ -71,6 +82,13 @@ func (s *repositoryManagementServiceCloud) ListRepositories(ctx context.Context)
 		return nil, httpResponse, err
 	}
 	return result, httpResponse, nil
+}
+
+// cloudNotYetImplemented returns the error for a repository format and type the Cloud adapter
+// does not implement yet, for example "Alpine group repositories are not yet implemented for
+// Nexus Repository Cloud".
+func cloudNotYetImplemented(format string, repositoryType string) error {
+	return fmt.Errorf("%s %s repositories are %w", format, repositoryType, errCloudNotYetImplemented)
 }
 
 // IsAbsentBlobStoreName reports whether blobStoreName, as found on a V382 storage attribute
