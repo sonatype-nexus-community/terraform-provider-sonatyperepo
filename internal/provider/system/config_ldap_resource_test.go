@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 const (
@@ -252,6 +253,52 @@ resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
 				ImportStateId:           "Test LDAP Simple Auth",
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"auth_password", "auth_realm", "last_updated"}, // write-only, not-sent for SIMPLE auth, not set during import
+			},
+			// After import, apply the same config again to verify no unexpected drift
+			// This tests the real-world scenario: import existing LDAP, then plan with config
+			{
+				Config: utils_test.ProviderConfig + `
+resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
+  name                      = "Test LDAP Simple Auth"
+  protocol                  = "LDAP"
+  hostname                  = "ldap.example.local"
+  port                      = 389
+  search_base               = "dc=example,dc=local"
+  auth_scheme               = "SIMPLE"
+  auth_username             = "cn=admin,dc=example,dc=local"
+  auth_password             = "testpassword"
+  auth_realm                = ""  // After import this was null, first apply reconciles
+  user_object_class         = "inetOrgPerson"
+  user_id_attribute         = "uid"
+  user_real_name_attribute  = "cn"
+  user_email_name_attribute = "mail"
+  connection_timeout        = 30
+}`,
+			},
+			// After the reconciliation apply above, verify subsequent plans are empty (true idempotency)
+			{
+				Config: utils_test.ProviderConfig + `
+resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
+  name                      = "Test LDAP Simple Auth"
+  protocol                  = "LDAP"
+  hostname                  = "ldap.example.local"
+  port                      = 389
+  search_base               = "dc=example,dc=local"
+  auth_scheme               = "SIMPLE"
+  auth_username             = "cn=admin,dc=example,dc=local"
+  auth_password             = "testpassword"
+  auth_realm                = ""  // Should now be in sync with state
+  user_object_class         = "inetOrgPerson"
+  user_id_attribute         = "uid"
+  user_real_name_attribute  = "cn"
+  user_email_name_attribute = "mail"
+  connection_timeout        = 30
+}`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
 			},
 		},
 	})

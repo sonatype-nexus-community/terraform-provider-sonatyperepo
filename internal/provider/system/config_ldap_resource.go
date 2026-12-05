@@ -276,7 +276,7 @@ func (r *systemConfigLdapResource) Update(ctx context.Context, req resource.Upda
 
 }
 
-	// Delete deletes the resource and removes the Terraform state on success.
+// Delete deletes the resource and removes the Terraform state on success.
 func (r *systemConfigLdapResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	// Retrieve values from state
 	var state model.LdapServerModel
