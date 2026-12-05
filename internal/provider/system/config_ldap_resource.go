@@ -81,7 +81,7 @@ func (r *systemConfigLdapResource) Schema(_ context.Context, _ resource.SchemaRe
 			),
 			"auth_username": schema.ResourceOptionalString("This must be a fully qualified username if simple authentication is used. Required if authScheme other than NONE."),
 			"auth_password": schema.ResourceSensitiveString("The password to bind with. Required if authScheme other than NONE."),
-			"auth_realm":    schema.ResourceOptionalString("The SASL realm to bind to. Required if authScheme is CRAM_MD5 or DIGEST_MD5."),
+			"auth_realm":    schema.ResourceOptionalString("The SASL realm to bind to. Required if authScheme is CRAM_MD5 or DIGEST_MD5. For other auth schemes this field is ignored and not sent to Nexus Repository."),
 			"connection_timeout": schema.ResourceOptionalInt32WithDefaultAndValidator(
 				"How many seconds to wait before timeout",
 				common.LDAP_DEFAULT_CONNECTION_TIMEOUT_SECONDS,
