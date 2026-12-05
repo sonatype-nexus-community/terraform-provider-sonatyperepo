@@ -7,8 +7,16 @@ provider "sonatyperepo" {
 
 # Using environment variables for credentials (useful for CI/CD)
 # Set NXRM_SERVER_URL, NXRM_SERVER_USERNAME, and NXRM_SERVER_PASSWORD
+# (or NXRM_SERVER_BEARER_TOKEN instead of NXRM_SERVER_USERNAME and NXRM_SERVER_PASSWORD)
 provider "sonatyperepo" {
   # Credentials provided via environment variables
+}
+
+# Authenticate with a bearer token (for example a Service Account Token)
+# instead of a username and password
+provider "sonatyperepo" {
+  url          = "https://my-sonatype-nexus-repository.tld:port"
+  bearer_token = "token"
 }
 
 # Mix environment variables with explicit configuration
