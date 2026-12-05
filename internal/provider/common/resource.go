@@ -39,6 +39,7 @@ type BaseResource struct {
 	Auth         sonatyperepo.BasicAuth
 	BaseUrl      string
 	Client       *sonatyperepo.APIClient
+	CloudMode    bool
 	NxrmVersion  SystemVersion
 	NxrmWritable bool
 	NodeCount    int32
@@ -104,6 +105,7 @@ func (r *BaseResource) Configure(_ context.Context, req resource.ConfigureReques
 	r.Auth = config.Auth
 	r.BaseUrl = config.BaseUrl
 	r.Client = config.Client
+	r.CloudMode = config.CloudMode
 	r.NxrmVersion = config.NxrmVersion
 	r.NxrmWritable = config.NxrmWritable
 	r.NodeCount = config.NodeCount
@@ -133,4 +135,9 @@ func (r *BaseResource) APIClient() *sonatyperepo.APIClient {
 // IsConfigured checks if the resource has been properly configured
 func (r *BaseResource) IsConfigured() bool {
 	return r.Client != nil
+}
+
+// IsCloud reports whether the provider runs in Sonatype Nexus Repository Cloud mode (see the provider `cloud_mode` attribute)
+func (r *BaseResource) IsCloud() bool {
+	return r.CloudMode
 }

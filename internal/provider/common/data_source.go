@@ -33,9 +33,10 @@ var (
 
 // BaseDataSource is the data source implementation.
 type BaseDataSource struct {
-	Auth     sonatyperepo.BasicAuth
-	Client   *sonatyperepo.APIClient
-	Services Services
+	Auth      sonatyperepo.BasicAuth
+	Client    *sonatyperepo.APIClient
+	CloudMode bool
+	Services  Services
 }
 
 // Configure implements datasource.DataSourceWithConfigure.
@@ -56,12 +57,18 @@ func (d *BaseDataSource) Configure(_ context.Context, req datasource.ConfigureRe
 
 	d.Auth = config.Auth
 	d.Client = config.Client
+	d.CloudMode = config.CloudMode
 	d.Services = config.Services
 }
 
 // AuthContext returns a new context with authentication set up for API calls
 func (d *BaseDataSource) AuthContext(ctx context.Context) context.Context {
 	return WithAuth(ctx, d.Auth)
+}
+
+// IsCloud reports whether the provider runs in Sonatype Nexus Repository Cloud mode (see the provider `cloud_mode` attribute)
+func (d *BaseDataSource) IsCloud() bool {
+	return d.CloudMode
 }
 
 // Metadata implements datasource.DataSource.

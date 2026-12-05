@@ -34,6 +34,7 @@ type SonatypeDataSourceData struct {
 	Auth                          sonatyperepo.BasicAuth
 	BaseUrl                       string
 	Client                        *sonatyperepo.APIClient
+	CloudMode                     bool
 	ClusterSynchronisationDelayMs int32
 	NodeCount                     int32
 	NxrmVersion                   SystemVersion
@@ -46,7 +47,20 @@ func (r *SonatypeDataSourceData) AuthContext(ctx context.Context) context.Contex
 	return WithAuth(ctx, r.Auth)
 }
 
+// IsCloud reports whether the provider runs in Sonatype Nexus Repository Cloud mode (see ResolveCloudMode).
+func (r *SonatypeDataSourceData) IsCloud() bool {
+	return r.CloudMode
+}
+
 func (p *SonatypeDataSourceData) ClusterNodeCount(ctx context.Context, respDiags *diag.Diagnostics) {
+	// Sonatype Nexus Repository Cloud does not offer the cluster status check, so it is not called
+	// and a single node is assumed.
+	if p.IsCloud() {
+		p.NodeCount = 1
+		tflog.Info(ctx, "Cloud mode: skipping the Sonatype Nexus Repository Cluster Node Count check and assuming a single node")
+		return
+	}
+
 	// This runs during provider bootstrap, before NxrmVersion is known and before
 	// Services exists, so it must call the bootstrap (V382) client directly.
 	apiResponse, httpResponse, err := p.Client.StatusAPI.GetClusterSystemStatusChecks(p.AuthContext(ctx)).Execute()
@@ -97,6 +111,10 @@ func (p *SonatypeDataSourceData) CheckWritableAndGetVersion(ctx context.Context,
 		if versionHint != nil {
 			nxrmVersion = ParseServerHeaderToVersion(*versionHint)
 			tflog.Debug(ctx, fmt.Sprintf("Version Hint: %s", nxrmVersion.String()))
+		} else if p.IsCloud() {
+			// There is no Server header to parse in Cloud mode
+			nxrmVersion = CloudModeVersion()
+			tflog.Debug(ctx, fmt.Sprintf("Cloud mode version: %s", nxrmVersion.String()))
 		} else {
 			nxrmVersion = ParseServerHeaderToVersion(httpResponse.Header.Get("server"))
 			tflog.Debug(ctx, fmt.Sprintf("Server Header: %s", nxrmVersion.String()))
