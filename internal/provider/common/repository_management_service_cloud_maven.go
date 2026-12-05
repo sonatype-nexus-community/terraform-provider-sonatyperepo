@@ -1,0 +1,58 @@
+/*
+ * Copyright (c) 2019-present Sonatype, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package common
+
+import (
+	"context"
+	"net/http"
+
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
+	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
+)
+
+// Maven hosted repositories on Nexus Repository Cloud. These are the reference pattern for every
+// other format: requests go through cloudWriteBridge, responses through cloudReadBridge. On
+// Cloud, a read has no blob store name (see IsAbsentBlobStoreName) and no
+// maven.contentDisposition, so Maven.ContentDisposition is nil.
+
+func (s *repositoryManagementServiceCloud) CreateMavenHostedRepository(ctx context.Context, body sonatyperepoV382.MavenHostedRepositoryApiRequest) (*http.Response, error) {
+	var cloudBody sonatyperepoCloud.MavenHostedRepositoryApiRequest
+	if err := cloudWriteBridge(body, &cloudBody); err != nil {
+		return nil, err
+	}
+	return s.client.RepositoryManagementAPI.CreateRepositoriesMavenHosted(ctx).MavenHostedRepositoryApiRequest(cloudBody).Execute()
+}
+
+func (s *repositoryManagementServiceCloud) GetMavenHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.MavenHostedApiRepository, *http.Response, error) {
+	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetMavenHostedRepository(ctx, repositoryName).Execute()
+	if err != nil {
+		return nil, httpResponse, err
+	}
+	var result sonatyperepoV382.MavenHostedApiRepository
+	if err := cloudReadBridge(apiCloud, &result); err != nil {
+		return nil, httpResponse, err
+	}
+	return &result, httpResponse, nil
+}
+
+func (s *repositoryManagementServiceCloud) UpdateMavenHostedRepository(ctx context.Context, repositoryName string, body sonatyperepoV382.MavenHostedRepositoryApiRequest) (*http.Response, error) {
+	var cloudBody sonatyperepoCloud.MavenHostedRepositoryApiRequest
+	if err := cloudWriteBridge(body, &cloudBody); err != nil {
+		return nil, err
+	}
+	return s.client.RepositoryManagementAPI.UpdateMavenHostedRepository(ctx, repositoryName).MavenHostedRepositoryApiRequest(cloudBody).Execute()
+}
