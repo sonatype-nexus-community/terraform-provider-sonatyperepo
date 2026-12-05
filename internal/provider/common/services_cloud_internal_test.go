@@ -32,13 +32,13 @@ import (
 // adapter is added, move its field from expectedNil to expectedCloud.
 func TestNewServicesCloud(t *testing.T) {
 	expectedCloud := map[string]any{
+		"Status":     &statusServiceCloud{},
+		"Task":       &taskServiceCloud{},
 		"Repository": &repositoryManagementServiceCloud{},
+		"Capability": &capabilityServiceCloud{},
 	}
 	expectedNil := []string{
-		"Status",
-		"Task",
 		"BlobStore",
-		"Capability",
 		"Privilege",
 		"ContentSelector",
 		"Role",
@@ -88,4 +88,7 @@ func TestNewServicesCloud(t *testing.T) {
 
 	repository := services.FieldByName("Repository").Interface().(*repositoryManagementServiceCloud)
 	assert.Same(t, client, repository.client, "the Cloud adapter uses the client it was given")
+	assert.Same(t, client, services.FieldByName("Status").Interface().(*statusServiceCloud).client, "Status")
+	assert.Same(t, client, services.FieldByName("Task").Interface().(*taskServiceCloud).client, "Task")
+	assert.Same(t, client, services.FieldByName("Capability").Interface().(*capabilityServiceCloud).client, "Capability")
 }
