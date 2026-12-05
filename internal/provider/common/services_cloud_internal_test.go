@@ -39,15 +39,15 @@ func TestNewServicesCloud(t *testing.T) {
 		"Privilege":            &privilegeServiceCloud{},
 		"ContentSelector":      &contentSelectorServiceCloud{},
 		"Role":                 &roleServiceCloud{},
+		"Configuration":        &configurationServiceCloud{},
+		"RoutingRule":          &routingRuleServiceCloud{},
+		"CleanupPolicy":        &cleanupPolicyServiceCloud{},
 		"UserTokens":           &userTokensServiceCloud{},
 		"ServiceAccountTokens": &serviceAccountTokenServiceCloud{},
 	}
 	expectedNil := []string{
 		"BlobStore",
 		"User",
-		"Configuration",
-		"RoutingRule",
-		"CleanupPolicy",
 		"Saml",
 		"Realms",
 		"AnonymousAccess",
