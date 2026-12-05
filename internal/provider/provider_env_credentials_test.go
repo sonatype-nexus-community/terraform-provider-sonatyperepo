@@ -115,20 +115,34 @@ func TestAccProviderMissingCredentialsError(t *testing.T) {
 		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
 	}
 
-	// Save and restore env vars
-	origUrl := os.Getenv("NXRM_SERVER_URL")
-	origUsername := os.Getenv("NXRM_SERVER_USERNAME")
-	origPassword := os.Getenv("NXRM_SERVER_PASSWORD")
-	defer func() {
-		os.Setenv("NXRM_SERVER_URL", origUrl)
-		os.Setenv("NXRM_SERVER_USERNAME", origUsername)
-		os.Setenv("NXRM_SERVER_PASSWORD", origPassword)
-	}()
+	// Save original values and whether they were set
+	origUrl, origUrlSet := os.LookupEnv("NXRM_SERVER_URL")
+	origUsername, origUsernameSet := os.LookupEnv("NXRM_SERVER_USERNAME")
+	origPassword, origPasswordSet := os.LookupEnv("NXRM_SERVER_PASSWORD")
 
 	// Clear the env vars to force an error
 	os.Unsetenv("NXRM_SERVER_URL")
 	os.Unsetenv("NXRM_SERVER_USERNAME")
 	os.Unsetenv("NXRM_SERVER_PASSWORD")
+
+	// Restore original state after test
+	defer func() {
+		if origUrlSet {
+			os.Setenv("NXRM_SERVER_URL", origUrl)
+		} else {
+			os.Unsetenv("NXRM_SERVER_URL")
+		}
+		if origUsernameSet {
+			os.Setenv("NXRM_SERVER_USERNAME", origUsername)
+		} else {
+			os.Unsetenv("NXRM_SERVER_USERNAME")
+		}
+		if origPasswordSet {
+			os.Setenv("NXRM_SERVER_PASSWORD", origPassword)
+		} else {
+			os.Unsetenv("NXRM_SERVER_PASSWORD")
+		}
+	}()
 
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: map[string]func() (tfprotov6.ProviderServer, error){
@@ -141,7 +155,7 @@ func TestAccProviderMissingCredentialsError(t *testing.T) {
 provider "sonatyperepo" {}
 data "sonatyperepo_repositories" "test" {}
 `,
-				ExpectError: regexp.MustCompile(`Unknown Sonatype Nexus Repository Server URL`),
+				ExpectError: regexp.MustCompile(`Missing Sonatype Nexus Repository Server URL`),
 			},
 		},
 	})

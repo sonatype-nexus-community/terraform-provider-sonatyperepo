@@ -244,7 +244,7 @@ func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, 
 	if len(nxrmUrl) == 0 {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("url"),
-			"Unknown Sonatype Nexus Repository Server URL",
+			"Missing Sonatype Nexus Repository Server URL",
 			"The provider cannot be configured without a Sonatype Nexus Repository Server URL. Set the `url` attribute in the provider block or set the `NXRM_SERVER_URL` environment variable.",
 		)
 	} else if _, e := url.ParseRequestURI(nxrmUrl); e != nil {
