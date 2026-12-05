@@ -285,14 +285,26 @@ func (model *LdapServerModel) FromApiModel(api *sonatyperepo.ReadLdapServerXo) {
 	model.Id = types.StringPointerValue(api.Id)
 	model.Name = types.StringPointerValue(&api.Name)
 	model.Protocol = types.StringPointerValue(&api.Protocol)
-	model.NexusTrustStoreEnabled = types.BoolPointerValue(api.UseTrustStore)
 	model.Hostname = types.StringPointerValue(&api.Host)
 	model.Port = types.Int32PointerValue(&api.Port)
 	model.SearchBase = types.StringPointerValue(&api.SearchBase)
 	model.AuthScheme = types.StringPointerValue(&api.AuthScheme)
 	model.AuthUsername = types.StringPointerValue(api.AuthUsername)
-	// model.AuthPassword = types.StringPointerValue(api.???)
-	model.AuthRealm = types.StringPointerValue(api.AuthRealm)
+	// model.AuthPassword is write-only - never returned by API, preserve existing value
+
+	// AuthRealm is only sent to NXRM when AuthScheme is DIGEST_MD5 or CRAM_MD5.
+	// For other schemes, NXRM returns nil. Preserve the configured value in that case
+	// to avoid perpetual drift when user has set auth_realm = "something" for a non-SASL scheme.
+	if api.AuthRealm != nil {
+		model.AuthRealm = types.StringPointerValue(api.AuthRealm)
+	} else if model.AuthScheme.ValueString() != common.AUTH_SCHEME_DIGEST_MD5 && model.AuthScheme.ValueString() != common.AUTH_SCHEME_CRAM_MD5 {
+		// AuthRealm is not applicable to this auth scheme - preserve existing configured value
+		// (do nothing - keep model.AuthRealm as-is)
+	} else {
+		// AuthScheme uses AuthRealm but API returned nil - set to null
+		model.AuthRealm = types.StringNull()
+	}
+
 	model.ConnectionTimeout = types.Int32PointerValue(&api.ConnectionTimeoutSeconds)
 	model.ConnectionRetryDelay = types.Int32PointerValue(&api.ConnectionRetryDelaySeconds)
 	model.MaxConnectionAttempts = types.Int32PointerValue(&api.MaxIncidentsCount)
@@ -302,6 +314,8 @@ func (model *LdapServerModel) FromApiModel(api *sonatyperepo.ReadLdapServerXo) {
 	model.UserObjectClass = types.StringPointerValue(api.UserObjectClass)
 	model.UserLdapFilter = types.StringPointerValue(api.UserLdapFilter)
 	model.UserIdAttribute = types.StringPointerValue(api.UserIdAttribute)
+	model.UserRealNameAttribute = types.StringPointerValue(api.UserRealNameAttribute)
+	model.UserEmailAttribute = types.StringPointerValue(api.UserEmailAddressAttribute)
 	model.UserPasswordAttribute = types.StringPointerValue(api.UserPasswordAttribute)
 	model.UserMemberOfAttribute = types.StringPointerValue(api.UserMemberOfAttribute)
 	model.MapLdapGroupsAsRoles = types.BoolPointerValue(api.LdapGroupsAsRoles)
@@ -312,6 +326,18 @@ func (model *LdapServerModel) FromApiModel(api *sonatyperepo.ReadLdapServerXo) {
 	model.GroupIdAttribute = types.StringPointerValue(api.GroupIdAttribute)
 	model.GroupMemberAttribute = types.StringPointerValue(api.GroupMemberAttribute)
 	model.GroupMemberFormat = types.StringPointerValue(api.GroupMemberFormat)
+
+	// UseTrustStore is only sent when Protocol is LDAPS.
+	// For LDAP protocol, NXRM returns nil. Preserve configured value to avoid drift.
+	if api.UseTrustStore != nil {
+		model.NexusTrustStoreEnabled = types.BoolPointerValue(api.UseTrustStore)
+	} else if model.Protocol.ValueString() != common.PROTOCOL_LDAPS {
+		// Protocol is LDAP (not LDAPS) - UseTrustStore is not applicable, preserve existing value
+		// (do nothing - keep model.NexusTrustStoreEnabled as-is)
+	} else {
+		// Protocol is LDAPS but API returned nil - set to null
+		model.NexusTrustStoreEnabled = types.BoolNull()
+	}
 }
 
 func (model *LdapServerModel) ToApiCreateModel() *sonatyperepo.CreateLdapServerXo {
