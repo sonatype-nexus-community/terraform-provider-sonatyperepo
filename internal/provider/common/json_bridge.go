@@ -80,7 +80,7 @@ func pruneUnknownJSONFields(raw json.RawMessage, t reflect.Type) (json.RawMessag
 
 // indirect strips pointer indirection, following it all the way down to the underlying type.
 func indirect(t reflect.Type) reflect.Type {
-	for t != nil && t.Kind() == reflect.Ptr {
+	for t != nil && t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
 	return t
@@ -152,7 +152,7 @@ func nullableElemType(t reflect.Type) (reflect.Type, bool) {
 		return nil, false
 	}
 	valueField, ok := t.FieldByName("value")
-	if !ok || valueField.Type.Kind() != reflect.Ptr {
+	if !ok || valueField.Type.Kind() != reflect.Pointer {
 		return nil, false
 	}
 	isSetField, ok := t.FieldByName("isSet")

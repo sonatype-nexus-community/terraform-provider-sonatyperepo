@@ -10,6 +10,7 @@ require (
 	github.com/hashicorp/terraform-plugin-log v0.10.0
 	github.com/hashicorp/terraform-plugin-sdk v1.17.2
 	github.com/hashicorp/terraform-plugin-testing v1.15.0
+	github.com/sonatype-nexus-community/nexus-cloud-api-client-go v1.202649.1
 	github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3 v3.93.2
 	github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395 v395.96.4
 	github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397 v397.98.1

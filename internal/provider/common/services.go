@@ -17,6 +17,7 @@
 package common
 
 import (
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
@@ -139,5 +140,17 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 		OAuth2:          NewOAuth2ServiceUnsupported(),
 
 		ServiceAccountTokens: NewServiceAccountTokenServiceUnsupported(),
+	}
+}
+
+// NewServicesCloud resolves domain services for Nexus Repository Cloud, which has its own API
+// client instead of one of the on-premise generations above, and so is never chosen by version.
+// Only Repository has a Cloud adapter so far. Every other service is deliberately nil: either
+// its Cloud adapter has not been written yet, or Cloud has no such API (for example blob
+// stores). Callers must not reach a nil service. TestNewServicesCloud names every service
+// expected to be nil, so a service added to Services has to be classified for Cloud there.
+func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
+	return Services{
+		Repository: &repositoryManagementServiceCloud{client: client},
 	}
 }
