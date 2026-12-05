@@ -5,6 +5,8 @@ subcategory: ""
 description: |-
   Configure and manage an LDAP connection.
   WARNING: This does not work against Sonatype Nexus Repository 3.88.x - 3.89.0 due to a known bug in these versions.
+  [!NOTE]
+  **Known limitation of import:** Sonatype Nexus Repository does not return `auth_password` (write-only), `auth_realm` (only stored for `DIGEST_MD5` / `CRAM_MD5`) or `nexus_trust_store_enabled` (only stored for `LDAPS`). After `terraform import` these are null in state, so if your configuration sets them the first plan shows a change. Run `terraform apply` once to reconcile; subsequent plans are clean.
 ---
 
 # sonatyperepo_system_config_ldap_connection (Resource)
@@ -12,6 +14,9 @@ description: |-
 Configure and manage an LDAP connection.
 
 **WARNING: This does not work against Sonatype Nexus Repository 3.88.x - 3.89.0 due to a known bug in these versions.**
+
+> [!NOTE]
+> **Known limitation of import:** Sonatype Nexus Repository does not return `auth_password` (write-only), `auth_realm` (only stored for `DIGEST_MD5` / `CRAM_MD5`) or `nexus_trust_store_enabled` (only stored for `LDAPS`). After `terraform import` these are null in state, so if your configuration sets them the first plan shows a change. Run `terraform apply` once to reconcile; subsequent plans are clean.
 
 ## Example Usage
 
@@ -144,6 +149,8 @@ Import is supported using the following syntax:
 # - auth_realm is only stored for DIGEST_MD5 and CRAM_MD5 auth schemes. For other schemes
 #   (NONE, SIMPLE), it will be null after import. If your configuration sets auth_realm = "",
 #   run `terraform apply` to reconcile - subsequent plans will be clean.
+# - nexus_trust_store_enabled is only stored for the LDAPS protocol. For LDAP, it will be null
+#   after import. If your configuration sets it, run `terraform apply` to reconcile.
 
 # Example
 terraform import sonatyperepo_system_config_ldap_connection.my_ldap "My LDAP Connection"

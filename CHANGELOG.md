@@ -8,7 +8,7 @@ DOCUMENTATION:
 BUG FIXES:
 * Provider prompts for `url`, `username`, `password` even when `NXRM_SERVER_URL`, `NXRM_SERVER_USERNAME`, `NXRM_SERVER_PASSWORD` environment variables are set [GH-548] - these attributes were marked `Required` in the schema, so Terraform prompted for them before the provider's `Configure` method ran. They are now `Optional`, and validation after environment-variable resolution gives a clear error if a value is missing from both the provider block and its corresponding environment variable
 * Fixed `sonatyperepo_system_config_ldap_connection` not being idempotent when `auth_realm` or `nexus_trust_store_enabled` are set to empty/zero values for configurations where these fields are not sent to the Sonatype Nexus Repository API [GH-550] - `auth_realm` is only sent when `auth_scheme` is `DIGEST_MD5` or `CRAM_MD5`, and `use_trust_store` is only sent when `protocol` is `LDAPS`. For other configurations the API returns `null`, which the provider now preserves instead of reporting drift. Also fixed missing mappings for `user_real_name_attribute` and `user_email_name_attribute` which caused drift on every apply
-* Added `ImportState` support for `sonatyperepo_system_config_ldap_connection` - the LDAP connection name is used as the import identifier [GH-550]
+* Added `ImportState` support for `sonatyperepo_system_config_ldap_connection` - the LDAP connection name is used as the import identifier [GH-550]. Known limitation: `auth_password`, `auth_realm` (non-`DIGEST_MD5`/`CRAM_MD5` schemes) and `nexus_trust_store_enabled` (non-`LDAPS`) are not returned by Nexus Repository, so they are null after import - run `terraform apply` once to reconcile if your configuration sets them
 
 ## 1.22.1 Nov 12, 2026
 

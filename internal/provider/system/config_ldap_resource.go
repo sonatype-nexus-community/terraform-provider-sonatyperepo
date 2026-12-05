@@ -58,7 +58,10 @@ func (r *systemConfigLdapResource) Schema(_ context.Context, _ resource.SchemaRe
 	resp.Schema = tfschema.Schema{
 		MarkdownDescription: `Configure and manage an LDAP connection.
 
-**WARNING: This does not work against Sonatype Nexus Repository 3.88.x - 3.89.0 due to a known bug in these versions.**`,
+**WARNING: This does not work against Sonatype Nexus Repository 3.88.x - 3.89.0 due to a known bug in these versions.**
+
+> [!NOTE]
+> **Known limitation of import:** Sonatype Nexus Repository does not return ` + "`auth_password`" + ` (write-only), ` + "`auth_realm`" + ` (only stored for ` + "`DIGEST_MD5`" + ` / ` + "`CRAM_MD5`" + `) or ` + "`nexus_trust_store_enabled`" + ` (only stored for ` + "`LDAPS`" + `). After ` + "`terraform import`" + ` these are null in state, so if your configuration sets them the first plan shows a change. Run ` + "`terraform apply`" + ` once to reconcile; subsequent plans are clean.`,
 		Attributes: map[string]tfschema.Attribute{
 			"id":   schema.ResourceComputedString("Internal LDAP server ID"),
 			"name": schema.ResourceRequiredString("LDAP connection name"),
