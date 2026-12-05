@@ -62,7 +62,10 @@ func (r *cleanupPolicyResource) Metadata(_ context.Context, req resource.Metadat
 // Schema defines the schema for the resource.
 func (r *cleanupPolicyResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = tfschema.Schema{
-		Description: "Use this resource to create and manage cleanup policies in Sonatype Nexus Repository Manager",
+		MarkdownDescription: `Use this resource to create and manage cleanup policies in Sonatype Nexus Repository Manager.
+
+> [!NOTE]
+> Cleanup Policies require Nexus Repository **PRO**. The cleanup policy REST endpoint returns ` + "`404 Not Found`" + ` on Community Edition (OSS). See [Cleanup Policies – Sonatype Help](https://help.sonatype.com/en/cleanup-policies.html) for details.`,
 		Attributes: map[string]tfschema.Attribute{
 			"name": func() tfschema.StringAttribute {
 				attr := schema.ResourceRequiredStringWithRegexAndLength(
