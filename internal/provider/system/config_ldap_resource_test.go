@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 const (
@@ -191,6 +192,161 @@ resource "sonatyperepo_system_config_ldap_connection" "ldap2" {
 				),
 			},
 			// Delete testing automatically occurs in TestCase
+		},
+	})
+}
+
+// TestAccSystemConfigLdapResource_SimpleAuthIdempotency tests that LDAP connections with
+// auth_scheme = SIMPLE and auth_realm = "" do not show perpetual drift.
+// See: https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues/550
+func TestAccSystemConfigLdapResource_SimpleAuthIdempotency(t *testing.T) {
+	resourceName := "sonatyperepo_system_config_ldap_connection.ldap_simple"
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: utils_test.TestAccProtoV6ProviderFactories,
+		PreCheck: func() {
+			// Broken in NXRM 3.88.x - NXRM 3.89.0 (NEXUS-50487)
+			testutil.SkipIfNxrmVersionInRange(t, &common.SystemVersion{
+				Major: 3,
+				Minor: 88,
+				Patch: 0,
+			}, &common.SystemVersion{
+				Major: 3,
+				Minor: 89,
+				Patch: 0,
+				Build: 99,
+			})
+		},
+		Steps: []resource.TestStep{
+			// Create with SIMPLE auth scheme and auth_realm = ""
+			// This reproduces the bug from issue #550 where auth_realm is only sent
+			// to NXRM when auth_scheme is DIGEST_MD5 or CRAM_MD5. For other schemes,
+			// NXRM returns nothing, provider maps to null, but config has "" => drift.
+			{
+				Config: utils_test.ProviderConfig + `
+resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
+  name                      = "Test LDAP Simple Auth"
+  protocol                  = "LDAP"
+  hostname                  = "ldap.example.local"
+  port                      = 389
+  search_base               = "dc=example,dc=local"
+  auth_scheme               = "SIMPLE"
+  auth_username             = "cn=admin,dc=example,dc=local"
+  auth_password             = "testpassword"
+  auth_realm                = ""  // This should not cause drift for SIMPLE auth
+  user_object_class         = "inetOrgPerson"
+  user_id_attribute         = "uid"
+  user_real_name_attribute  = "cn"
+  user_email_name_attribute = "mail"
+  connection_timeout        = 30
+}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet(resourceName, "id"),
+					resource.TestCheckResourceAttr(resourceName, "auth_scheme", common.AUTH_SCHEME_SIMPLE),
+					resource.TestCheckResourceAttr(resourceName, "auth_realm", ""),
+				),
+			},
+			// Import test - verify import works using connection name
+			{
+				ResourceName:            resourceName,
+				ImportState:             true,
+				ImportStateId:           "Test LDAP Simple Auth",
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"auth_password", "auth_realm", "last_updated"}, // write-only, not-sent for SIMPLE auth, not set during import
+			},
+			// After import, apply the same config again to verify no unexpected drift
+			// This tests the real-world scenario: import existing LDAP, then plan with config
+			{
+				Config: utils_test.ProviderConfig + `
+resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
+  name                      = "Test LDAP Simple Auth"
+  protocol                  = "LDAP"
+  hostname                  = "ldap.example.local"
+  port                      = 389
+  search_base               = "dc=example,dc=local"
+  auth_scheme               = "SIMPLE"
+  auth_username             = "cn=admin,dc=example,dc=local"
+  auth_password             = "testpassword"
+  auth_realm                = ""  // After import this was null, first apply reconciles
+  user_object_class         = "inetOrgPerson"
+  user_id_attribute         = "uid"
+  user_real_name_attribute  = "cn"
+  user_email_name_attribute = "mail"
+  connection_timeout        = 30
+}`,
+			},
+			// After the reconciliation apply above, verify subsequent plans are empty (true idempotency)
+			{
+				Config: utils_test.ProviderConfig + `
+resource "sonatyperepo_system_config_ldap_connection" "ldap_simple" {
+  name                      = "Test LDAP Simple Auth"
+  protocol                  = "LDAP"
+  hostname                  = "ldap.example.local"
+  port                      = 389
+  search_base               = "dc=example,dc=local"
+  auth_scheme               = "SIMPLE"
+  auth_username             = "cn=admin,dc=example,dc=local"
+  auth_password             = "testpassword"
+  auth_realm                = ""  // Should now be in sync with state
+  user_object_class         = "inetOrgPerson"
+  user_id_attribute         = "uid"
+  user_real_name_attribute  = "cn"
+  user_email_name_attribute = "mail"
+  connection_timeout        = 30
+}`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+			},
+		},
+	})
+}
+
+// TestAccSystemConfigLdapResource_LdapProtocolIdempotency tests that LDAP connections with
+// protocol = LDAP (not LDAPS) and nexus_trust_store_enabled = false do not show drift.
+// UseTrustStore is only sent when protocol is LDAPS.
+func TestAccSystemConfigLdapResource_LdapProtocolIdempotency(t *testing.T) {
+	resourceName := "sonatyperepo_system_config_ldap_connection.ldap_plain"
+
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: utils_test.TestAccProtoV6ProviderFactories,
+		PreCheck: func() {
+			testutil.SkipIfNxrmVersionInRange(t, &common.SystemVersion{
+				Major: 3,
+				Minor: 88,
+				Patch: 0,
+			}, &common.SystemVersion{
+				Major: 3,
+				Minor: 89,
+				Patch: 0,
+				Build: 99,
+			})
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: utils_test.ProviderConfig + `
+resource "sonatyperepo_system_config_ldap_connection" "ldap_plain" {
+  name                        = "Test LDAP Plain Protocol"
+  protocol                    = "LDAP"
+  nexus_trust_store_enabled   = false  // Not sent to API for LDAP protocol
+  hostname                    = "ldap.example.local"
+  port                        = 389
+  search_base                 = "dc=example,dc=local"
+  auth_scheme                 = "NONE"
+  user_object_class           = "inetOrgPerson"
+  user_id_attribute           = "uid"
+  user_real_name_attribute    = "cn"
+  user_email_name_attribute   = "mail"
+  connection_timeout          = 30
+}`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet(resourceName, "id"),
+					resource.TestCheckResourceAttr(resourceName, "protocol", common.PROTOCOL_LDAP),
+					resource.TestCheckResourceAttr(resourceName, "nexus_trust_store_enabled", "false"),
+				),
+			},
 		},
 	})
 }

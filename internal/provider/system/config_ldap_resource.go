@@ -24,6 +24,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	tfschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
@@ -57,7 +58,10 @@ func (r *systemConfigLdapResource) Schema(_ context.Context, _ resource.SchemaRe
 	resp.Schema = tfschema.Schema{
 		MarkdownDescription: `Configure and manage an LDAP connection.
 
-**WARNING: This does not work against Sonatype Nexus Repository 3.88.x - 3.89.0 due to a known bug in these versions.**`,
+**WARNING: This does not work against Sonatype Nexus Repository 3.88.x - 3.89.0 due to a known bug in these versions.**
+
+> [!NOTE]
+> **Known limitation of import:** Sonatype Nexus Repository does not return ` + "`auth_password`" + ` (write-only), ` + "`auth_realm`" + ` (only stored for ` + "`DIGEST_MD5`" + ` / ` + "`CRAM_MD5`" + `) or ` + "`nexus_trust_store_enabled`" + ` (only stored for ` + "`LDAPS`" + `). After ` + "`terraform import`" + ` these are null in state, so if your configuration sets them the first plan shows a change. Run ` + "`terraform apply`" + ` once to reconcile; subsequent plans are clean.`,
 		Attributes: map[string]tfschema.Attribute{
 			"id":   schema.ResourceComputedString("Internal LDAP server ID"),
 			"name": schema.ResourceRequiredString("LDAP connection name"),
@@ -80,7 +84,7 @@ func (r *systemConfigLdapResource) Schema(_ context.Context, _ resource.SchemaRe
 			),
 			"auth_username": schema.ResourceOptionalString("This must be a fully qualified username if simple authentication is used. Required if authScheme other than NONE."),
 			"auth_password": schema.ResourceSensitiveString("The password to bind with. Required if authScheme other than NONE."),
-			"auth_realm":    schema.ResourceOptionalString("The SASL realm to bind to. Required if authScheme is CRAM_MD5 or DIGEST_MD5."),
+			"auth_realm":    schema.ResourceOptionalString("The SASL realm to bind to. Required if authScheme is CRAM_MD5 or DIGEST_MD5. For other auth schemes this field is ignored and not sent to Nexus Repository."),
 			"connection_timeout": schema.ResourceOptionalInt32WithDefaultAndValidator(
 				"How many seconds to wait before timeout",
 				common.LDAP_DEFAULT_CONNECTION_TIMEOUT_SECONDS,
@@ -300,4 +304,9 @@ func (r *systemConfigLdapResource) Delete(ctx context.Context, req resource.Dele
 		)
 		return
 	}
+}
+
+// ImportState imports the resource by name (the LDAP connection name).
+func (r *systemConfigLdapResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("name"), req, resp)
 }
