@@ -91,15 +91,15 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
 				MarkdownDescription: "Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable.",
-				Required:            true,
+				Optional:            true,
 			},
 			"username": schema.StringAttribute{
 				MarkdownDescription: "Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable.",
-				Required:            true,
+				Optional:            true,
 			},
 			"password": schema.StringAttribute{
 				MarkdownDescription: "Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable.",
-				Required:            true,
+				Optional:            true,
 				Sensitive:           true,
 			},
 			"api_base_path": schema.StringAttribute{
@@ -155,7 +155,7 @@ func (p *SonatypeRepoProvider) Configure(ctx context.Context, req provider.Confi
 
 	nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs, versionHint := p.parseConfig(&config)
 
-	p.validateConfig(resp, nxrmUrl, &config)
+	p.validateConfig(resp, nxrmUrl, username, password, &config)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -209,36 +209,65 @@ func (p *SonatypeRepoProvider) parseConfig(config *SonatypeRepoProviderModel) (s
 	return nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs, versionHint
 }
 
-func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, nxrmUrl string, config *SonatypeRepoProviderModel) {
-	if len(nxrmUrl) == 0 {
+func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, nxrmUrl, username, password string, config *SonatypeRepoProviderModel) {
+	// Check for unknown values first - these indicate values that will be resolved later
+	// (e.g., from Terraform variables or resource outputs) and we should wait for them
+	if config.Url.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("url"),
-			"Unknown Sonatype Nexus Repository Server URL",
-			"The provider is unable to work without a Sonatype Nexus Repository Server URL which should begin http:// or https://",
-		)
-	}
-
-	if _, e := url.ParseRequestURI(nxrmUrl); e != nil {
-		resp.Diagnostics.AddAttributeError(
-			path.Root("url"),
-			"Invalid Sonatype Nexus Repository Server URL",
-			"The provider is unable to work without a valid Sonatype Nexus Repository Server URL",
+			"Sonatype Nexus Repository Server URL is unknown",
+			"The provider cannot work with an unknown URL. Supply a concrete value in the provider block or via the NXRM_SERVER_URL environment variable.",
 		)
 	}
 
 	if config.Username.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("username"),
-			"Username not supplied",
-			"Administratrive credentials for your Sonatype Nexus Repository Server are required",
+			"Username is unknown",
+			"The provider cannot work with an unknown username. Supply a concrete value in the provider block or via the NXRM_SERVER_USERNAME environment variable.",
 		)
 	}
 
 	if config.Password.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(
 			path.Root("password"),
+			"Password is unknown",
+			"The provider cannot work with an unknown password. Supply a concrete value in the provider block or via the NXRM_SERVER_PASSWORD environment variable.",
+		)
+	}
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Now validate the resolved values
+	if len(nxrmUrl) == 0 {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("url"),
+			"Missing Sonatype Nexus Repository Server URL",
+			"The provider cannot be configured without a Sonatype Nexus Repository Server URL. Set the `url` attribute in the provider block or set the `NXRM_SERVER_URL` environment variable.",
+		)
+	} else if _, e := url.ParseRequestURI(nxrmUrl); e != nil {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("url"),
+			"Invalid Sonatype Nexus Repository Server URL",
+			"The provider is unable to work without a valid Sonatype Nexus Repository Server URL which should begin http:// or https://",
+		)
+	}
+
+	if len(username) == 0 {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("username"),
 			"Username not supplied",
-			"Administratrive credentials for your Sonatype Nexus Repository Server are required",
+			"The provider cannot be configured without a username. Set the `username` attribute in the provider block or set the `NXRM_SERVER_USERNAME` environment variable.",
+		)
+	}
+
+	if len(password) == 0 {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("password"),
+			"Password not supplied",
+			"The provider cannot be configured without a password. Set the `password` attribute in the provider block or set the `NXRM_SERVER_PASSWORD` environment variable.",
 		)
 	}
 }
