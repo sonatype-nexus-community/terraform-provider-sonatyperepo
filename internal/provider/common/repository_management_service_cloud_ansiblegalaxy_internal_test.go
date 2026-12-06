@@ -20,6 +20,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -235,6 +236,54 @@ func TestRepositoryManagementServiceCloudAnsibleGalaxyGetErrors(t *testing.T) {
 				assert.Equal(t, r.status, httpResponse.StatusCode)
 			})
 		}
+	}
+}
+
+// TestRepositoryManagementServiceCloudAnsibleGalaxyGetNeverNamesBlobStore serves each Ansible Galaxy
+// read with a storage.blobStoreName, which Cloud does not send: the blob store name must still be
+// reported absent, because the Cloud API has no blob stores (see cloudReadBridge).
+func TestRepositoryManagementServiceCloudAnsibleGalaxyGetNeverNamesBlobStore(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		get  func(s *repositoryManagementServiceCloud) (string, error)
+	}{
+		{"group", cloudAnsibleGalaxyGroupBody, func(s *repositoryManagementServiceCloud) (string, error) {
+			repo, _, err := s.GetAnsiblegalaxyGroupRepository(context.Background(), "ansible-group")
+			if err != nil {
+				return "", err
+			}
+			return repo.Storage.BlobStoreName, nil
+		}},
+		{"hosted", cloudAnsibleGalaxyHostedBody, func(s *repositoryManagementServiceCloud) (string, error) {
+			repo, _, err := s.GetAnsiblegalaxyHostedRepository(context.Background(), "ansible-hosted")
+			if err != nil {
+				return "", err
+			}
+			return repo.Storage.BlobStoreName, nil
+		}},
+		{"proxy", cloudAnsibleGalaxyProxyBody, func(s *repositoryManagementServiceCloud) (string, error) {
+			repo, _, err := s.GetAnsiblegalaxyProxyRepository(context.Background(), "ansible-proxy")
+			if err != nil {
+				return "", err
+			}
+			return repo.Storage.BlobStoreName, nil
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := strings.Replace(tc.body, `"storage" : {`, `"storage" : { "blobStoreName" : "default",`, 1)
+			require.Contains(t, body, `"blobStoreName"`)
+			service, _ := newCloudRepositoryTestService(t, func(_ cloudRequest) (int, string) {
+				return http.StatusOK, body
+			})
+
+			blobStoreName, err := tc.get(service)
+
+			require.NoError(t, err)
+			assert.True(t, IsAbsentBlobStoreName(blobStoreName))
+		})
 	}
 }
 

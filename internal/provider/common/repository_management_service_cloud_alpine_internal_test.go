@@ -20,6 +20,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -294,6 +295,54 @@ func TestRepositoryManagementServiceCloudAlpineGetErrors(t *testing.T) {
 				assert.Equal(t, r.status, httpResponse.StatusCode)
 			})
 		}
+	}
+}
+
+// TestRepositoryManagementServiceCloudAlpineGetNeverNamesBlobStore serves each Alpine read with a
+// storage.blobStoreName, which Cloud does not send: the blob store name must still be reported
+// absent, because the Cloud API has no blob stores (see cloudReadBridge).
+func TestRepositoryManagementServiceCloudAlpineGetNeverNamesBlobStore(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		get  func(s *repositoryManagementServiceCloud) (string, error)
+	}{
+		{"group", cloudAlpineGroupBody, func(s *repositoryManagementServiceCloud) (string, error) {
+			repo, _, err := s.GetAlpineGroupRepository(context.Background(), "alpine-group")
+			if err != nil {
+				return "", err
+			}
+			return repo.Storage.BlobStoreName, nil
+		}},
+		{"hosted", cloudAlpineHostedBody, func(s *repositoryManagementServiceCloud) (string, error) {
+			repo, _, err := s.GetAlpineHostedRepository(context.Background(), "alpine-hosted")
+			if err != nil {
+				return "", err
+			}
+			return repo.Storage.BlobStoreName, nil
+		}},
+		{"proxy", cloudAlpineProxyBody, func(s *repositoryManagementServiceCloud) (string, error) {
+			repo, _, _, err := s.GetAlpineProxyRepository(context.Background(), "alpine-proxy")
+			if err != nil {
+				return "", err
+			}
+			return repo.Storage.BlobStoreName, nil
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := strings.Replace(tc.body, `"storage" : {`, `"storage" : { "blobStoreName" : "default",`, 1)
+			require.Contains(t, body, `"blobStoreName"`)
+			service, _ := newCloudRepositoryTestService(t, func(_ cloudRequest) (int, string) {
+				return http.StatusOK, body
+			})
+
+			blobStoreName, err := tc.get(service)
+
+			require.NoError(t, err)
+			assert.True(t, IsAbsentBlobStoreName(blobStoreName))
+		})
 	}
 }
 
