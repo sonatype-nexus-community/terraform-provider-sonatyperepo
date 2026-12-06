@@ -256,6 +256,37 @@ func TestSetAbsentBlobStoreNames(t *testing.T) {
 	}
 }
 
+func TestSetMissingRequiredLists(t *testing.T) {
+	groupType := reflect.TypeOf(sonatyperepoCloud.GroupAttributes{})
+	groupRequestType := reflect.TypeOf(&sonatyperepoCloud.MavenGroupRepositoryApiRequest{})
+
+	tests := []struct {
+		name     string
+		raw      string
+		typ      reflect.Type
+		expected string
+	}{
+		{"missing required list is added", `{}`, groupType, `{"memberNames":[]}`},
+		{"present list is kept", `{"memberNames":["a"]}`, groupType, `{"memberNames":["a"]}`},
+		{"nested object is filled", `{"name":"g","group":{}}`, groupRequestType, `{"name":"g","group":{"memberNames":[]}}`},
+		{"missing nested object is not created", `{"name":"g"}`, groupRequestType, `{"name":"g"}`},
+		{"optional list is not added", `{}`, reflect.TypeOf(sonatyperepoCloud.SwiftHttpClientAttributes{}), `{}`},
+		{"every element of a list", `[{},{"memberNames":["a"]}]`, reflect.TypeOf([]sonatyperepoCloud.GroupAttributes{}), `[{"memberNames":[]},{"memberNames":["a"]}]`},
+		{"unknown keys are kept for the prune step", `{"extra":1}`, groupType, `{"extra":1,"memberNames":[]}`},
+		{"null is left alone", `null`, groupType, `null`},
+		{"null nested object is left alone", `{"group":null}`, groupRequestType, `{"group":null}`},
+		{"not an object is left alone", `"text"`, groupType, `"text"`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := setMissingRequiredLists(json.RawMessage(tc.raw), tc.typ)
+			require.NoError(t, err)
+			assert.JSONEq(t, tc.expected, string(got))
+		})
+	}
+}
+
 func TestIsAbsentBlobStoreName(t *testing.T) {
 	tests := []struct {
 		name          string
