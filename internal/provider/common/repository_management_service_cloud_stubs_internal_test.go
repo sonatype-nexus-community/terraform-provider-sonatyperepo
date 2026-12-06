@@ -58,6 +58,44 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 		"CreateMavenHostedRepository": true,
 		"GetMavenHostedRepository":    true,
 		"UpdateMavenHostedRepository": true,
+
+		// Alpine, Ansible Galaxy, APT, Cargo and CocoaPods: every type the interface declares.
+		"CreateAlpineGroupRepository":         true,
+		"GetAlpineGroupRepository":            true,
+		"UpdateAlpineGroupRepository":         true,
+		"CreateAlpineHostedRepository":        true,
+		"GetAlpineHostedRepository":           true,
+		"UpdateAlpineHostedRepository":        true,
+		"CreateAlpineProxyRepository":         true,
+		"GetAlpineProxyRepository":            true,
+		"UpdateAlpineProxyRepository":         true,
+		"CreateAnsiblegalaxyGroupRepository":  true,
+		"GetAnsiblegalaxyGroupRepository":     true,
+		"UpdateAnsiblegalaxyGroupRepository":  true,
+		"CreateAnsiblegalaxyHostedRepository": true,
+		"GetAnsiblegalaxyHostedRepository":    true,
+		"UpdateAnsiblegalaxyHostedRepository": true,
+		"CreateAnsiblegalaxyProxyRepository":  true,
+		"GetAnsiblegalaxyProxyRepository":     true,
+		"UpdateAnsiblegalaxyProxyRepository":  true,
+		"CreateAptHostedRepository":           true,
+		"GetAptHostedRepository":              true,
+		"UpdateAptHostedRepository":           true,
+		"CreateAptProxyRepository":            true,
+		"GetAptProxyRepository":               true,
+		"UpdateAptProxyRepository":            true,
+		"CreateCargoGroupRepository":          true,
+		"GetCargoGroupRepository":             true,
+		"UpdateCargoGroupRepository":          true,
+		"CreateCargoHostedRepository":         true,
+		"GetCargoHostedRepository":            true,
+		"UpdateCargoHostedRepository":         true,
+		"CreateCargoProxyRepository":          true,
+		"GetCargoProxyRepository":             true,
+		"UpdateCargoProxyRepository":          true,
+		"CreateCocoapodsProxyRepository":      true,
+		"GetCocoapodsProxyRepository":         true,
+		"UpdateCocoapodsProxyRepository":      true,
 	}
 
 	serviceType := reflect.TypeOf((*RepositoryManagementService)(nil)).Elem()
@@ -81,7 +119,7 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 				if in := method.Type.In(j); in == contextType {
 					args[j] = reflect.ValueOf(context.Background())
 				} else {
-					args[j] = reflect.Zero(in)
+					args[j] = cloudTestArgument(in)
 				}
 			}
 			results := reflect.ValueOf(service).MethodByName(method.Name).Call(args)
@@ -107,4 +145,52 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 			}
 		})
 	}
+}
+
+// cloudTestArgument returns the zero value of t, except that every slice reachable without
+// following a pointer is empty rather than nil. The model layer builds request bodies that way
+// (group.memberNames is always sent, for example), and the Cloud client rejects a body that
+// lacks a required list before any request is made.
+func cloudTestArgument(t reflect.Type) reflect.Value {
+	v := reflect.New(t).Elem()
+	setEmptySlices(v)
+	return v
+}
+
+func setEmptySlices(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if field := v.Field(i); field.CanSet() {
+				setEmptySlices(field)
+			}
+		}
+	case reflect.Slice:
+		if v.IsNil() {
+			v.Set(reflect.MakeSlice(v.Type(), 0, 0))
+		}
+	}
+}
+
+func TestCloudTestArgument(t *testing.T) {
+	type nested struct {
+		Names []string
+	}
+	type body struct {
+		Name     string
+		Group    nested
+		Optional *nested
+		Labels   []string
+		hidden   []string
+	}
+
+	got := cloudTestArgument(reflect.TypeOf(body{})).Interface().(body)
+
+	assert.Empty(t, got.Name)
+	assert.Equal(t, []string{}, got.Group.Names, "a nested slice is empty, not nil")
+	assert.Equal(t, []string{}, got.Labels, "a top-level slice is empty, not nil")
+	assert.Nil(t, got.Optional, "pointers stay nil")
+	assert.Nil(t, got.hidden, "unexported fields are left alone")
+	assert.Nil(t, cloudTestArgument(reflect.TypeOf((*FirewallMode)(nil))).Interface(), "a pointer argument stays nil")
+	assert.Empty(t, cloudTestArgument(reflect.TypeOf("")).Interface(), "a string argument stays empty")
 }
