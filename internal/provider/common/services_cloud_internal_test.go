@@ -41,6 +41,7 @@ func TestNewServicesCloud(t *testing.T) {
 		"Role":                 &roleServiceCloud{},
 		"UserTokens":           &userTokensServiceCloud{},
 		"ServiceAccountTokens": &serviceAccountTokenServiceCloud{},
+		"CloudUsers":           &cloudUserServiceCloud{},
 	}
 	expectedNil := []string{
 		"BlobStore",
