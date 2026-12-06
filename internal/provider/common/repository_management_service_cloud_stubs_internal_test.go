@@ -25,6 +25,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
 func TestCloudNotYetImplemented(t *testing.T) {
@@ -46,18 +48,92 @@ func TestCloudNotYetImplemented(t *testing.T) {
 	}
 }
 
+// emptyRequestValue returns the zero value of t with every nil slice in it, including those of
+// nested structs, set to an empty slice. That is the shape of request the model layer builds: it
+// always sets lists such as a group's member names, even when they are empty. The V382 types
+// leave a nil list out of the request body, and the Cloud types reject a group body without
+// memberNames before it is sent, so a plain zero value would never reach the API.
+func emptyRequestValue(t reflect.Type) reflect.Value {
+	v := reflect.New(t).Elem()
+	setEmptySlices(v)
+	return v
+}
+
+// setEmptySlices sets every settable nil slice in v, including those of nested structs, to an
+// empty slice. Pointers are left nil.
+func setEmptySlices(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Slice:
+		if v.IsNil() && v.CanSet() {
+			v.Set(reflect.MakeSlice(v.Type(), 0, 0))
+		}
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			setEmptySlices(v.Field(i))
+		}
+	}
+}
+
+func TestEmptyRequestValue(t *testing.T) {
+	request := emptyRequestValue(reflect.TypeOf(sonatyperepoV382.ConanGroupRepositoryApiRequest{})).Interface().(sonatyperepoV382.ConanGroupRepositoryApiRequest)
+	assert.NotNil(t, request.Group.MemberNames)
+	assert.Empty(t, request.Group.MemberNames)
+	assert.Nil(t, request.Group.WritableMember, "pointers stay nil")
+	assert.Empty(t, request.Name)
+
+	firewallMode := emptyRequestValue(reflect.TypeOf((*FirewallMode)(nil)))
+	assert.True(t, firewallMode.IsNil(), "pointers stay nil")
+}
+
 // TestRepositoryManagementServiceCloudMethods calls every RepositoryManagementService method on
-// the Cloud adapter against a fake server that answers 404. A method that is not implemented yet
-// must fail with errCloudNotYetImplemented, return nothing else and send no request. Every other
-// method must reach the API and hand back its response. It needs no change as formats are
-// implemented; mustBeImplemented only stops the methods implemented so far from regressing.
+// the Cloud adapter against a fake server that answers 404, with empty requests (see
+// emptyRequestValue). A method that is not implemented yet must fail with
+// errCloudNotYetImplemented, return nothing else and send no request. Every other method must
+// reach the API and hand back its response. It needs no change as formats are implemented;
+// mustBeImplemented only stops the methods implemented so far from regressing.
 func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	mustBeImplemented := map[string]bool{
-		"DeleteRepository":            true,
-		"ListRepositories":            true,
-		"CreateMavenHostedRepository": true,
-		"GetMavenHostedRepository":    true,
-		"UpdateMavenHostedRepository": true,
+		"DeleteRepository":              true,
+		"ListRepositories":              true,
+		"CreateComposerProxyRepository": true,
+		"GetComposerProxyRepository":    true,
+		"UpdateComposerProxyRepository": true,
+		"CreateConanGroupRepository":    true,
+		"GetConanGroupRepository":       true,
+		"UpdateConanGroupRepository":    true,
+		"CreateConanHostedRepository":   true,
+		"GetConanHostedRepository":      true,
+		"UpdateConanHostedRepository":   true,
+		"CreateConanProxyRepository":    true,
+		"GetConanProxyRepository":       true,
+		"UpdateConanProxyRepository":    true,
+		"CreateCondaProxyRepository":    true,
+		"GetCondaProxyRepository":       true,
+		"UpdateCondaProxyRepository":    true,
+		"CreateGitlfsHostedRepository":  true,
+		"GetGitlfsHostedRepository":     true,
+		"UpdateGitlfsHostedRepository":  true,
+		"CreateGoGroupRepository":       true,
+		"GetGoGroupRepository":          true,
+		"UpdateGoGroupRepository":       true,
+		"CreateGoHostedRepository":      true,
+		"GetGoHostedRepository":         true,
+		"UpdateGoHostedRepository":      true,
+		"CreateGoProxyRepository":       true,
+		"GetGoProxyRepository":          true,
+		"UpdateGoProxyRepository":       true,
+		"CreateHelmGroupRepository":     true,
+		"GetHelmGroupRepository":        true,
+		"UpdateHelmGroupRepository":     true,
+		"CreateHelmHostedRepository":    true,
+		"GetHelmHostedRepository":       true,
+		"UpdateHelmHostedRepository":    true,
+		"CreateHelmProxyRepository":     true,
+		"GetHelmProxyRepository":        true,
+		"UpdateHelmProxyRepository":     true,
+		"CreateMavenHostedRepository":   true,
+		"GetMavenHostedRepository":      true,
+		"UpdateMavenHostedRepository":   true,
 	}
 
 	serviceType := reflect.TypeOf((*RepositoryManagementService)(nil)).Elem()
@@ -81,7 +157,7 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 				if in := method.Type.In(j); in == contextType {
 					args[j] = reflect.ValueOf(context.Background())
 				} else {
-					args[j] = reflect.Zero(in)
+					args[j] = emptyRequestValue(in)
 				}
 			}
 			results := reflect.ValueOf(service).MethodByName(method.Name).Call(args)
