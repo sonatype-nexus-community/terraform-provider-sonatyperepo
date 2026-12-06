@@ -21,6 +21,8 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -50,15 +52,18 @@ func TestCloudNotYetImplemented(t *testing.T) {
 // the Cloud adapter against a fake server that answers 404. A method that is not implemented yet
 // must fail with errCloudNotYetImplemented, return nothing else and send no request. Every other
 // method must reach the API and hand back its response. It needs no change as formats are
-// implemented; mustBeImplemented only stops the methods implemented so far from regressing.
+// implemented; mustBeImplemented and implementedFormats only stop the methods implemented so far
+// from regressing.
 func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	mustBeImplemented := map[string]bool{
-		"DeleteRepository":            true,
-		"ListRepositories":            true,
-		"CreateMavenHostedRepository": true,
-		"GetMavenHostedRepository":    true,
-		"UpdateMavenHostedRepository": true,
+		"DeleteRepository": true,
+		"ListRepositories": true,
 	}
+
+	// implementedFormats are the formats whose every group, hosted and proxy method is
+	// implemented for Nexus Repository Cloud, named as in the RepositoryManagementService methods.
+	implementedFormats := []string{"Maven", "R", "Raw", "Rubygems", "Swift", "Terraform", "Yum"}
+	formatMethod := regexp.MustCompile(`^(?:Create|Get|Update)(` + strings.Join(implementedFormats, "|") + `)(?:Group|Hosted|Proxy)Repository$`)
 
 	serviceType := reflect.TypeOf((*RepositoryManagementService)(nil)).Elem()
 	contextType := reflect.TypeOf((*context.Context)(nil)).Elem()
@@ -67,6 +72,16 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	for name := range mustBeImplemented {
 		_, ok := serviceType.MethodByName(name)
 		require.True(t, ok, "%s is not a RepositoryManagementService method", name)
+	}
+	formatsFound := map[string]bool{}
+	for i := 0; i < serviceType.NumMethod(); i++ {
+		if match := formatMethod.FindStringSubmatch(serviceType.Method(i).Name); match != nil {
+			mustBeImplemented[match[0]] = true
+			formatsFound[match[1]] = true
+		}
+	}
+	for _, format := range implementedFormats {
+		require.True(t, formatsFound[format], "%s is not a format RepositoryManagementService has methods for", format)
 	}
 
 	for i := 0; i < serviceType.NumMethod(); i++ {
