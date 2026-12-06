@@ -48,12 +48,29 @@ func TestCloudNotYetImplemented(t *testing.T) {
 	}
 }
 
+// cloudMethodTestArgument returns the zero value of t, except that a group repository request
+// has an empty list of member names. The model layer always sends memberNames, which the Cloud
+// group request types require, so a request without it would fail before reaching the API.
+func cloudMethodTestArgument(t reflect.Type) reflect.Value {
+	v := reflect.New(t).Elem()
+	if t.Kind() != reflect.Struct {
+		return v
+	}
+	if group := v.FieldByName("Group"); group.IsValid() && group.Kind() == reflect.Struct {
+		if members := group.FieldByName("MemberNames"); members.IsValid() && members.Kind() == reflect.Slice {
+			members.Set(reflect.MakeSlice(members.Type(), 0, 0))
+		}
+	}
+	return v
+}
+
 // TestRepositoryManagementServiceCloudMethods calls every RepositoryManagementService method on
-// the Cloud adapter against a fake server that answers 404. A method that is not implemented yet
-// must fail with errCloudNotYetImplemented, return nothing else and send no request. Every other
-// method must reach the API and hand back its response. It needs no change as formats are
-// implemented; mustBeImplemented and implementedFormats only stop the methods implemented so far
-// from regressing.
+// the Cloud adapter, with zero arguments (see cloudMethodTestArgument), against a fake server
+// that answers 404. A method that is not implemented yet must fail with
+// errCloudNotYetImplemented, return nothing else and send no request. Every other method must
+// reach the API and hand back its response. It needs no change as formats are implemented;
+// mustBeImplemented and implementedFormats only stop the methods implemented so far from
+// regressing.
 func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	mustBeImplemented := map[string]bool{
 		"DeleteRepository": true,
@@ -62,7 +79,10 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 
 	// implementedFormats are the formats whose every group, hosted and proxy method is
 	// implemented for Nexus Repository Cloud, named as in the RepositoryManagementService methods.
-	implementedFormats := []string{"Maven", "R", "Raw", "Rubygems", "Swift", "Terraform", "Yum"}
+	implementedFormats := []string{
+		"Huggingface", "Maven", "Npm", "Nuget", "P2", "Pub", "Pypi",
+		"R", "Raw", "Rubygems", "Swift", "Terraform", "Yum",
+	}
 	formatMethod := regexp.MustCompile(`^(?:Create|Get|Update)(` + strings.Join(implementedFormats, "|") + `)(?:Group|Hosted|Proxy)Repository$`)
 
 	serviceType := reflect.TypeOf((*RepositoryManagementService)(nil)).Elem()
@@ -96,7 +116,7 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 				if in := method.Type.In(j); in == contextType {
 					args[j] = reflect.ValueOf(context.Background())
 				} else {
-					args[j] = reflect.Zero(in)
+					args[j] = cloudMethodTestArgument(in)
 				}
 			}
 			results := reflect.ValueOf(service).MethodByName(method.Name).Call(args)
