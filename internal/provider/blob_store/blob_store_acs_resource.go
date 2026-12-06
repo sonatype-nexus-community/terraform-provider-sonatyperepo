@@ -54,6 +54,11 @@ func (r *blobStoreAcsResource) Metadata(_ context.Context, req resource.Metadata
 	resp.TypeName = req.ProviderTypeName + "_blob_store_acs"
 }
 
+// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+func (r *blobStoreAcsResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("blob_store_acs", req, resp)
+}
+
 // Schema defines the schema for the resource.
 func (r *blobStoreAcsResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = tfschema.Schema{

@@ -56,6 +56,11 @@ func (t *taskResource) Metadata(_ context.Context, req resource.MetadataRequest,
 	resp.TypeName = fmt.Sprintf("%s_%s", req.ProviderTypeName, t.TaskType.ResourceName())
 }
 
+// ModifyPlan fails the plan in Cloud mode when Nexus Repository Cloud does not offer this Task type.
+func (t *taskResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	t.FailPlanIfNotSupportedOnCloud(t.TaskType.ResourceName(), req, resp)
+}
+
 // Set Schema for this Resource
 func (t *taskResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = taskSchema(t.TaskType)

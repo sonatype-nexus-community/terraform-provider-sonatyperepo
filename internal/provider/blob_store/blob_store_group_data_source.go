@@ -73,6 +73,10 @@ func (d *groupBlobStoreDataSource) Schema(_ context.Context, req datasource.Sche
 
 // Read refreshes the Terraform state with the latest data.
 func (d *groupBlobStoreDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.FailReadIfNotSupportedOnCloud("blob_store_group", &resp.Diagnostics) {
+		return
+	}
+
 	var data model.BlobStoreGroupModelDS
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)

@@ -54,6 +54,11 @@ func (r *systemConfigProductLicenseResource) Metadata(_ context.Context, req res
 	resp.TypeName = req.ProviderTypeName + "_system_config_product_license"
 }
 
+// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+func (r *systemConfigProductLicenseResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("system_config_product_license", req, resp)
+}
+
 // Schema defines the schema for the resource.
 func (r *systemConfigProductLicenseResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = tfschema.Schema{

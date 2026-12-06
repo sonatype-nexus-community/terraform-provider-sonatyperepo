@@ -52,6 +52,11 @@ func (r *securitySsrfProtectionResource) Metadata(_ context.Context, req resourc
 	resp.TypeName = req.ProviderTypeName + "_security_ssrf_protection"
 }
 
+// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+func (r *securitySsrfProtectionResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("security_ssrf_protection", req, resp)
+}
+
 // Schema defines the schema for the resource.
 func (r *securitySsrfProtectionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	emptySet := types.SetValueMust(types.StringType, []attr.Value{})
