@@ -39,6 +39,7 @@ import (
 var (
 	_ resource.Resource                = &systemConfigMailResource{}
 	_ resource.ResourceWithImportState = &systemConfigMailResource{}
+	_ resource.ResourceWithModifyPlan  = &systemConfigMailResource{}
 )
 
 // systemConfigMailResource is the resource implementation.
@@ -54,6 +55,11 @@ func NewSystemConfigMailResource() resource.Resource {
 // Metadata returns the resource type name.
 func (r *systemConfigMailResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_system_config_mail"
+}
+
+// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+func (r *systemConfigMailResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("system_config_mail", req, resp)
 }
 
 // Schema defines the schema for the resource.
