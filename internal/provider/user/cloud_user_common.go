@@ -21,6 +21,7 @@ import (
 	"strings"
 
 	tfschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/sonatype-nexus-community/terraform-provider-shared/schema"
 
 	"terraform-provider-sonatyperepo/internal/provider/common"
@@ -46,6 +47,12 @@ const (
 		"Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before " +
 		"Terraform can find them or manage their roles."
 )
+
+// failIfCloudUsersUnavailable adds an error to diags and returns true when services has no Cloud users service, for
+// the Cloud-only type typeName. Call it right after FailIfNotCloud, and return when it returns true.
+func failIfCloudUsersUnavailable(services common.Services, typeName string, diags *diag.Diagnostics) bool {
+	return common.FailIfCloudServiceUnavailable(services.CloudUsers != nil, typeName, diags)
+}
 
 // cloudUserRealmDescription describes the realm attribute of the resource and the single user data source.
 func cloudUserRealmDescription() string {

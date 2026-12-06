@@ -105,14 +105,25 @@ func (r *cloudUserRolesResource) Schema(_ context.Context, _ resource.SchemaRequ
 	}
 }
 
-// ModifyPlan fails the plan outside Cloud mode, so that the error is reported before anything is applied.
+// ModifyPlan fails the plan outside Cloud mode, or while this resource is not yet available, so that the error is
+// reported before anything is applied.
 func (r *cloudUserRolesResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotCloud(cloudUserRolesTypeName, req, resp)
+	if resp.Diagnostics.HasError() || req.Plan.Raw.IsNull() {
+		return
+	}
+	failIfCloudUsersUnavailable(r.Services, cloudUserRolesTypeName, &resp.Diagnostics)
+}
+
+// failIfUnavailable adds an error to diags and returns true when the provider is not in Cloud mode, or has no Cloud
+// users service. Call it first in Create, Read, Update and Delete, and return when it returns true.
+func (r *cloudUserRolesResource) failIfUnavailable(diags *diag.Diagnostics) bool {
+	return r.FailIfNotCloud(cloudUserRolesTypeName, diags) || failIfCloudUsersUnavailable(r.Services, cloudUserRolesTypeName, diags)
 }
 
 // Create replaces the roles of the existing user with the planned roles and sets the initial Terraform state.
 func (r *cloudUserRolesResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	if r.FailIfNotCloud(cloudUserRolesTypeName, &resp.Diagnostics) {
+	if r.failIfUnavailable(&resp.Diagnostics) {
 		return
 	}
 
@@ -142,7 +153,7 @@ func (r *cloudUserRolesResource) Create(ctx context.Context, req resource.Create
 
 // Read refreshes the Terraform state with the latest data.
 func (r *cloudUserRolesResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	if r.FailIfNotCloud(cloudUserRolesTypeName, &resp.Diagnostics) {
+	if r.failIfUnavailable(&resp.Diagnostics) {
 		return
 	}
 
@@ -170,7 +181,7 @@ func (r *cloudUserRolesResource) Read(ctx context.Context, req resource.ReadRequ
 
 // Update replaces the roles of the user with the planned roles. The realm and user ID cannot change in place.
 func (r *cloudUserRolesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	if r.FailIfNotCloud(cloudUserRolesTypeName, &resp.Diagnostics) {
+	if r.failIfUnavailable(&resp.Diagnostics) {
 		return
 	}
 
@@ -195,7 +206,7 @@ func (r *cloudUserRolesResource) Update(ctx context.Context, req resource.Update
 
 // Delete removes every role from the user. It does not delete the user.
 func (r *cloudUserRolesResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	if r.FailIfNotCloud(cloudUserRolesTypeName, &resp.Diagnostics) {
+	if r.failIfUnavailable(&resp.Diagnostics) {
 		return
 	}
 

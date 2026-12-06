@@ -73,7 +73,7 @@ func (d *cloudUserDataSource) Schema(_ context.Context, req datasource.SchemaReq
 
 // Read refreshes the Terraform state with the latest data.
 func (d *cloudUserDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
-	if d.FailIfNotCloud(cloudUserTypeName, &resp.Diagnostics) {
+	if d.FailIfNotCloud(cloudUserTypeName, &resp.Diagnostics) || failIfCloudUsersUnavailable(d.Services, cloudUserTypeName, &resp.Diagnostics) {
 		return
 	}
 

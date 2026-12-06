@@ -23,6 +23,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	tfschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -144,6 +145,53 @@ func TestCloudUserDataSourceRead(t *testing.T) {
 			assert.False(t, state.ReadOnly.ValueBool())
 			assert.Equal(t, roleValues("nx-anonymous", "example-role"), state.Roles)
 			assert.Equal(t, roleValues("external-role"), state.ExternalRoles)
+		})
+	}
+}
+
+// TestCloudUserDataSourcesCloudUsersUnavailable checks that both data sources fail clearly, rather than panicking,
+// in Cloud mode when the provider has no Cloud users service.
+func TestCloudUserDataSourcesCloudUsersUnavailable(t *testing.T) {
+	services := common.NewServices(common.SystemVersion{Major: 3, Minor: 98}, nil, nil, nil)
+
+	tests := map[string]struct {
+		typeName string
+		read     func(t *testing.T) diag.Diagnostics
+	}{
+		cloudUserTypeName: {
+			typeName: cloudUserTypeName,
+			read: func(t *testing.T) diag.Diagnostics {
+				d := &cloudUserDataSource{}
+				d.CloudMode = true
+				d.Services = services
+				s := dataSourceSchema(t, d)
+				resp := &datasource.ReadResponse{State: nullDataSourceState(s)}
+				d.Read(context.Background(), datasource.ReadRequest{Config: cloudUserConfig(t, s, testCloudRealm, testCloudUserId)}, resp)
+				return resp.Diagnostics
+			},
+		},
+		cloudUsersTypeName: {
+			typeName: cloudUsersTypeName,
+			read: func(t *testing.T) diag.Diagnostics {
+				d := &cloudUsersDataSource{}
+				d.CloudMode = true
+				d.Services = services
+				s := dataSourceSchema(t, d)
+				resp := &datasource.ReadResponse{State: nullDataSourceState(s)}
+				d.Read(context.Background(), datasource.ReadRequest{Config: tfsdk.Config{Schema: s, Raw: nullDataSourceState(s).Raw}}, resp)
+				return resp.Diagnostics
+			},
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			var diags diag.Diagnostics
+			require.NotPanics(t, func() { diags = tc.read(t) })
+
+			require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+			assert.Equal(t, common.CLOUD_NOT_YET_AVAILABLE_SUMMARY, diags[0].Summary())
+			assert.Equal(t, common.CloudNotYetAvailableMessage(tc.typeName), diags[0].Detail())
 		})
 	}
 }

@@ -443,14 +443,15 @@ func TestCloudUserRolesResourceDelete(t *testing.T) {
 	}
 }
 
-// TestCloudUserRolesResourceOutsideCloudMode checks that every operation fails clearly, without calling the
-// service, when the provider is not in Cloud mode.
-func TestCloudUserRolesResourceOutsideCloudMode(t *testing.T) {
+// cloudUserRolesOperations runs each operation of the resource, planning and applying the user's roles, and returns
+// its diagnostics.
+func cloudUserRolesOperations(t *testing.T) map[string]func(r *cloudUserRolesResource) diag.Diagnostics {
+	t.Helper()
 	s := cloudUserRolesSchema(t)
 	value := cloudUserRolesValue(t, s, cloudUserRolesModel("nx-anonymous"))
 	ctx := context.Background()
 
-	operations := map[string]func(r *cloudUserRolesResource) diag.Diagnostics{
+	return map[string]func(r *cloudUserRolesResource) diag.Diagnostics{
 		"plan": func(r *cloudUserRolesResource) diag.Diagnostics {
 			resp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: s, Raw: value}}
 			r.ModifyPlan(ctx, resource.ModifyPlanRequest{State: nullCloudUserRolesState(s), Plan: resp.Plan}, resp)
@@ -477,8 +478,12 @@ func TestCloudUserRolesResourceOutsideCloudMode(t *testing.T) {
 			return resp.Diagnostics
 		},
 	}
+}
 
-	for name, operation := range operations {
+// TestCloudUserRolesResourceOutsideCloudMode checks that every operation fails clearly, without calling the
+// service, when the provider is not in Cloud mode.
+func TestCloudUserRolesResourceOutsideCloudMode(t *testing.T) {
+	for name, operation := range cloudUserRolesOperations(t) {
 		t.Run(name, func(t *testing.T) {
 			service := &fakeCloudUserService{user: existingCloudUser()}
 
@@ -492,6 +497,25 @@ func TestCloudUserRolesResourceOutsideCloudMode(t *testing.T) {
 		t.Run(name+" in Cloud mode", func(t *testing.T) {
 			diags := operation(newTestCloudUserRolesResource(true, &fakeCloudUserService{user: existingCloudUser()}))
 			assert.False(t, diags.HasError(), "%v", diags)
+		})
+	}
+}
+
+// TestCloudUserRolesResourceCloudUsersUnavailable checks that every operation fails clearly, rather than panicking,
+// in Cloud mode when the provider has no Cloud users service.
+func TestCloudUserRolesResourceCloudUsersUnavailable(t *testing.T) {
+	for name, operation := range cloudUserRolesOperations(t) {
+		t.Run(name, func(t *testing.T) {
+			r := &cloudUserRolesResource{}
+			r.CloudMode = true
+			r.Services = common.NewServices(common.SystemVersion{Major: 3, Minor: 98}, nil, nil, nil)
+
+			var diags diag.Diagnostics
+			require.NotPanics(t, func() { diags = operation(r) })
+
+			require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+			assert.Equal(t, common.CLOUD_NOT_YET_AVAILABLE_SUMMARY, diags[0].Summary())
+			assert.Equal(t, common.CloudNotYetAvailableMessage(cloudUserRolesTypeName), diags[0].Detail())
 		})
 	}
 }

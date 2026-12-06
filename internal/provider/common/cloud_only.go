@@ -66,3 +66,28 @@ func failIfNotCloud(cloud bool, typeName string, diags *diag.Diagnostics) bool {
 	diags.AddError(CLOUD_ONLY_SUMMARY, CloudOnlyMessage(typeName))
 	return true
 }
+
+// CLOUD_NOT_YET_AVAILABLE_SUMMARY is the summary of the error for a Cloud-only resource or data source that this
+// version of the provider cannot use yet, even in Cloud mode.
+const CLOUD_NOT_YET_AVAILABLE_SUMMARY string = "Not yet available on Nexus Repository Cloud"
+
+// CloudNotYetAvailableMessage is the error detail for the Cloud-only resource or data source typeName, given without
+// the provider prefix, while this version of the provider cannot use it yet.
+func CloudNotYetAvailableMessage(typeName string) string {
+	return fmt.Sprintf(
+		"sonatyperepo_%s is not yet available on Nexus Repository Cloud in this version of the provider. Remove it from your configuration.",
+		typeName,
+	)
+}
+
+// FailIfCloudServiceUnavailable adds an error to diags and returns true when available is false, for the Cloud-only
+// resource or data source typeName, given without the provider prefix. A service that only Nexus Repository Cloud
+// has can be nil even in Cloud mode, until the provider selects the Cloud services. Call it after FailIfNotCloud,
+// passing whether the service the type uses is set, and return when it returns true.
+func FailIfCloudServiceUnavailable(available bool, typeName string, diags *diag.Diagnostics) bool {
+	if available {
+		return false
+	}
+	diags.AddError(CLOUD_NOT_YET_AVAILABLE_SUMMARY, CloudNotYetAvailableMessage(typeName))
+	return true
+}
