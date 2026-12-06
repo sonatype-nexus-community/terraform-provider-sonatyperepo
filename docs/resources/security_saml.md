@@ -10,6 +10,9 @@ description: |-
 
 Configure Sonatype Nexus Repository Security SAML.
 
+> [!IMPORTANT]
+> **Not available on Nexus Repository Cloud:** its REST API has no SAML endpoints. In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
+
 ## Example Usage
 
 ```terraform

@@ -27,5 +27,10 @@ import (
 // to ensure the documentation is formatted properly.
 //go:generate terraform fmt -recursive ../examples/
 
+// Generate the templates that add the "Not available on Nexus Repository Cloud" note to the documentation
+// of each resource and data source that Nexus Repository Cloud does not support (see
+// internal/provider/common/cloud_support.go). This must run before tfplugindocs.
+//go:generate go -C .. run ./internal/cmd/cloudsupportdocs templates
+
 // Generate documentation.
 //go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-dir .. -provider-name sonatyperepo

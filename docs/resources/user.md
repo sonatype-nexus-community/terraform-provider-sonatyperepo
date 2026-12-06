@@ -10,6 +10,9 @@ description: |-
 
 Manage Local and non-Local Users
 
+> [!IMPORTANT]
+> **Not available on Nexus Repository Cloud:** its REST API cannot create or update users. In Cloud mode (see `cloud_mode` in the provider configuration), a plan that creates or updates this resource fails.
+
 ## Example Usage
 
 ```terraform

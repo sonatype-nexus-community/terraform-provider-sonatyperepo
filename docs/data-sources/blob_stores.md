@@ -10,6 +10,9 @@ description: |-
 
 Use this data source to get all Blob Stores
 
+> [!IMPORTANT]
+> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. In Cloud mode (see `cloud_mode` in the provider configuration), reading this data source fails.
+
 ## Example Usage
 
 ```terraform

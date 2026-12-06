@@ -72,6 +72,10 @@ func (d *fileBlobStoreDataSource) Schema(_ context.Context, req datasource.Schem
 
 // Read refreshes the Terraform state with the latest data.
 func (d *fileBlobStoreDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.FailReadIfNotSupportedOnCloud("blob_store_file", &resp.Diagnostics) {
+		return
+	}
+
 	var data model.BlobStoreFileModelDS
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)

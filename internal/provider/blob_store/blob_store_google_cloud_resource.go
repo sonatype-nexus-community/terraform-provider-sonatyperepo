@@ -55,6 +55,11 @@ func (r *blobStoreGoogleCloudResource) Metadata(_ context.Context, req resource.
 	resp.TypeName = req.ProviderTypeName + "_blob_store_gcs"
 }
 
+// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+func (r *blobStoreGoogleCloudResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("blob_store_gcs", req, resp)
+}
+
 func (r *blobStoreGoogleCloudResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = tfschema.Schema{
 		Description: "Use this resource to create a Google Cloud Storage Blob Store",

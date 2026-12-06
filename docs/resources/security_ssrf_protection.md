@@ -10,6 +10,9 @@ description: |-
 
 Manage SSRF (Server-Side Request Forgery) Protection settings. As of Sonatype Nexus Repository 3.92, requests to private (RFC1918) addresses are blocked unless explicitly allowed here.
 
+> [!IMPORTANT]
+> **Not available on Nexus Repository Cloud:** its REST API has no SSRF protection endpoint. In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
+
 ## Example Usage
 
 ```terraform

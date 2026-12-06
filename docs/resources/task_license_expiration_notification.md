@@ -13,6 +13,9 @@ Manage Task 'License - Check license expiration and send notifications' (license
 	
 This task requires the Sonatype Nexus Repository >= 3.86.0 - see [official documentation](https://help.sonatype.com/en/sonatype-nexus-repository-3-86-0-release-notes.html#license-expiry-notification-and-status-check).
 
+> [!IMPORTANT]
+> **Not available on Nexus Repository Cloud:** its REST API does not offer the license.expiration.notification task type. In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
+
 ## Example Usage
 
 ```terraform
