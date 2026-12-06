@@ -24,6 +24,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"strings"
 
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
@@ -129,8 +130,100 @@ func cloudReadBridge(src, dst any) error {
 // It is jsonBridge, which already drops every field the Cloud type does not declare, including
 // storage.blobStoreName and maven.contentDisposition, so neither is ever sent to Cloud. Cloud
 // adapters use it, rather than jsonBridge, so that any later Cloud-only write fix has one home.
+//
+// One such fix is applied first: a list the Cloud type requires but the V382 request leaves out
+// because it is empty is sent as an empty list (see setMissingRequiredLists). Without it, a group
+// repository with no member_names fails before anything is sent, because the V382 types omit an
+// empty group.memberNames and the Cloud types reject a group without one ("no value given for
+// required property memberNames").
 func cloudWriteBridge(src, dst any) error {
-	return jsonBridge(src, dst)
+	b, err := json.Marshal(src)
+	if err != nil {
+		return err
+	}
+	filled, err := setMissingRequiredLists(b, reflect.TypeOf(dst))
+	if err != nil {
+		return err
+	}
+	return jsonBridge(filled, dst)
+}
+
+// setMissingRequiredLists adds an empty list for every list field that the destination struct
+// type (t) requires but the JSON object leaves out, at every nesting level. The generated Cloud
+// types mark a required property by leaving omitempty off its json tag. It walks the JSON the
+// same way setAbsentBlobStoreNames does; types it can't reason about (maps, interfaces, scalars)
+// are passed through unchanged, and keys t does not declare are left for jsonBridge to prune.
+func setMissingRequiredLists(raw json.RawMessage, t reflect.Type) (json.RawMessage, error) {
+	t = indirect(t)
+	if t == nil {
+		return raw, nil
+	}
+
+	// A JSON null stays null, so a missing optional object is not turned into one.
+	if trimmed := bytes.TrimSpace(raw); string(trimmed) == "null" {
+		return raw, nil
+	}
+
+	if elemType, ok := nullableElemType(t); ok {
+		return setMissingRequiredLists(raw, elemType)
+	}
+
+	switch t.Kind() {
+	case reflect.Struct:
+		return setMissingRequiredListsInStruct(raw, t)
+	case reflect.Slice, reflect.Array:
+		var arr []json.RawMessage
+		if err := json.Unmarshal(raw, &arr); err != nil {
+			return raw, nil
+		}
+		for i, v := range arr {
+			filled, err := setMissingRequiredLists(v, t.Elem())
+			if err != nil {
+				return nil, err
+			}
+			arr[i] = filled
+		}
+		return json.Marshal(arr)
+	default:
+		return raw, nil
+	}
+}
+
+// setMissingRequiredListsInStruct applies setMissingRequiredLists to every field of a JSON object
+// that t declares, then adds an empty list for each required list field of t (embedded fields
+// aside: the generated Cloud types embed none) the object is missing. Not a JSON object is left
+// for the real unmarshal to accept or reject.
+func setMissingRequiredListsInStruct(raw json.RawMessage, t reflect.Type) (json.RawMessage, error) {
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err != nil {
+		return raw, nil
+	}
+	known := jsonFieldTypes(t)
+	for key, val := range obj {
+		fieldType, ok := known[key]
+		if !ok {
+			continue
+		}
+		filled, err := setMissingRequiredLists(val, fieldType)
+		if err != nil {
+			return nil, err
+		}
+		obj[key] = filled
+	}
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.Anonymous || !f.IsExported() || f.Type.Kind() != reflect.Slice || strings.Contains(f.Tag.Get("json"), ",omitempty") {
+			continue
+		}
+		name, ok := jsonFieldName(f)
+		if !ok {
+			continue
+		}
+		if _, exists := obj[name]; !exists {
+			obj[name] = json.RawMessage("[]")
+		}
+	}
+	return json.Marshal(obj)
 }
 
 // setAbsentBlobStoreNames sets blobStoreName to CLOUD_ABSENT_BLOB_STORE_NAME in every JSON

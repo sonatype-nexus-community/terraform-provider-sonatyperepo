@@ -203,3 +203,222 @@ func TestRepositoryManagementServiceCloudMavenHostedRoundTrip(t *testing.T) {
 	assert.Equal(t, cloudMavenHostedRepoPath, received[1].Path)
 	assert.JSONEq(t, cloudMavenHostedRequestBody, received[1].Body)
 }
+
+const (
+	cloudMavenGroupPath     = "/service/rest/v1/repositories/maven/group"
+	cloudMavenGroupRepoPath = cloudMavenGroupPath + "/example-group"
+	cloudMavenProxyPath     = "/service/rest/v1/repositories/maven/proxy"
+	cloudMavenProxyRepoPath = cloudMavenProxyPath + "/example-proxy"
+
+	// cloudMavenGroupBody is a Maven group repository as Nexus Repository Cloud returns it: no
+	// storage.blobStoreName.
+	cloudMavenGroupBody = `{
+	  "name" : "example-group",
+	  "format" : "maven2",
+	  "type" : "group",
+	  "url" : "https://nexus.example.com/repository/example-group",
+	  "online" : true,
+	  "storage" : {"strictContentTypeValidation" : true},
+	  "group" : {"memberNames" : ["example-hosted", "example-proxy"]}
+	}`
+
+	// cloudMavenProxyBody is a Maven proxy repository as Nexus Repository Cloud returns it: no
+	// storage.blobStoreName or maven.contentDisposition, the routing rule as routingRuleName and
+	// the firewall mode as firewall.mode.
+	cloudMavenProxyBody = `{
+	  "name" : "example-proxy",
+	  "format" : "maven2",
+	  "type" : "proxy",
+	  "url" : "https://nexus.example.com/repository/example-proxy",
+	  "online" : true,
+	  "storage" : {"strictContentTypeValidation" : true},
+	  "cleanup" : {"policyNames" : ["example-policy"]},
+	  "proxy" : {"remoteUrl" : "https://repo.example.com/maven2/", "contentMaxAge" : -1, "metadataMaxAge" : 1440},
+	  "negativeCache" : {"enabled" : true, "timeToLive" : 1440},
+	  "httpClient" : {"blocked" : false, "autoBlock" : true, "authentication" : {"type" : "username", "username" : "example-user", "preemptive" : true}},
+	  "routingRuleName" : "example-rule",
+	  "firewall" : {"mode" : "QUARANTINE"},
+	  "maven" : {"versionPolicy" : "RELEASE", "layoutPolicy" : "PERMISSIVE"}
+	}`
+
+	// v382MavenGroupRequest is a Maven group request as the model layer builds it, with a blob store
+	// name and a write policy, neither of which Cloud's group storage has.
+	v382MavenGroupRequest = `{
+		"name": "example-group",
+		"online": true,
+		"storage": {"blobStoreName": "default", "strictContentTypeValidation": true, "writePolicy": "ALLOW"},
+		"group": {"memberNames": ["example-hosted", "example-proxy"]}
+	}`
+
+	// cloudMavenGroupRequestBody is what the provider sends to Nexus Repository Cloud for
+	// v382MavenGroupRequest.
+	cloudMavenGroupRequestBody = `{
+		"name": "example-group",
+		"online": true,
+		"storage": {"strictContentTypeValidation": true},
+		"group": {"memberNames": ["example-hosted", "example-proxy"]}
+	}`
+
+	// v382MavenProxyRequest is a Maven proxy request as the model layer builds it, with a blob store
+	// name and a content disposition, and the routing rule as routingRule.
+	v382MavenProxyRequest = `{
+		"name": "example-proxy",
+		"online": true,
+		"storage": {"blobStoreName": "default", "strictContentTypeValidation": true},
+		"cleanup": {"policyNames": ["example-policy"]},
+		"proxy": {"remoteUrl": "https://repo.example.com/maven2/", "contentMaxAge": -1, "metadataMaxAge": 1440},
+		"negativeCache": {"enabled": true, "timeToLive": 1440},
+		"httpClient": {"blocked": false, "autoBlock": true, "authentication": {"type": "username", "username": "example-user", "password": "example-password", "preemptive": true}},
+		"routingRule": "example-rule",
+		"maven": {"contentDisposition": "ATTACHMENT", "versionPolicy": "RELEASE", "layoutPolicy": "PERMISSIVE"}
+	}`
+
+	// cloudMavenProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// v382MavenProxyRequest with no firewall mode: no blobStoreName or contentDisposition, the
+	// routing rule as routingRuleName, and preemptive kept, as Cloud's Maven proxy supports it.
+	cloudMavenProxyRequestBody = `{
+		"name": "example-proxy",
+		"online": true,
+		"storage": {"strictContentTypeValidation": true},
+		"cleanup": {"policyNames": ["example-policy"]},
+		"proxy": {"remoteUrl": "https://repo.example.com/maven2/", "contentMaxAge": -1, "metadataMaxAge": 1440},
+		"negativeCache": {"enabled": true, "timeToLive": 1440},
+		"httpClient": {"blocked": false, "autoBlock": true, "authentication": {"type": "username", "username": "example-user", "password": "example-password", "preemptive": true}},
+		"routingRuleName": "example-rule",
+		"maven": {"versionPolicy": "RELEASE", "layoutPolicy": "PERMISSIVE"}
+	}`
+)
+
+func TestRepositoryManagementServiceCloudMavenGroupAndProxyReads(t *testing.T) {
+	testCloudRepositoryReads(t, []cloudRepositoryReadCase{
+		{
+			name: "group",
+			body: cloudMavenGroupBody,
+			path: cloudMavenGroupRepoPath,
+			read: func(t *testing.T, s *repositoryManagementServiceCloud) *http.Response {
+				repo, httpResponse, err := s.GetMavenGroupRepository(context.Background(), "example-group")
+				require.NoError(t, err)
+				assert.Equal(t, "example-group", *repo.Name)
+				assert.Equal(t, "maven2", *repo.Format)
+				assert.Equal(t, "group", *repo.Type)
+				assert.True(t, repo.Online)
+				assert.True(t, IsAbsentBlobStoreName(repo.Storage.BlobStoreName))
+				assert.True(t, repo.Storage.StrictContentTypeValidation)
+				assert.Equal(t, []string{"example-hosted", "example-proxy"}, repo.Group.MemberNames)
+				return httpResponse
+			},
+		},
+		{
+			name: "proxy",
+			body: cloudMavenProxyBody,
+			path: cloudMavenProxyRepoPath,
+			read: func(t *testing.T, s *repositoryManagementServiceCloud) *http.Response {
+				repo, firewallMode, httpResponse, err := s.GetMavenProxyRepository(context.Background(), "example-proxy")
+				require.NoError(t, err)
+				assert.Equal(t, "example-proxy", *repo.Name)
+				assert.Equal(t, "proxy", *repo.Type)
+				assert.True(t, IsAbsentBlobStoreName(repo.Storage.BlobStoreName))
+				assert.Equal(t, []string{"example-policy"}, repo.Cleanup.PolicyNames)
+				assert.Equal(t, "https://repo.example.com/maven2/", *repo.Proxy.RemoteUrl)
+				assert.Equal(t, int32(-1), repo.Proxy.ContentMaxAge)
+				assert.Equal(t, int32(1440), repo.NegativeCache.TimeToLive)
+				assert.True(t, *repo.HttpClient.AutoBlock)
+				assert.True(t, *repo.HttpClient.Authentication.Preemptive)
+				assert.Equal(t, "example-rule", *repo.RoutingRuleName)
+				assert.Equal(t, "RELEASE", *repo.Maven.VersionPolicy)
+				assert.Equal(t, "PERMISSIVE", *repo.Maven.LayoutPolicy)
+				assert.Nil(t, repo.Maven.ContentDisposition)
+				require.NotNil(t, firewallMode)
+				assert.Equal(t, FirewallModeQuarantine, *firewallMode)
+				return httpResponse
+			},
+		},
+		{
+			name: "proxy without firewall",
+			body: `{"name":"example-proxy","format":"maven2","type":"proxy","url":"https://nexus.example.com/repository/example-proxy","online":true,` +
+				`"storage":{"strictContentTypeValidation":true},"proxy":{"remoteUrl":"https://repo.example.com/maven2/","contentMaxAge":-1,"metadataMaxAge":1440},` +
+				`"negativeCache":{"enabled":false,"timeToLive":1440},"httpClient":{},"maven":{"versionPolicy":"RELEASE","layoutPolicy":"STRICT"}}`,
+			path: cloudMavenProxyRepoPath,
+			read: func(t *testing.T, s *repositoryManagementServiceCloud) *http.Response {
+				repo, firewallMode, httpResponse, err := s.GetMavenProxyRepository(context.Background(), "example-proxy")
+				require.NoError(t, err)
+				assert.True(t, IsAbsentBlobStoreName(repo.Storage.BlobStoreName))
+				assert.Nil(t, repo.RoutingRuleName)
+				assert.Nil(t, firewallMode)
+				return httpResponse
+			},
+		},
+	})
+}
+
+func TestRepositoryManagementServiceCloudMavenGroupAndProxyWrites(t *testing.T) {
+	testCloudRepositoryWrites(t, []cloudRepositoryWriteCase{
+		{
+			name: "create group",
+			write: func(t *testing.T, s *repositoryManagementServiceCloud) (*http.Response, error) {
+				return s.CreateMavenGroupRepository(context.Background(), v382RequestFromJSON[sonatyperepoV382.MavenGroupRepositoryApiRequest](t, v382MavenGroupRequest))
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudMavenGroupPath,
+			expectBody:   cloudMavenGroupRequestBody,
+		},
+		{
+			name: "update group",
+			write: func(t *testing.T, s *repositoryManagementServiceCloud) (*http.Response, error) {
+				return s.UpdateMavenGroupRepository(context.Background(), "example-group", v382RequestFromJSON[sonatyperepoV382.MavenGroupRepositoryApiRequest](t, v382MavenGroupRequest))
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudMavenGroupRepoPath,
+			expectBody:   cloudMavenGroupRequestBody,
+		},
+		{
+			// The V382 types omit an empty memberNames, which Cloud's group requires.
+			name: "create group with no members",
+			write: func(t *testing.T, s *repositoryManagementServiceCloud) (*http.Response, error) {
+				return s.CreateMavenGroupRepository(context.Background(), sonatyperepoV382.MavenGroupRepositoryApiRequest{Name: "example-group", Online: true})
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudMavenGroupPath,
+			expectBody:   `{"name":"example-group","online":true,"storage":{"strictContentTypeValidation":false},"group":{"memberNames":[]}}`,
+		},
+		{
+			name: "create proxy",
+			write: func(t *testing.T, s *repositoryManagementServiceCloud) (*http.Response, error) {
+				return s.CreateMavenProxyRepository(context.Background(), v382RequestFromJSON[sonatyperepoV382.MavenProxyRepositoryApiRequest](t, v382MavenProxyRequest), firewallModePointer(FirewallModeAudit))
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudMavenProxyPath,
+			expectBody:   withCloudFirewallMode(t, cloudMavenProxyRequestBody, FirewallModeAudit),
+		},
+		{
+			name: "update proxy",
+			write: func(t *testing.T, s *repositoryManagementServiceCloud) (*http.Response, error) {
+				return s.UpdateMavenProxyRepository(context.Background(), "example-proxy", v382RequestFromJSON[sonatyperepoV382.MavenProxyRepositoryApiRequest](t, v382MavenProxyRequest), firewallModePointer(FirewallModeDisabled))
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudMavenProxyRepoPath,
+			expectBody:   withCloudFirewallMode(t, cloudMavenProxyRequestBody, FirewallModeDisabled),
+		},
+		{
+			name: "update proxy with no firewall mode",
+			write: func(t *testing.T, s *repositoryManagementServiceCloud) (*http.Response, error) {
+				return s.UpdateMavenProxyRepository(context.Background(), "example-proxy", v382RequestFromJSON[sonatyperepoV382.MavenProxyRepositoryApiRequest](t, v382MavenProxyRequest), nil)
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudMavenProxyRepoPath,
+			expectBody:   cloudMavenProxyRequestBody,
+		},
+	})
+}
+
+func TestRepositoryManagementServiceCloudMavenGroupAndProxyReadErrors(t *testing.T) {
+	testCloudRepositoryReadErrors(t, []cloudRepositoryReadErrorCase{
+		{"group", func(s *repositoryManagementServiceCloud) (any, *FirewallMode, *http.Response, error) {
+			repo, httpResponse, err := s.GetMavenGroupRepository(context.Background(), "example-group")
+			return repo, nil, httpResponse, err
+		}},
+		{"proxy", func(s *repositoryManagementServiceCloud) (any, *FirewallMode, *http.Response, error) {
+			return s.GetMavenProxyRepository(context.Background(), "example-proxy")
+		}},
+	})
+}
