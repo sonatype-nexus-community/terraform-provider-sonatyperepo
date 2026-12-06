@@ -32,16 +32,18 @@ import (
 // adapter is added, move its field from expectedNil to expectedCloud.
 func TestNewServicesCloud(t *testing.T) {
 	expectedCloud := map[string]any{
-		"Repository": &repositoryManagementServiceCloud{},
+		"Repository":           &repositoryManagementServiceCloud{},
+		"Privilege":            &privilegeServiceCloud{},
+		"ContentSelector":      &contentSelectorServiceCloud{},
+		"Role":                 &roleServiceCloud{},
+		"UserTokens":           &userTokensServiceCloud{},
+		"ServiceAccountTokens": &serviceAccountTokenServiceCloud{},
 	}
 	expectedNil := []string{
 		"Status",
 		"Task",
 		"BlobStore",
 		"Capability",
-		"Privilege",
-		"ContentSelector",
-		"Role",
 		"User",
 		"Configuration",
 		"RoutingRule",
@@ -50,12 +52,10 @@ func TestNewServicesCloud(t *testing.T) {
 		"Realms",
 		"AnonymousAccess",
 		"SsrfProtection",
-		"UserTokens",
 		"Certificates",
 		"License",
 		"HttpSettings",
 		"OAuth2",
-		"ServiceAccountTokens",
 	}
 
 	client := sonatyperepoCloud.NewAPIClient(sonatyperepoCloud.NewConfiguration())

@@ -151,6 +151,12 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 // expected to be nil, so a service added to Services has to be classified for Cloud there.
 func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
 	return Services{
-		Repository: &repositoryManagementServiceCloud{client: client},
+		Repository:      &repositoryManagementServiceCloud{client: client},
+		Privilege:       &privilegeServiceCloud{client: client},
+		ContentSelector: &contentSelectorServiceCloud{client: client},
+		Role:            &roleServiceCloud{client: client},
+		UserTokens:      NewUserTokensServiceCloud(client),
+
+		ServiceAccountTokens: NewServiceAccountTokenServiceCloud(client),
 	}
 }
