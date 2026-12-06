@@ -1,0 +1,390 @@
+/*
+ * Copyright (c) 2019-present Sonatype, Inc.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package common_test
+
+import (
+	"context"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"strconv"
+	"strings"
+	"testing"
+	"text/template"
+
+	"terraform-provider-sonatyperepo/internal/provider/common"
+
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	notSupportedResource      = "blob_store_file"
+	supportedResource         = "repository_maven_hosted"
+	createUpdateOnlyResource  = "user"
+	unclassifiedResource      = "not_a_resource"
+	notSupportedDataSource    = "blob_stores"
+	supportedDataSource       = "repositories"
+	notSupportedResourceError = "sonatyperepo_blob_store_file is not supported on Nexus Repository Cloud: its REST API has no blob store endpoints. Remove it from your configuration."
+	createUpdateOnlyError     = "sonatyperepo_user is not supported on Nexus Repository Cloud: its REST API cannot create or update users. Remove it from your configuration."
+	notSupportedDataSourceErr = "sonatyperepo_blob_stores is not supported on Nexus Repository Cloud: its REST API has no blob store endpoints. Remove it from your configuration."
+)
+
+// taskTypeConstants returns the value of every TaskType constant declared in task.go, so that a Task type added
+// there without a Cloud support classification fails TestCloudSupportClassifiesEveryTaskType.
+func taskTypeConstants(t *testing.T) []common.TaskType {
+	t.Helper()
+	file, err := parser.ParseFile(token.NewFileSet(), "task.go", nil, 0)
+	require.NoError(t, err)
+
+	var taskTypes []common.TaskType
+	for _, decl := range file.Decls {
+		genDecl, ok := decl.(*ast.GenDecl)
+		if !ok || genDecl.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range genDecl.Specs {
+			valueSpec := spec.(*ast.ValueSpec)
+			if typeName, ok := valueSpec.Type.(*ast.Ident); !ok || typeName.Name != "TaskType" {
+				continue
+			}
+			for _, value := range valueSpec.Values {
+				literal, ok := value.(*ast.BasicLit)
+				require.True(t, ok, "TaskType constants must be string literals")
+				taskType, err := strconv.Unquote(literal.Value)
+				require.NoError(t, err)
+				taskTypes = append(taskTypes, common.TaskType(taskType))
+			}
+		}
+	}
+	require.NotEmpty(t, taskTypes)
+	return taskTypes
+}
+
+// TestCloudSupportClassifiesEveryTaskType fails when a TaskType constant has no Cloud support classification,
+// or when the registry classifies a Task type that does not exist.
+func TestCloudSupportClassifiesEveryTaskType(t *testing.T) {
+	taskTypes := taskTypeConstants(t)
+	for _, taskType := range taskTypes {
+		_, ok := common.CloudSupportForTaskType(taskType)
+		assert.True(t, ok, "Task type %q is not classified in internal/provider/common/cloud_support.go", taskType)
+	}
+
+	assert.Len(t, common.CloudSupportTaskTypes(), len(taskTypes), "the registry classifies Task types that task.go does not declare")
+}
+
+// TestCloudSupportNotSupportedTaskTypes pins the Task types that Nexus Repository Cloud does not offer.
+func TestCloudSupportNotSupportedTaskTypes(t *testing.T) {
+	expected := []common.TaskType{
+		common.TASK_TYPE_BLOBSTORE_COMPACT,
+		common.TASK_TYPE_BLOBSTORE_DELETE_TEMP_FILES,
+		common.TASK_TYPE_BLOBSTORE_EXECUTERECONCILIATIONPLAN,
+		common.TASK_TYPE_BLOBSTORE_GCS_SOFT_DELETED_BLOBS_MIGRATION,
+		common.TASK_TYPE_BLOBSTORE_GROUP_MEMBERREMOVAL,
+		common.TASK_TYPE_BLOBSTORE_METRICS_RECONCILE,
+		common.TASK_TYPE_BLOBSTORE_PLANRECONCILIATION,
+		common.TASK_TYPE_H2_BACKUP_TASK,
+		common.TASK_TYPE_LICENSE_EXPIRATION_NOTIFICATION,
+		common.TASK_TYPE_REPOSITORY_EXPORT,
+		common.TASK_TYPE_REPOSITORY_IMPORT,
+		common.TASK_TYPE_REPOSITORY_MOVE,
+		common.TASK_TYPE_S3_COMPACT_TASK_SCHEDULING_MIGRATION,
+	}
+
+	var notSupported []common.TaskType
+	for taskType, support := range common.CloudSupportTaskTypes() {
+		if !support.Supported {
+			notSupported = append(notSupported, taskType)
+			assert.Equal(t, "its REST API does not offer the "+taskType.String()+" task type", support.Reason)
+		}
+	}
+	assert.ElementsMatch(t, expected, notSupported)
+}
+
+// TestCloudSupportReasons checks that every Not Supported type has a reason that completes the diagnostic
+// sentence, and that no Supported type carries one.
+func TestCloudSupportReasons(t *testing.T) {
+	classifications := map[string]common.CloudSupport{}
+	for typeName, support := range common.CloudSupportResources() {
+		classifications["resource "+typeName] = support
+	}
+	for typeName, support := range common.CloudSupportDataSources() {
+		classifications["data source "+typeName] = support
+	}
+	for taskType, support := range common.CloudSupportTaskTypes() {
+		classifications["task type "+taskType.String()] = support
+	}
+
+	for name, support := range classifications {
+		t.Run(name, func(t *testing.T) {
+			if support.Supported {
+				assert.Empty(t, support.Reason)
+				assert.False(t, support.OnlyCreateAndUpdate)
+				return
+			}
+			assert.NotEmpty(t, support.Reason)
+			assert.False(t, strings.HasSuffix(support.Reason, "."), "the message adds the full stop")
+			assert.Equal(t, strings.ToLower(support.Reason[:1]), support.Reason[:1], "the reason follows a colon")
+		})
+	}
+}
+
+// TestCloudSupportNotSupportedMessage pins the diagnostic text.
+func TestCloudSupportNotSupportedMessage(t *testing.T) {
+	testCases := map[string]struct {
+		lookup   func() (common.CloudSupport, bool)
+		typeName string
+		expected string
+	}{
+		"resource":                {func() (common.CloudSupport, bool) { return common.CloudSupportForResource(notSupportedResource) }, notSupportedResource, notSupportedResourceError},
+		"create and update only":  {func() (common.CloudSupport, bool) { return common.CloudSupportForResource(createUpdateOnlyResource) }, createUpdateOnlyResource, createUpdateOnlyError},
+		"data source":             {func() (common.CloudSupport, bool) { return common.CloudSupportForDataSource(notSupportedDataSource) }, notSupportedDataSource, notSupportedDataSourceErr},
+		"task resource of a type": {func() (common.CloudSupport, bool) { return common.CloudSupportForResource("task_blobstore_compact") }, "task_blobstore_compact", "sonatyperepo_task_blobstore_compact is not supported on Nexus Repository Cloud: its REST API does not offer the blobstore.compact task type. Remove it from your configuration."},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			support, ok := tc.lookup()
+			require.True(t, ok)
+			assert.False(t, support.Supported)
+			assert.Equal(t, tc.expected, support.NotSupportedMessage(tc.typeName))
+		})
+	}
+}
+
+// planTestSchema is a minimal resource schema for the plan check tests.
+var planTestSchema = schema.Schema{
+	Attributes: map[string]schema.Attribute{
+		"name": schema.StringAttribute{Required: true},
+	},
+}
+
+// planTestValue returns a resource object with the given name, or a null object when name is nil.
+func planTestValue(name *string) tftypes.Value {
+	objectType := planTestSchema.Type().TerraformType(context.Background())
+	if name == nil {
+		return tftypes.NewValue(objectType, nil)
+	}
+	return tftypes.NewValue(objectType, map[string]tftypes.Value{
+		"name": tftypes.NewValue(tftypes.String, *name),
+	})
+}
+
+// TestFailPlanIfNotSupportedOnCloud covers creating, updating, keeping and destroying a resource, in and out
+// of Cloud mode.
+func TestFailPlanIfNotSupportedOnCloud(t *testing.T) {
+	first, second := "first", "second"
+
+	type change struct{ state, plan *string }
+	var (
+		create  = change{state: nil, plan: &first}
+		update  = change{state: &first, plan: &second}
+		keep    = change{state: &first, plan: &first}
+		destroy = change{state: &first, plan: nil}
+	)
+
+	testCases := map[string]struct {
+		cloud         bool
+		typeName      string
+		change        change
+		expectedError string
+	}{
+		"on-prem, create Not Supported":       {cloud: false, typeName: notSupportedResource, change: create},
+		"on-prem, update Not Supported":       {cloud: false, typeName: notSupportedResource, change: update},
+		"on-prem, create user":                {cloud: false, typeName: createUpdateOnlyResource, change: create},
+		"Cloud, create Not Supported":         {cloud: true, typeName: notSupportedResource, change: create, expectedError: notSupportedResourceError},
+		"Cloud, update Not Supported":         {cloud: true, typeName: notSupportedResource, change: update, expectedError: notSupportedResourceError},
+		"Cloud, keep Not Supported":           {cloud: true, typeName: notSupportedResource, change: keep, expectedError: notSupportedResourceError},
+		"Cloud, destroy Not Supported":        {cloud: true, typeName: notSupportedResource, change: destroy},
+		"Cloud, create Supported":             {cloud: true, typeName: supportedResource, change: create},
+		"Cloud, update Supported":             {cloud: true, typeName: supportedResource, change: update},
+		"Cloud, create user":                  {cloud: true, typeName: createUpdateOnlyResource, change: create, expectedError: createUpdateOnlyError},
+		"Cloud, update user":                  {cloud: true, typeName: createUpdateOnlyResource, change: update, expectedError: createUpdateOnlyError},
+		"Cloud, keep user":                    {cloud: true, typeName: createUpdateOnlyResource, change: keep},
+		"Cloud, destroy user":                 {cloud: true, typeName: createUpdateOnlyResource, change: destroy},
+		"Cloud, create unclassified resource": {cloud: true, typeName: unclassifiedResource, change: create},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			r := common.BaseResource{CloudMode: tc.cloud}
+			req := resource.ModifyPlanRequest{
+				State: tfsdk.State{Schema: planTestSchema, Raw: planTestValue(tc.change.state)},
+				Plan:  tfsdk.Plan{Schema: planTestSchema, Raw: planTestValue(tc.change.plan)},
+			}
+			resp := &resource.ModifyPlanResponse{Plan: req.Plan}
+
+			r.FailPlanIfNotSupportedOnCloud(tc.typeName, req, resp)
+
+			if tc.expectedError == "" {
+				assert.Empty(t, resp.Diagnostics)
+				return
+			}
+			require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
+			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, resp.Diagnostics[0].Summary())
+			assert.Equal(t, tc.expectedError, resp.Diagnostics[0].Detail())
+		})
+	}
+}
+
+// TestFailReadIfNotSupportedOnCloud covers reading a data source in and out of Cloud mode.
+func TestFailReadIfNotSupportedOnCloud(t *testing.T) {
+	testCases := map[string]struct {
+		cloud         bool
+		typeName      string
+		expectedError string
+	}{
+		"on-prem, Not Supported":    {cloud: false, typeName: notSupportedDataSource},
+		"on-prem, Supported":        {cloud: false, typeName: supportedDataSource},
+		"Cloud, Not Supported":      {cloud: true, typeName: notSupportedDataSource, expectedError: notSupportedDataSourceErr},
+		"Cloud, Supported":          {cloud: true, typeName: supportedDataSource},
+		"Cloud, unclassified":       {cloud: true, typeName: "not_a_data_source"},
+		"Cloud, resource-only name": {cloud: true, typeName: "user"},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			d := common.BaseDataSource{CloudMode: tc.cloud}
+			diags := diag.Diagnostics{}
+
+			failed := d.FailReadIfNotSupportedOnCloud(tc.typeName, &diags)
+
+			if tc.expectedError == "" {
+				assert.False(t, failed)
+				assert.Empty(t, diags)
+				return
+			}
+			assert.True(t, failed)
+			require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, diags[0].Summary())
+			assert.Equal(t, tc.expectedError, diags[0].Detail())
+		})
+	}
+}
+
+// TestCloudSupportDocNote pins the documentation note for resources and data sources.
+func TestCloudSupportDocNote(t *testing.T) {
+	testCases := map[string]struct {
+		lookup     func() (common.CloudSupport, bool)
+		dataSource bool
+		expected   string
+	}{
+		"resource": {
+			lookup: func() (common.CloudSupport, bool) { return common.CloudSupportForResource(notSupportedResource) },
+			expected: "> [!IMPORTANT]\n> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. " +
+				"In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.",
+		},
+		"create and update only": {
+			lookup: func() (common.CloudSupport, bool) { return common.CloudSupportForResource(createUpdateOnlyResource) },
+			expected: "> [!IMPORTANT]\n> **Not available on Nexus Repository Cloud:** its REST API cannot create or update users. " +
+				"In Cloud mode (see `cloud_mode` in the provider configuration), a plan that creates or updates this resource fails.",
+		},
+		"data source": {
+			lookup:     func() (common.CloudSupport, bool) { return common.CloudSupportForDataSource(notSupportedDataSource) },
+			dataSource: true,
+			expected: "> [!IMPORTANT]\n> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. " +
+				"In Cloud mode (see `cloud_mode` in the provider configuration), reading this data source fails.",
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			support, ok := tc.lookup()
+			require.True(t, ok)
+			assert.Equal(t, tc.expected, support.DocNote(tc.dataSource))
+		})
+	}
+}
+
+// docTemplateData holds the fields of the tfplugindocs resource template data that the templates use.
+type docTemplateData struct {
+	Type, Name, Description, ProviderName, SchemaMarkdown string
+	HasExample, HasImport                                 bool
+	ExampleFile, ImportFile                               string
+}
+
+// TestCloudSupportDocTemplates checks that there is a template for every Not Supported resource and data source
+// and for nothing else, and that each renders as a tfplugindocs page carrying the note.
+func TestCloudSupportDocTemplates(t *testing.T) {
+	expected := map[string]string{}
+	for typeName, support := range common.CloudSupportResources() {
+		if !support.Supported {
+			expected["resources/"+typeName+".md.tmpl"] = support.DocNote(false)
+		}
+	}
+	for typeName, support := range common.CloudSupportDataSources() {
+		if !support.Supported {
+			expected["data-sources/"+typeName+".md.tmpl"] = support.DocNote(true)
+		}
+	}
+
+	templates := common.CloudSupportDocTemplates()
+	require.Len(t, templates, len(expected))
+
+	// Stand-ins for the tfplugindocs template functions
+	funcs := template.FuncMap{
+		"codefile":      func(format, file string) string { return "codefile " + file },
+		"plainmarkdown": func(s string) string { return s },
+		"prefixlines":   func(prefix, s string) string { return prefix + s },
+		"tffile":        func(file string) string { return "tffile " + file },
+		"trimspace":     strings.TrimSpace,
+	}
+	data := docTemplateData{
+		Type: "Resource", Name: "sonatyperepo_example", Description: "Example description", ProviderName: "sonatyperepo",
+		SchemaMarkdown: "## Schema", HasExample: true, ExampleFile: "resource.tf", HasImport: true, ImportFile: "import.sh",
+	}
+
+	for relPath, note := range expected {
+		t.Run(relPath, func(t *testing.T) {
+			content, ok := templates[relPath]
+			require.True(t, ok, "no template for %s", relPath)
+			assert.True(t, common.IsCloudSupportDocTemplate(content))
+
+			tmpl, err := template.New(relPath).Funcs(funcs).Parse(content)
+			require.NoError(t, err)
+			rendered := strings.Builder{}
+			require.NoError(t, tmpl.Execute(&rendered, data))
+
+			assert.True(t, strings.HasPrefix(rendered.String(), "---\n# generated by https://github.com/hashicorp/terraform-plugin-docs\n"), "the header must render to nothing:\n%s", rendered.String())
+			assert.Contains(t, rendered.String(), "# sonatyperepo_example (Resource)\n\nExample description\n\n"+note+"\n\n## Example Usage")
+			assert.Contains(t, rendered.String(), "## Import")
+		})
+	}
+}
+
+// TestIsCloudSupportDocTemplate tells generated templates apart from those written by hand.
+func TestIsCloudSupportDocTemplate(t *testing.T) {
+	testCases := map[string]struct {
+		content  string
+		expected bool
+	}{
+		"generated":       {content: common.CloudSupportDocTemplates()["resources/"+notSupportedResource+".md.tmpl"], expected: true},
+		"written by hand": {content: "---\npage_title: \"Example\"\n---\n", expected: false},
+		"empty":           {content: "", expected: false},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, common.IsCloudSupportDocTemplate(tc.content))
+		})
+	}
+}
