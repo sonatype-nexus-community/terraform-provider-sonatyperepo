@@ -66,6 +66,10 @@ func unknownCloudUserRealmError(realm string) error {
 // Users are addressed by realm and user ID. The role methods take only a user ID, because the user roles API does.
 // The API reports a user only once they have signed in for the first time: until then GetUser does not find them
 // and the role methods fail with 404 Not Found.
+//
+// The service covers every users and user roles operation of the API. sonatyperepo_cloud_user_roles never deletes
+// a user and always replaces the full role set, so DeleteUser, AddRoles and RemoveRoles have no caller yet. They are
+// kept, and tested, so that deleting the user on destroy or managing roles additively needs no new API code.
 type CloudUserService interface {
 	// ListUsers returns every user.
 	ListUsers(ctx context.Context) ([]sonatyperepoV382.ApiUser, *http.Response, error)

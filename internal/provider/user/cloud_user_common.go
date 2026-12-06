@@ -49,7 +49,7 @@ const (
 )
 
 // failIfCloudUsersUnavailable adds an error to diags and returns true when services has no Cloud users service, for
-// the Cloud-only type typeName. Call it right after FailIfNotCloud, and return when it returns true.
+// the Cloud-only type typeName. Call it right after the Cloud mode check, and return when it returns true.
 func failIfCloudUsersUnavailable(services common.Services, typeName string, diags *diag.Diagnostics) bool {
 	return common.FailIfCloudServiceUnavailable(services.CloudUsers != nil, typeName, diags)
 }

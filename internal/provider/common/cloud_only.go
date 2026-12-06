@@ -20,7 +20,6 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 // CLOUD_ONLY_SUMMARY is the summary of the error for a resource or data source that only Sonatype Nexus Repository
@@ -38,29 +37,11 @@ func CloudOnlyMessage(typeName string) string {
 
 // FailIfNotCloud adds an error to diags and returns true when the provider is not in Cloud mode, for the Cloud-only
 // resource typeName, given without the provider prefix. Call it first in Create, Read, Update and Delete, and return
-// when it returns true.
+// when it returns true. FailPlanIfNotSupportedOnCloud fails the plan the same way for a resource that the Nexus
+// Repository Cloud support registry classifies as CloudOnly, and FailReadIfNotSupportedOnCloud does so for a data
+// source.
 func (r *BaseResource) FailIfNotCloud(typeName string, diags *diag.Diagnostics) bool {
-	return failIfNotCloud(r.IsCloud(), typeName, diags)
-}
-
-// FailPlanIfNotCloud fails the plan of the Cloud-only resource typeName, given without the provider prefix, when the
-// provider is not in Cloud mode. Call it from ModifyPlan: unlike ValidateConfig, it runs once the provider is
-// configured, so Cloud mode is known. A destroy plan is left to Delete, which fails the same way.
-func (r *BaseResource) FailPlanIfNotCloud(typeName string, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if req.Plan.Raw.IsNull() {
-		return
-	}
-	r.FailIfNotCloud(typeName, &resp.Diagnostics)
-}
-
-// FailIfNotCloud adds an error to diags and returns true when the provider is not in Cloud mode, for the Cloud-only
-// data source typeName, given without the provider prefix. Call it first in Read, and return when it returns true.
-func (d *BaseDataSource) FailIfNotCloud(typeName string, diags *diag.Diagnostics) bool {
-	return failIfNotCloud(d.IsCloud(), typeName, diags)
-}
-
-func failIfNotCloud(cloud bool, typeName string, diags *diag.Diagnostics) bool {
-	if cloud {
+	if r.IsCloud() {
 		return false
 	}
 	diags.AddError(CLOUD_ONLY_SUMMARY, CloudOnlyMessage(typeName))
@@ -82,7 +63,7 @@ func CloudNotYetAvailableMessage(typeName string) string {
 
 // FailIfCloudServiceUnavailable adds an error to diags and returns true when available is false, for the Cloud-only
 // resource or data source typeName, given without the provider prefix. A service that only Nexus Repository Cloud
-// has can be nil even in Cloud mode, until the provider selects the Cloud services. Call it after FailIfNotCloud,
+// has can be nil even in Cloud mode, until the provider selects the Cloud services. Call it after the Cloud mode check,
 // passing whether the service the type uses is set, and return when it returns true.
 func FailIfCloudServiceUnavailable(available bool, typeName string, diags *diag.Diagnostics) bool {
 	if available {

@@ -41,12 +41,16 @@ const (
 	notSupportedResource      = "blob_store_file"
 	supportedResource         = "repository_maven_hosted"
 	createUpdateOnlyResource  = "user"
+	cloudOnlyResource         = "cloud_user_roles"
 	unclassifiedResource      = "not_a_resource"
 	notSupportedDataSource    = "blob_stores"
 	supportedDataSource       = "repositories"
+	cloudOnlyDataSource       = "cloud_users"
 	notSupportedResourceError = "sonatyperepo_blob_store_file is not supported on Nexus Repository Cloud: its REST API has no blob store endpoints. Remove it from your configuration."
 	createUpdateOnlyError     = "sonatyperepo_user is not supported on Nexus Repository Cloud: its REST API cannot create or update users. Remove it from your configuration."
 	notSupportedDataSourceErr = "sonatyperepo_blob_stores is not supported on Nexus Repository Cloud: its REST API has no blob store endpoints. Remove it from your configuration."
+	cloudOnlyResourceError    = "sonatyperepo_cloud_user_roles is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
+	cloudOnlyDataSourceError  = "sonatyperepo_cloud_users is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
 )
 
 // taskTypeConstants returns the value of every TaskType constant declared in task.go, so that a Task type added
@@ -141,6 +145,7 @@ func TestCloudSupportReasons(t *testing.T) {
 				assert.False(t, support.OnlyCreateAndUpdate)
 				return
 			}
+			assert.False(t, support.CloudOnly, "a Cloud-only type is Supported")
 			assert.NotEmpty(t, support.Reason)
 			assert.False(t, strings.HasSuffix(support.Reason, "."), "the message adds the full stop")
 			assert.Equal(t, strings.ToLower(support.Reason[:1]), support.Reason[:1], "the reason follows a colon")
@@ -207,10 +212,20 @@ func TestFailPlanIfNotSupportedOnCloud(t *testing.T) {
 		typeName      string
 		change        change
 		expectedError string
+		// expectedSummary defaults to CLOUD_NOT_SUPPORTED_SUMMARY
+		expectedSummary string
 	}{
 		"on-prem, create Not Supported":       {cloud: false, typeName: notSupportedResource, change: create},
 		"on-prem, update Not Supported":       {cloud: false, typeName: notSupportedResource, change: update},
 		"on-prem, create user":                {cloud: false, typeName: createUpdateOnlyResource, change: create},
+		"on-prem, create Supported":           {cloud: false, typeName: supportedResource, change: create},
+		"on-prem, create Cloud-only":          {cloud: false, typeName: cloudOnlyResource, change: create, expectedError: cloudOnlyResourceError, expectedSummary: common.CLOUD_ONLY_SUMMARY},
+		"on-prem, update Cloud-only":          {cloud: false, typeName: cloudOnlyResource, change: update, expectedError: cloudOnlyResourceError, expectedSummary: common.CLOUD_ONLY_SUMMARY},
+		"on-prem, keep Cloud-only":            {cloud: false, typeName: cloudOnlyResource, change: keep, expectedError: cloudOnlyResourceError, expectedSummary: common.CLOUD_ONLY_SUMMARY},
+		"on-prem, destroy Cloud-only":         {cloud: false, typeName: cloudOnlyResource, change: destroy},
+		"on-prem, create unclassified":        {cloud: false, typeName: unclassifiedResource, change: create},
+		"Cloud, create Cloud-only":            {cloud: true, typeName: cloudOnlyResource, change: create},
+		"Cloud, update Cloud-only":            {cloud: true, typeName: cloudOnlyResource, change: update},
 		"Cloud, create Not Supported":         {cloud: true, typeName: notSupportedResource, change: create, expectedError: notSupportedResourceError},
 		"Cloud, update Not Supported":         {cloud: true, typeName: notSupportedResource, change: update, expectedError: notSupportedResourceError},
 		"Cloud, keep Not Supported":           {cloud: true, typeName: notSupportedResource, change: keep, expectedError: notSupportedResourceError},
@@ -239,8 +254,12 @@ func TestFailPlanIfNotSupportedOnCloud(t *testing.T) {
 				assert.Empty(t, resp.Diagnostics)
 				return
 			}
+			expectedSummary := tc.expectedSummary
+			if expectedSummary == "" {
+				expectedSummary = common.CLOUD_NOT_SUPPORTED_SUMMARY
+			}
 			require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
-			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, resp.Diagnostics[0].Summary())
+			assert.Equal(t, expectedSummary, resp.Diagnostics[0].Summary())
 			assert.Equal(t, tc.expectedError, resp.Diagnostics[0].Detail())
 		})
 	}
@@ -252,11 +271,16 @@ func TestFailReadIfNotSupportedOnCloud(t *testing.T) {
 		cloud         bool
 		typeName      string
 		expectedError string
+		// expectedSummary defaults to CLOUD_NOT_SUPPORTED_SUMMARY
+		expectedSummary string
 	}{
 		"on-prem, Not Supported":    {cloud: false, typeName: notSupportedDataSource},
 		"on-prem, Supported":        {cloud: false, typeName: supportedDataSource},
+		"on-prem, Cloud-only":       {cloud: false, typeName: cloudOnlyDataSource, expectedError: cloudOnlyDataSourceError, expectedSummary: common.CLOUD_ONLY_SUMMARY},
+		"on-prem, unclassified":     {cloud: false, typeName: "not_a_data_source"},
 		"Cloud, Not Supported":      {cloud: true, typeName: notSupportedDataSource, expectedError: notSupportedDataSourceErr},
 		"Cloud, Supported":          {cloud: true, typeName: supportedDataSource},
+		"Cloud, Cloud-only":         {cloud: true, typeName: cloudOnlyDataSource},
 		"Cloud, unclassified":       {cloud: true, typeName: "not_a_data_source"},
 		"Cloud, resource-only name": {cloud: true, typeName: "user"},
 	}
@@ -273,9 +297,13 @@ func TestFailReadIfNotSupportedOnCloud(t *testing.T) {
 				assert.Empty(t, diags)
 				return
 			}
+			expectedSummary := tc.expectedSummary
+			if expectedSummary == "" {
+				expectedSummary = common.CLOUD_NOT_SUPPORTED_SUMMARY
+			}
 			assert.True(t, failed)
 			require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, diags[0].Summary())
+			assert.Equal(t, expectedSummary, diags[0].Summary())
 			assert.Equal(t, tc.expectedError, diags[0].Detail())
 		})
 	}

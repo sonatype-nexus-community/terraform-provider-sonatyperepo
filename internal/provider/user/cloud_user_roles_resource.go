@@ -108,7 +108,7 @@ func (r *cloudUserRolesResource) Schema(_ context.Context, _ resource.SchemaRequ
 // ModifyPlan fails the plan outside Cloud mode, or while this resource is not yet available, so that the error is
 // reported before anything is applied.
 func (r *cloudUserRolesResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	r.FailPlanIfNotCloud(cloudUserRolesTypeName, req, resp)
+	r.FailPlanIfNotSupportedOnCloud(cloudUserRolesTypeName, req, resp)
 	if resp.Diagnostics.HasError() || req.Plan.Raw.IsNull() {
 		return
 	}

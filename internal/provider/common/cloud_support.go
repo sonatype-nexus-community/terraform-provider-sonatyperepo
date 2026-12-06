@@ -45,6 +45,9 @@ type CloudSupport struct {
 	// OnlyCreateAndUpdate limits a Not Supported resource to failing the plans that create or update it, because
 	// the Sonatype Nexus Repository Cloud REST API can still read and delete it.
 	OnlyCreateAndUpdate bool
+	// CloudOnly marks a Supported type that only Sonatype Nexus Repository Cloud offers: outside Cloud mode, a plan
+	// with the resource in the configuration fails, and reading the data source fails.
+	CloudOnly bool
 }
 
 // NotSupportedMessage is the error detail for typeName, given without the provider prefix.
@@ -56,6 +59,9 @@ func (cs CloudSupport) NotSupportedMessage(typeName string) string {
 }
 
 var cloudSupported = CloudSupport{Supported: true}
+
+// cloudOnly is the classification of a type that only Sonatype Nexus Repository Cloud offers.
+var cloudOnly = CloudSupport{Supported: true, CloudOnly: true}
 
 func cloudNotSupported(reason string) CloudSupport {
 	return CloudSupport{Reason: reason}
@@ -148,6 +154,7 @@ var cloudSupportResources = map[string]CloudSupport{
 	"capability_webhook_global":                cloudSupported,
 	"capability_webhook_repository":            cloudSupported,
 	"cleanup_policy":                           cloudSupported,
+	"cloud_user_roles":                         cloudOnly,
 	"content_selector":                         cloudSupported,
 	"privilege_application":                    cloudSupported,
 	"privilege_repository_admin":               cloudSupported,
@@ -259,6 +266,8 @@ var cloudSupportDataSources = map[string]CloudSupport{
 	"blob_store_s3":        cloudNotSupportedBlobStores,
 	"blob_stores":          cloudNotSupportedBlobStores,
 	"capabilities":         cloudSupported,
+	"cloud_user":           cloudOnly,
+	"cloud_users":          cloudOnly,
 	"content_selector":     cloudSupported,
 	"content_selectors":    cloudSupported,
 	"privileges":           cloudSupported,
@@ -312,15 +321,24 @@ func CloudSupportTaskTypes() map[TaskType]CloudSupport {
 // Cloud does not support the resource typeName, given without the provider prefix. Call it from ModifyPlan: unlike
 // ValidateConfig, it runs once the provider is configured, so Cloud mode is known.
 //
-// It has no effect outside Cloud mode, and never fails a destroy plan, so that removing the resource from the
-// configuration works.
+// Outside Cloud mode it only fails the plan of a CloudOnly resource. It never fails a destroy plan, so that removing
+// the resource from the configuration works.
 func (r *BaseResource) FailPlanIfNotSupportedOnCloud(typeName string, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	if !r.IsCloud() || req.Plan.Raw.IsNull() {
+	if req.Plan.Raw.IsNull() {
 		return
 	}
 
 	support, ok := CloudSupportForResource(typeName)
-	if !ok || support.Supported {
+	if !ok {
+		return
+	}
+	if !r.IsCloud() {
+		if support.CloudOnly {
+			resp.Diagnostics.AddError(CLOUD_ONLY_SUMMARY, CloudOnlyMessage(typeName))
+		}
+		return
+	}
+	if support.Supported {
 		return
 	}
 
@@ -334,14 +352,20 @@ func (r *BaseResource) FailPlanIfNotSupportedOnCloud(typeName string, req resour
 
 // FailReadIfNotSupportedOnCloud adds an error to diags and returns true when the provider runs in Cloud mode and
 // Sonatype Nexus Repository Cloud does not support the data source typeName, given without the provider prefix.
-// Call it first in Read, and return when it returns true. It has no effect outside Cloud mode.
+// Call it first in Read, and return when it returns true. Outside Cloud mode it only fails a CloudOnly data source.
 func (d *BaseDataSource) FailReadIfNotSupportedOnCloud(typeName string, diags *diag.Diagnostics) bool {
-	if !d.IsCloud() {
+	support, ok := CloudSupportForDataSource(typeName)
+	if !ok {
 		return false
 	}
-
-	support, ok := CloudSupportForDataSource(typeName)
-	if !ok || support.Supported {
+	if !d.IsCloud() {
+		if !support.CloudOnly {
+			return false
+		}
+		diags.AddError(CLOUD_ONLY_SUMMARY, CloudOnlyMessage(typeName))
+		return true
+	}
+	if support.Supported {
 		return false
 	}
 
