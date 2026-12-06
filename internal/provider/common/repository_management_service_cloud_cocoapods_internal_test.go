@@ -20,6 +20,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -156,6 +157,22 @@ func TestRepositoryManagementServiceCloudCocoapodsGetErrors(t *testing.T) {
 			assert.Equal(t, tc.status, httpResponse.StatusCode)
 		})
 	}
+}
+
+// TestRepositoryManagementServiceCloudCocoapodsGetNeverNamesBlobStore serves a CocoaPods proxy read
+// with a storage.blobStoreName, which Cloud does not send: the blob store name must still be
+// reported absent, because the Cloud API has no blob stores (see cloudReadBridge).
+func TestRepositoryManagementServiceCloudCocoapodsGetNeverNamesBlobStore(t *testing.T) {
+	body := strings.Replace(cloudCocoapodsProxyBody, `"storage" : {`, `"storage" : { "blobStoreName" : "default",`, 1)
+	require.Contains(t, body, `"blobStoreName"`)
+	service, _ := newCloudRepositoryTestService(t, func(_ cloudRequest) (int, string) {
+		return http.StatusOK, body
+	})
+
+	repo, _, _, err := service.GetCocoapodsProxyRepository(context.Background(), "cocoapods-proxy")
+
+	require.NoError(t, err)
+	assert.True(t, IsAbsentBlobStoreName(repo.Storage.BlobStoreName))
 }
 
 func TestRepositoryManagementServiceCloudCocoapodsWrites(t *testing.T) {
