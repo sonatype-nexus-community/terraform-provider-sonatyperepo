@@ -46,6 +46,24 @@ func TestCloudNotYetImplemented(t *testing.T) {
 	}
 }
 
+// cloudMethodTestArgument returns the zero value of t, except that a request with group
+// attributes gets one member name. The Cloud API requires group.memberNames, so a group request
+// without one is rejected before it is sent and could never show that a method reaches the API.
+func cloudMethodTestArgument(t reflect.Type) reflect.Value {
+	v := reflect.New(t).Elem()
+	if t.Kind() != reflect.Struct {
+		return v
+	}
+	group := v.FieldByName("Group")
+	if !group.IsValid() || group.Kind() != reflect.Struct {
+		return v
+	}
+	if members := group.FieldByName("MemberNames"); members.IsValid() && members.Type() == reflect.TypeOf([]string(nil)) {
+		members.Set(reflect.ValueOf([]string{"example-member"}))
+	}
+	return v
+}
+
 // TestRepositoryManagementServiceCloudMethods calls every RepositoryManagementService method on
 // the Cloud adapter against a fake server that answers 404. A method that is not implemented yet
 // must fail with errCloudNotYetImplemented, return nothing else and send no request. Every other
@@ -53,11 +71,29 @@ func TestCloudNotYetImplemented(t *testing.T) {
 // implemented; mustBeImplemented only stops the methods implemented so far from regressing.
 func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	mustBeImplemented := map[string]bool{
-		"DeleteRepository":            true,
-		"ListRepositories":            true,
-		"CreateMavenHostedRepository": true,
-		"GetMavenHostedRepository":    true,
-		"UpdateMavenHostedRepository": true,
+		"DeleteRepository":             true,
+		"ListRepositories":             true,
+		"CreateDockerGroupRepository":  true,
+		"GetDockerGroupRepository":     true,
+		"UpdateDockerGroupRepository":  true,
+		"CreateDockerHostedRepository": true,
+		"GetDockerHostedRepository":    true,
+		"UpdateDockerHostedRepository": true,
+		"CreateDockerProxyRepository":  true,
+		"GetDockerProxyRepository":     true,
+		"UpdateDockerProxyRepository":  true,
+		"CreateMavenHostedRepository":  true,
+		"GetMavenHostedRepository":     true,
+		"UpdateMavenHostedRepository":  true,
+		"CreateOciGroupRepository":     true,
+		"GetOciGroupRepository":        true,
+		"UpdateOciGroupRepository":     true,
+		"CreateOciHostedRepository":    true,
+		"GetOciHostedRepository":       true,
+		"UpdateOciHostedRepository":    true,
+		"CreateOciProxyRepository":     true,
+		"GetOciProxyRepository":        true,
+		"UpdateOciProxyRepository":     true,
 	}
 
 	serviceType := reflect.TypeOf((*RepositoryManagementService)(nil)).Elem()
@@ -81,7 +117,7 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 				if in := method.Type.In(j); in == contextType {
 					args[j] = reflect.ValueOf(context.Background())
 				} else {
-					args[j] = reflect.Zero(in)
+					args[j] = cloudMethodTestArgument(in)
 				}
 			}
 			results := reflect.ValueOf(service).MethodByName(method.Name).Call(args)
