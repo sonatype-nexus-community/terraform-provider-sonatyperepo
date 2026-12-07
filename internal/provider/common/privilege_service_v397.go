@@ -25,7 +25,12 @@ import (
 )
 
 // privilegeServiceV397 implements PrivilegeService against NXRM API client V397 (targets NXRM 3.97.0+).
+//
+// As for privilegeServiceV395, only GetAllPrivileges uses the V397 client, and every other method is
+// the embedded V382 adapter's, so the privilege resources send the requests they always have.
 type privilegeServiceV397 struct {
+	privilegeServiceV382
+
 	client *sonatyperepoV397.APIClient
 }
 

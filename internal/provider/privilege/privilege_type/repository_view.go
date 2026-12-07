@@ -19,6 +19,7 @@ package privilege_type
 import (
 	"context"
 	"net/http"
+	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/model"
 	"time"
 
@@ -33,24 +34,24 @@ type RepositoryViewPrivilegeType struct {
 	BasePrivilegeType
 }
 
-func (pt *RepositoryViewPrivilegeType) DoCreateRequest(plan any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *RepositoryViewPrivilegeType) DoCreateRequest(plan any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeRepositoryViewModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.CreateRepositoryViewPrivilege(ctx).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.CreateRepositoryViewPrivilege(ctx, planModel.ToApiCreateModel())
 }
 
-func (pt *RepositoryViewPrivilegeType) DoReadRequest(state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (pt *RepositoryViewPrivilegeType) DoReadRequest(state any, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Cast to correct State Model Type
 	stateModel := (state).(model.PrivilegeRepositoryViewModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, stateModel.Name.ValueString()).Execute()
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
 	return *apiResponse, httpResponse, err
 }
 
-func (pt *RepositoryViewPrivilegeType) DoUpdateRequest(plan any, state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *RepositoryViewPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeRepositoryViewModel)
 
@@ -58,13 +59,13 @@ func (pt *RepositoryViewPrivilegeType) DoUpdateRequest(plan any, state any, apiC
 	stateModel := (state).(model.PrivilegeRepositoryViewModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.UpdateRepositoryViewPrivilege(ctx, stateModel.Name.ValueString()).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.UpdateRepositoryViewPrivilege(ctx, stateModel.Name.ValueString(), planModel.ToApiCreateModel())
 }
 
 // DoImportRequest implements the import functionality
-func (f *RepositoryViewPrivilegeType) DoImportRequest(repositoryName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (f *RepositoryViewPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, repositoryName).Execute()
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
 	if err != nil {
 		return nil, httpResponse, err
 	}

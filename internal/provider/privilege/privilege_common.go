@@ -87,7 +87,7 @@ func (r *privilegeResource) Create(ctx context.Context, req resource.CreateReque
 	ctx = r.AuthContext(ctx)
 
 	// Make API requet
-	httpResponse, err := r.PrivilegeType.DoCreateRequest(plan, r.Client, ctx)
+	httpResponse, err := r.PrivilegeType.DoCreateRequest(plan, r.Services.Privilege, ctx)
 
 	// Handle Errors
 	if err != nil {
@@ -131,7 +131,7 @@ func (r *privilegeResource) Read(ctx context.Context, req resource.ReadRequest, 
 	ctx = r.AuthContext(ctx)
 
 	// Make API Request
-	apiResponse, httpResponse, err := r.PrivilegeType.DoReadRequest(stateModel, r.Client, ctx)
+	apiResponse, httpResponse, err := r.PrivilegeType.DoReadRequest(stateModel, r.Services.Privilege, ctx)
 
 	// Handle any errors
 	if err != nil {
@@ -176,7 +176,7 @@ func (r *privilegeResource) Update(ctx context.Context, req resource.UpdateReque
 	ctx = r.AuthContext(ctx)
 
 	// Make API requet
-	httpResponse, err := r.PrivilegeType.DoUpdateRequest(planModel, stateModel, r.Client, ctx)
+	httpResponse, err := r.PrivilegeType.DoUpdateRequest(planModel, stateModel, r.Services.Privilege, ctx)
 
 	// Handle any errors
 	if err != nil {
@@ -231,7 +231,7 @@ func (r *privilegeResource) Delete(ctx context.Context, req resource.DeleteReque
 		)
 		return
 	}
-	httpResponse, err := r.PrivilegeType.DoDeleteRequest(privilegeName.ValueString(), r.Client, ctx)
+	httpResponse, err := r.PrivilegeType.DoDeleteRequest(privilegeName.ValueString(), r.Services.Privilege, ctx)
 
 	if err != nil {
 		if httpResponse.StatusCode == http.StatusNotFound {
@@ -273,7 +273,7 @@ func (r *privilegeResource) ImportState(ctx context.Context, req resource.Import
 	}
 
 	// Call format-specific import request to fetch repository data from API
-	apiResponse, httpResponse, err := r.PrivilegeType.DoImportRequest(privilegeName, r.Client, r.AuthContext(ctx))
+	apiResponse, httpResponse, err := r.PrivilegeType.DoImportRequest(privilegeName, r.Services.Privilege, r.AuthContext(ctx))
 
 	// Handle errors
 	if err != nil {
