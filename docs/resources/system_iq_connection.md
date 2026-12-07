@@ -3,12 +3,12 @@
 page_title: "sonatyperepo_system_iq_connection Resource - sonatyperepo"
 subcategory: ""
 description: |-
-  Configure the Sonatype IQ Server Connection
+  Configure the Sonatype IQ Server Connection. On Sonatype Nexus Repository Cloud, only enabled, username, password and show_iq_server_link are applied; every other attribute is ignored.
 ---
 
 # sonatyperepo_system_iq_connection (Resource)
 
-Configure the Sonatype IQ Server Connection
+Configure the Sonatype IQ Server Connection. On Sonatype Nexus Repository Cloud, only `enabled`, `username`, `password` and `show_iq_server_link` are applied; every other attribute is ignored.
 
 
 
@@ -17,19 +17,19 @@ Configure the Sonatype IQ Server Connection
 
 ### Required
 
-- `authentication_method` (String) Authentication method for Sonatype IQ Connection
 - `enabled` (Boolean) Whether to use Sonatype Repository Firewall
-- `fail_open_mode_enabled` (Boolean) Allow by default when quarantine is enabled and the connection to Sonatype IQ Server fails
-- `nexus_trust_store_enabled` (Boolean) Use certificates stored in the Nexus Repository Manager truststore to connect to Sonatype IQ Server
 - `password` (String, Sensitive) Credentials for the Sonatype Repository Firewall User
 - `show_iq_server_link` (Boolean) Show Sonatype Repository Firewall link in Browse menu when server is enabled
-- `url` (String) The address of your Sonatype IQ Server
 - `username` (String) User with access to Sonatype Repository Firewall
 
 ### Optional
 
-- `connection_timeout` (Number) Seconds to wait for activity before stopping and retrying the connection.
-- `properties` (String) Additional properties to configure for Sonatype Repository Firewall
+- `authentication_method` (String) Authentication method for Sonatype IQ Connection. Required for self-hosted Sonatype Nexus Repository. Ignored on Sonatype Nexus Repository Cloud.
+- `connection_timeout` (Number) Seconds to wait for activity before stopping and retrying the connection. Ignored on Sonatype Nexus Repository Cloud.
+- `fail_open_mode_enabled` (Boolean) Allow by default when quarantine is enabled and the connection to Sonatype IQ Server fails. Required for self-hosted Sonatype Nexus Repository. Ignored on Sonatype Nexus Repository Cloud.
+- `nexus_trust_store_enabled` (Boolean) Use certificates stored in the Nexus Repository Manager truststore to connect to Sonatype IQ Server. Required for self-hosted Sonatype Nexus Repository. Ignored on Sonatype Nexus Repository Cloud.
+- `properties` (String) Additional properties to configure for Sonatype Repository Firewall. Ignored on Sonatype Nexus Repository Cloud.
+- `url` (String) The address of your Sonatype IQ Server. Required for self-hosted Sonatype Nexus Repository. Ignored on Sonatype Nexus Repository Cloud.
 
 ### Read-Only
 
