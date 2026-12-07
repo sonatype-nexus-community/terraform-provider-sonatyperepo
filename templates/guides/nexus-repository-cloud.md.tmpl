@@ -242,7 +242,7 @@ The provider decides whether it runs in Cloud mode when it is configured. The fi
 
 `auto`, or no value, moves on to the next rule. So `off` always wins over automatic detection, and `cloud_mode = "auto"` lets `NXRM_CLOUD_MODE` decide.
 
-- Only `auto`, `on` and `off` are accepted, in lower case. Any other value of `cloud_mode` is an error (*Invalid Cloud mode*). Any other value of `NXRM_CLOUD_MODE` is an error (*Invalid NXRM_CLOUD_MODE environment variable*), unless `cloud_mode` is `on` or `off`, in which case the environment variable is not read.
+- Only `auto`, `on` and `off` are accepted, in lower case. Terraform rejects any other value of `cloud_mode` before the provider connects, with the error *Invalid Attribute Value Match* (`Attribute cloud_mode value must be one of: ["auto" "on" "off"]`). Any other value of `NXRM_CLOUD_MODE` is an error (*Invalid NXRM_CLOUD_MODE environment variable*), unless `cloud_mode` is `on` or `off`, in which case the environment variable is not read.
 - An unknown `cloud_mode`, for example one that depends on a value known only after apply, is an error (_Cloud mode is unknown_).
 - Automatic detection looks only at the host of `url`, which must be a subdomain of `repo.sonatype.app`. Letter case and a port in the URL do not matter. The bare domain `repo.sonatype.app`, and the domain anywhere other than the end of the host (for example in the path), do not match.
 - The provider logs the mode it chose, and the rule that chose it, at the `INFO` log level, for example `Cloud mode is on: the server URL host matches *.repo.sonatype.app`. Set `TF_LOG=INFO` to see it.
@@ -386,9 +386,11 @@ The Nexus Repository Cloud REST API has no setting for the repository attributes
 | `http_client.authentication.preemptive` | Every proxy repository resource except Conda, Maven, PyPI and Terraform | Ignored. Warning when set to `true`. |
 | `http_client.authentication.preemptive` | `sonatyperepo_repository_pypi_proxy` | Sent to Nexus Repository Cloud, which does not return it. No warning. |
 
-For the Conda, Maven and Terraform proxy repositories, `http_client.authentication.preemptive` works as on self-hosted Sonatype Nexus Repository.
+For the Maven and Terraform proxy repositories, `http_client.authentication.preemptive` works as on self-hosted Sonatype Nexus Repository.
 
 The warning has the summary _Ignored on Nexus Repository Cloud_, and says that the attribute is not supported on Nexus Repository Cloud and is ignored, and that its value is kept in Terraform state but has no effect on the repository.
+
+For `sonatyperepo_repository_conda_proxy`, `http_client.authentication.preemptive` behaves differently in the two modes. On self-hosted Sonatype Nexus Repository the attribute is deprecated and has no effect. In Cloud mode the value is sent to Nexus Repository Cloud and takes effect, and there is no _Ignored on Nexus Repository Cloud_ warning. When you set the attribute, Terraform still shows its deprecation warning in Cloud mode, which says that the attribute has no effect: that statement applies only to self-hosted Sonatype Nexus Repository.
 
 **Why state keeps the configured value:** Nexus Repository Cloud does not return these attributes. If the provider stored what it reads back, every apply that sets one would fail with _Provider produced inconsistent result after apply_, and every later plan would show a change. Instead, in Cloud mode, state holds the planned value after a create or update, and keeps its value when Terraform refreshes. A configuration that sets these attributes therefore applies, and then plans with no changes. Changing one of the values plans an update that has no effect on the repository.
 
@@ -492,6 +494,6 @@ The error _Nexus Repository Cloud user not found_ reads `No user "<user_id>" was
 
 - *version_hint is ignored in Cloud mode* (warning): remove `version_hint` from the provider configuration.
 - _Cloud mode is on for a host outside Sonatype Nexus Repository Cloud_ (warning): expected when you force Cloud mode on for a custom host name. Otherwise, set `cloud_mode` to `auto` or `off`.
-- *Invalid Cloud mode* or *Invalid NXRM_CLOUD_MODE environment variable* (error): use `auto`, `on` or `off`, in lower case.
+- *Invalid Attribute Value Match* on `cloud_mode`, or *Invalid NXRM_CLOUD_MODE environment variable* (error): use `auto`, `on` or `off`, in lower case.
 - _Conflicting authentication settings_ or _Conflicting authentication environment variables_ (error): use either a bearer token, or a username and password (see [Authentication](#authentication)).
 - _Invalid bearer token_ (error): supply only the token, without a `Bearer ` prefix or a trailing line break.
