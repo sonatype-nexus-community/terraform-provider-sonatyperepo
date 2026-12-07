@@ -18,7 +18,7 @@ package common
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"net/http"
 
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
@@ -28,15 +28,16 @@ import (
 // Repository Cloud API has no cluster status checks endpoint, so there is no node count to read.
 // Provider bootstrap does not ask for one in Cloud mode and assumes a single node (see
 // SonatypeDataSourceData.ClusterNodeCount).
-var errCloudClusterStatusUnsupported = errors.New("the cluster status checks API is not available on Nexus Repository Cloud")
+var errCloudClusterStatusUnsupported = fmt.Errorf("the cluster status checks API is %w", errCloudUnsupported)
 
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ StatusService = (*statusServiceCloud)(nil)
 
 // statusServiceCloud implements StatusService against the Nexus Repository Cloud API client. It
 // differs from the on-premise adapters in two ways:
-//   - ClusterNodeCount always fails with errCloudClusterStatusUnsupported, without calling the
-//     API: Cloud has no cluster status checks endpoint.
+//   - ClusterNodeCount always fails with errCloudClusterStatusUnsupported and
+//     cloudUnsupportedResponse, without calling the API: Cloud has no cluster status checks
+//     endpoint.
 //   - IsWritable calls the same writable status endpoint, but on Cloud it is a liveness check
 //     only: it answers 200 while the service is answering requests, and does not check that
 //     the server can read or write.
@@ -45,7 +46,7 @@ type statusServiceCloud struct {
 }
 
 func (s *statusServiceCloud) ClusterNodeCount(_ context.Context) (int, *http.Response, error) {
-	return 0, nil, errCloudClusterStatusUnsupported
+	return 0, cloudUnsupportedResponse(), errCloudClusterStatusUnsupported
 }
 
 func (s *statusServiceCloud) IsWritable(ctx context.Context) (*http.Response, error) {

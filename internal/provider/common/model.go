@@ -90,6 +90,7 @@ func (p *SonatypeDataSourceData) ClusterNodeCount(ctx context.Context, respDiags
 	tflog.Info(ctx, fmt.Sprintf("Determined Sonatype Nexus Repository Cluster to have %d Nodes", p.NodeCount))
 }
 
+// CheckWritableAndGetVersion is the start-up check outside Cloud mode; Cloud mode uses CheckWritableCloud.
 func (p *SonatypeDataSourceData) CheckWritableAndGetVersion(ctx context.Context, respDiags *diag.Diagnostics, versionHint *string) {
 	// This runs during provider bootstrap, before NxrmVersion is known and before
 	// Services exists, so it must call the bootstrap (V382) client directly.
@@ -111,10 +112,6 @@ func (p *SonatypeDataSourceData) CheckWritableAndGetVersion(ctx context.Context,
 		if versionHint != nil {
 			nxrmVersion = ParseServerHeaderToVersion(*versionHint)
 			tflog.Debug(ctx, fmt.Sprintf("Version Hint: %s", nxrmVersion.String()))
-		} else if p.IsCloud() {
-			// There is no Server header to parse in Cloud mode
-			nxrmVersion = CloudModeVersion()
-			tflog.Debug(ctx, fmt.Sprintf("Cloud mode version: %s", nxrmVersion.String()))
 		} else {
 			nxrmVersion = ParseServerHeaderToVersion(httpResponse.Header.Get("server"))
 			tflog.Debug(ctx, fmt.Sprintf("Server Header: %s", nxrmVersion.String()))
@@ -123,6 +120,31 @@ func (p *SonatypeDataSourceData) CheckWritableAndGetVersion(ctx context.Context,
 	}
 
 	tflog.Info(ctx, fmt.Sprintf("Determined Sonatype Nexus Repository to be version %s", p.NxrmVersion.String()))
+}
+
+// CheckWritableCloud is the start-up check for Cloud mode, in place of CheckWritableAndGetVersion. It sends the
+// writable check through the Sonatype Nexus Repository Cloud status service (Services.Status), so the Cloud services
+// must be set first, and, like the on-prem check, without the request context's Basic credentials. The version is
+// not read from the response: Cloud mode always uses CloudModeVersion.
+func (p *SonatypeDataSourceData) CheckWritableCloud(ctx context.Context, respDiags *diag.Diagnostics) {
+	p.NxrmVersion = CloudModeVersion()
+
+	httpResponse, err := p.Services.Status.IsWritable(ctx)
+	if err != nil {
+		sharederr.HandleAPIError(
+			"Sonatype Nexus Repository is not writable or contactable",
+			&err,
+			httpResponse,
+			respDiags,
+		)
+		return
+	}
+
+	if httpResponse.StatusCode == http.StatusOK {
+		p.NxrmWritable = true
+	}
+
+	tflog.Info(ctx, "Cloud mode: using the Sonatype Nexus Repository Cloud API")
 }
 
 func GetStringAsInt8(s string) *int8 {

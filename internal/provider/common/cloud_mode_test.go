@@ -17,7 +17,6 @@
 package common_test
 
 import (
-	"fmt"
 	"testing"
 
 	"terraform-provider-sonatyperepo/internal/provider/common"
@@ -25,10 +24,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/stretchr/testify/assert"
-
-	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
-	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
-	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
 )
 
 const (
@@ -216,26 +211,13 @@ func TestCloudModeDecisionString(t *testing.T) {
 	}
 }
 
-// TestCloudModeVersionSelectsNewestClientGeneration guards the Cloud mode version seam: until a
-// dedicated Cloud client exists it must select the newest client generation. Update the expected
-// generation here when NewServices gains a newer one.
-func TestCloudModeVersionSelectsNewestClientGeneration(t *testing.T) {
+// TestCloudModeVersion guards the version that Cloud mode gives to version-dependent features. The
+// Cloud repository adapters send a proxy repository's firewall mode inline, so the version must
+// select inline firewall configuration rather than the Capability API.
+func TestCloudModeVersion(t *testing.T) {
 	version := common.CloudModeVersion()
-	svc := common.NewServices(
-		version,
-		sonatyperepoV382.NewAPIClient(sonatyperepoV382.NewConfiguration()),
-		sonatyperepoV395.NewAPIClient(sonatyperepoV395.NewConfiguration()),
-		sonatyperepoV397.NewAPIClient(sonatyperepoV397.NewConfiguration()),
-	)
 
 	assert.True(t, version.ProVersion)
 	assert.False(t, version.OlderThan(3, 79, 1, 0), "must not trigger the old version warning")
-	for name, impl := range map[string]any{
-		"Repository":           svc.Repository,
-		"Status":               svc.Status,
-		"OAuth2":               svc.OAuth2,
-		"ServiceAccountTokens": svc.ServiceAccountTokens,
-	} {
-		assert.Contains(t, fmt.Sprintf("%T", impl), "V397", "%s service", name)
-	}
+	assert.True(t, version.SupportsInlineFirewall(), "proxy repositories set their firewall mode inline on Cloud")
 }

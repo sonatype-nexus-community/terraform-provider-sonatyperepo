@@ -309,7 +309,7 @@ Cloud mode is decided by the first of these rules that applies:
 
 `off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.
 
-In Cloud mode the provider does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, and does not check the cluster status.
+In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status.
 
 > [!NOTE]
 > Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.
@@ -321,6 +321,8 @@ In Cloud mode the provider does not read the version of Sonatype Nexus Repositor
 - `url` (String) Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable.
 - `username` (String) Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`.
 - `version_hint` (String) You can set this to the full version string (e.g. "3.85.0-03 (PRO)" or "3.80.0-06 (OSS)") of Sonatype Nexus Repository that you are connecting to.
+
+Ignored in Cloud mode (see `cloud_mode`).
 
 > [!NOTE] 
 > You can find the full version string in _Admin -> Support -> System Information_.

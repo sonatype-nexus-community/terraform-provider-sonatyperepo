@@ -102,21 +102,7 @@ func (s *cloudUserServiceCloud) UpdateStatus(ctx context.Context, userId string,
 }
 
 func (s *cloudUserServiceCloud) listUsers(ctx context.Context, userId string) ([]sonatyperepoV382.ApiUser, *http.Response, error) {
-	req := s.client.SecurityManagementUsersAPI.ListSecurityUsers(ctx)
-	// See userServiceV382.GetUsers: an empty filter value must be omitted, not passed through.
-	if userId != "" {
-		req = req.UserId(userId)
-	}
-	apiCloud, httpResponse, err := req.Execute()
-	if err != nil {
-		return nil, httpResponse, err
-	}
-
-	var result []sonatyperepoV382.ApiUser
-	if err := jsonBridge(apiCloud, &result); err != nil {
-		return nil, httpResponse, err
-	}
-	return result, httpResponse, nil
+	return listCloudUsers(ctx, s.client, userId, "")
 }
 
 // cloudUserRolesRequest is the request body for roles. The API requires the roles key, so nil is sent as an empty

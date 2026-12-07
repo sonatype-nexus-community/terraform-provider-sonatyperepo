@@ -385,9 +385,9 @@ func TestConfigurationServiceCloudEmailAndLdapUnsupported(t *testing.T) {
 			result, httpResponse, err := tc.call(service)
 
 			assert.EqualError(t, err, tc.expected)
-			assert.ErrorIs(t, err, errCloudConfigurationUnsupported)
+			assert.ErrorIs(t, err, errCloudUnsupported)
 			assert.Nil(t, result)
-			assert.Nil(t, httpResponse)
+			assertCloudUnsupportedResponse(t, httpResponse)
 			assert.Empty(t, fake.received(), "an unsupported method must not call the API")
 		})
 	}
