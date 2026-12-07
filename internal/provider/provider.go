@@ -47,6 +47,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
@@ -126,7 +127,7 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 					"3. Otherwise automatic detection: Cloud mode is on if the host of `url` matches `*.repo.sonatype.app`.\n" +
 					"4. Otherwise Cloud mode is off.\n\n" +
 					"`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.\n\n" +
-					"In Cloud mode the provider does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, and does not check the cluster status.\n\n" +
+					"In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status.\n\n" +
 					"> [!NOTE]\n" +
 					"> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.",
 				Optional: true,
@@ -146,6 +147,8 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 			},
 			"version_hint": schema.StringAttribute{
 				MarkdownDescription: `You can set this to the full version string (e.g. "3.85.0-03 (PRO)" or "3.80.0-06 (OSS)") of Sonatype Nexus Repository that you are connecting to.
+
+Ignored in Cloud mode (see ` + "`cloud_mode`" + `).
 
 > [!NOTE] 
 > You can find the full version string in _Admin -> Support -> System Information_.
@@ -201,15 +204,36 @@ func (p *SonatypeRepoProvider) Configure(ctx context.Context, req provider.Confi
 	ds := p.createBootstrapClient(nxrmUrl, credentials.username, credentials.password, apiBasePath, clusterStabilisationDelayMs, transport)
 	ds.CloudMode = cloudMode
 
-	// Do Checks (in Cloud mode these do not use the Server header and skip the cluster check)
-	p.checkVersion(ctx, &ds, resp, versionHint)
-	ds.ClusterNodeCount(ctx, &resp.Diagnostics)
+	if cloudMode {
+		p.configureCloud(ctx, resp, nxrmUrl, apiBasePath, transport, &ds, versionHint)
+	} else {
+		// Do Checks
+		p.checkVersion(ctx, &ds, resp, versionHint)
+		ds.ClusterNodeCount(ctx, &resp.Diagnostics)
 
-	// Upate to real Client
-	p.createRealClient(nxrmUrl, apiBasePath, transport, &ds)
+		// Upate to real Client
+		p.createRealClient(nxrmUrl, apiBasePath, transport, &ds)
+	}
 
 	resp.DataSourceData = ds
 	resp.ResourceData = ds
+}
+
+// configureCloud finishes Configure in Cloud mode. Sonatype Nexus Repository Cloud has its own API client, so the
+// version is not read from the Server header or version_hint and does not choose the client, and the cluster status
+// check is skipped. The writable check is sent through the Cloud status service.
+func (p *SonatypeRepoProvider) configureCloud(ctx context.Context, resp *provider.ConfigureResponse, nxrmUrl, apiBasePath string, transport http.RoundTripper, ds *common.SonatypeDataSourceData, versionHint *string) {
+	if versionHint != nil {
+		resp.Diagnostics.AddAttributeWarning(
+			path.Root("version_hint"),
+			"version_hint is ignored in Cloud mode",
+			"Sonatype Nexus Repository Cloud has its own API, so the provider does not use `version_hint` in Cloud mode. Remove `version_hint` from the provider configuration.",
+		)
+	}
+
+	ds.ClusterNodeCount(ctx, &resp.Diagnostics)
+	p.createCloudClient(nxrmUrl, apiBasePath, transport, ds)
+	ds.CheckWritableCloud(ctx, &resp.Diagnostics)
 }
 
 // parseConfig resolves every setting except the credentials, which resolveCredentials resolves.
@@ -353,6 +377,18 @@ func (p *SonatypeRepoProvider) apiClientConfigurationV397(nxrmUrl, apiBasePath s
 	return configuration
 }
 
+func (p *SonatypeRepoProvider) apiClientConfigurationCloud(nxrmUrl, apiBasePath string) *sonatyperepoCloud.Configuration {
+	configuration := sonatyperepoCloud.NewConfiguration()
+	configuration.UserAgent = userAgentPrefix + p.version
+	configuration.Servers = []sonatyperepoCloud.ServerConfiguration{
+		{
+			URL:         fmt.Sprintf("%s%s", strings.TrimRight(nxrmUrl, "/"), strings.TrimRight(apiBasePath, "/")),
+			Description: serverDescription,
+		},
+	}
+	return configuration
+}
+
 func (p *SonatypeRepoProvider) createBootstrapClient(nxrmUrl, username, password, apiBasePath string, clusterStabilisationDelayMs int32, transport http.RoundTripper) common.SonatypeDataSourceData {
 	configuration := p.apiClientConfiguration(nxrmUrl, apiBasePath)
 	configuration.HTTPClient = &http.Client{
@@ -398,8 +434,29 @@ func (p *SonatypeRepoProvider) createRealClient(nxrmUrl, apiBasePath string, tra
 	clientV397 := sonatyperepoV397.NewAPIClient(configurationV397)
 
 	// 5. Resolve domain services to the client generation matching the connected server
-	// (in Cloud mode NxrmVersion is the version_hint or common.CloudModeVersion())
 	ds.Services = common.NewServices(ds.NxrmVersion, ds.Client, clientV395, clientV397)
+}
+
+// createCloudClient is createRealClient for Cloud mode: the domain services use the Sonatype Nexus Repository Cloud
+// API client, whatever the version. Requests go through the same transport chain as on-prem, so credentials are
+// applied in the same way.
+func (p *SonatypeRepoProvider) createCloudClient(nxrmUrl, apiBasePath string, transport http.RoundTripper, ds *common.SonatypeDataSourceData) {
+	httpClient := &http.Client{
+		Transport: &MiddlewareTransport{
+			Base:                        transport,
+			ClusterStabilisationDelayMs: ds.ClusterSynchronisationDelayMs,
+			NodeCount:                   ds.NodeCount,
+		},
+	}
+
+	// The V382 client stays available to the resources that still call a client directly
+	configuration := p.apiClientConfiguration(nxrmUrl, apiBasePath)
+	configuration.HTTPClient = httpClient
+	ds.Client = sonatyperepo.NewAPIClient(configuration)
+
+	configurationCloud := p.apiClientConfigurationCloud(nxrmUrl, apiBasePath)
+	configurationCloud.HTTPClient = httpClient
+	ds.Services = common.NewServicesCloud(sonatyperepoCloud.NewAPIClient(configurationCloud))
 }
 
 // MiddlewareTransport wraps an existing RoundTripper to inject custom logic

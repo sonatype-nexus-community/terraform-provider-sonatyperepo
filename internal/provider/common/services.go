@@ -51,9 +51,9 @@ type Services struct {
 	// ServiceAccountTokens only exists from NXRM 3.97.0; older servers get an adapter that returns an error.
 	ServiceAccountTokens ServiceAccountTokenService
 
-	// CloudUsers only exists on Nexus Repository Cloud, and only NewServicesCloud sets it. It is nil otherwise,
-	// including in Cloud mode while the provider does not select NewServicesCloud, so only Cloud-only resources and
-	// data sources may use it, after checking it with FailIfCloudServiceUnavailable.
+	// CloudUsers only exists on Nexus Repository Cloud, and only NewServicesCloud sets it. It is nil outside Cloud
+	// mode, so only Cloud-only resources and data sources may use it, after checking it with
+	// FailIfCloudServiceUnavailable.
 	CloudUsers CloudUserService
 }
 
@@ -150,23 +150,37 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 
 // NewServicesCloud resolves domain services for Nexus Repository Cloud, which has its own API
 // client instead of one of the on-premise generations above, and so is never chosen by version.
-// A service with no Cloud adapter below is deliberately nil: either
-// its Cloud adapter has not been written yet, or Cloud has no such API (for example blob
-// stores). Callers must not reach a nil service. TestNewServicesCloud names every service
-// expected to be nil, so a service added to Services has to be classified for Cloud there.
+// The provider uses it whenever it runs in Cloud mode.
+//
+// No service is nil. A service whose API Cloud does not have (for example blob stores) has an
+// adapter whose methods fail with an error wrapping errCloudUnsupported, and a non-nil
+// *http.Response, without calling the API (see services_cloud_unsupported.go), so a resource
+// that reaches it gets an error rather than a nil pointer dereference. TestNewServicesCloud
+// classifies every service, and TestCloudSupportedTypesHaveCloudServices checks that every
+// resource and data source supported on Cloud uses only services that Cloud has.
 func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
 	return Services{
 		Status:          &statusServiceCloud{client: client},
 		Task:            &taskServiceCloud{client: client},
 		Repository:      &repositoryManagementServiceCloud{client: client},
+		BlobStore:       newBlobStoreServiceCloud(),
 		Capability:      &capabilityServiceCloud{client: client},
 		Privilege:       &privilegeServiceCloud{client: client},
 		ContentSelector: &contentSelectorServiceCloud{client: client},
 		Role:            &roleServiceCloud{client: client},
+		User:            newUserServiceCloud(client),
 		Configuration:   &configurationServiceCloud{client: client},
 		RoutingRule:     &routingRuleServiceCloud{client: client},
 		CleanupPolicy:   NewCleanupPolicyServiceCloud(client),
+		Saml:            newSamlServiceCloud(),
+		Realms:          newRealmsServiceCloud(),
+		AnonymousAccess: newAnonymousAccessServiceCloud(),
+		SsrfProtection:  newSsrfProtectionServiceCloud(),
 		UserTokens:      NewUserTokensServiceCloud(client),
+		Certificates:    newCertificatesServiceCloud(),
+		License:         newLicenseServiceCloud(),
+		HttpSettings:    newHttpSettingsServiceCloud(),
+		OAuth2:          newOAuth2ServiceCloud(),
 
 		ServiceAccountTokens: NewServiceAccountTokenServiceCloud(client),
 		CloudUsers:           NewCloudUserServiceCloud(client),

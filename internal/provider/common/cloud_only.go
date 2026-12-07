@@ -63,8 +63,8 @@ func CloudNotYetAvailableMessage(typeName string) string {
 
 // FailIfCloudServiceUnavailable adds an error to diags and returns true when available is false, for the Cloud-only
 // resource or data source typeName, given without the provider prefix. A service that only Nexus Repository Cloud
-// has can be nil even in Cloud mode, until the provider selects the Cloud services. Call it after the Cloud mode check,
-// passing whether the service the type uses is set, and return when it returns true.
+// has is only set by NewServicesCloud, so it is nil whenever the provider data was built without it. Call it after the
+// Cloud mode check, passing whether the service the type uses is set, and return when it returns true.
 func FailIfCloudServiceUnavailable(available bool, typeName string, diags *diag.Diagnostics) bool {
 	if available {
 		return false

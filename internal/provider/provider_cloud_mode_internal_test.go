@@ -116,13 +116,14 @@ func stringValue(s string) tftypes.Value {
 }
 
 // TestConfigureCloudMode checks Configure end to end: on-prem detection is unchanged, while in Cloud
-// mode the Server header is not needed, the cluster status check is not called and the newest client
-// generation is used.
+// mode the Server header and version_hint are not used, the cluster status check is not called and
+// the Nexus Repository Cloud services are used.
 func TestConfigureCloudMode(t *testing.T) {
 	testCases := map[string]struct {
 		cloudMode         *string
 		env               string
 		serverHeader      string
+		versionHint       string
 		expectedCloud     bool
 		expectedPaths     []string
 		expectedVersion   common.SystemVersion
@@ -147,12 +148,20 @@ func TestConfigureCloudMode(t *testing.T) {
 			expectedServices:  "V382",
 			expectedNodeCount: 1,
 		},
+		"on-prem server uses version_hint": {
+			serverHeader:      "Nexus/3.95.1-01 (PRO)",
+			versionHint:       "3.93.2-01 (OSS)",
+			expectedPaths:     []string{writablePath, clusterPath},
+			expectedVersion:   common.ParseServerHeaderToVersion("Nexus/3.93.2-01 (OSS)"),
+			expectedServices:  "V382",
+			expectedNodeCount: 1,
+		},
 		"cloud_mode on": {
 			cloudMode:         common.StringPointer("on"),
 			expectedCloud:     true,
 			expectedPaths:     []string{writablePath},
 			expectedVersion:   common.CloudModeVersion(),
-			expectedServices:  "V397",
+			expectedServices:  "Cloud",
 			expectedWarnings:  1, // the test server's host does not match the Cloud domain
 			expectedNodeCount: 1,
 		},
@@ -161,8 +170,28 @@ func TestConfigureCloudMode(t *testing.T) {
 			expectedCloud:     true,
 			expectedPaths:     []string{writablePath},
 			expectedVersion:   common.CloudModeVersion(),
-			expectedServices:  "V397",
+			expectedServices:  "Cloud",
 			expectedWarnings:  1,
+			expectedNodeCount: 1,
+		},
+		"cloud_mode on ignores a Server header": {
+			cloudMode:         common.StringPointer("on"),
+			serverHeader:      "Nexus/3.93.2-01 (OSS)",
+			expectedCloud:     true,
+			expectedPaths:     []string{writablePath},
+			expectedVersion:   common.CloudModeVersion(),
+			expectedServices:  "Cloud",
+			expectedWarnings:  1,
+			expectedNodeCount: 1,
+		},
+		"cloud_mode on ignores version_hint, with a warning": {
+			cloudMode:         common.StringPointer("on"),
+			versionHint:       "3.93.2-01 (OSS)",
+			expectedCloud:     true,
+			expectedPaths:     []string{writablePath},
+			expectedVersion:   common.CloudModeVersion(),
+			expectedServices:  "Cloud",
+			expectedWarnings:  2,
 			expectedNodeCount: 1,
 		},
 		"invalid NXRM_CLOUD_MODE": {
@@ -188,6 +217,9 @@ func TestConfigureCloudMode(t *testing.T) {
 			}
 			if tc.cloudMode != nil {
 				attributes["cloud_mode"] = stringValue(*tc.cloudMode)
+			}
+			if tc.versionHint != "" {
+				attributes["version_hint"] = stringValue(tc.versionHint)
 			}
 
 			resp := configureProvider(t, attributes)

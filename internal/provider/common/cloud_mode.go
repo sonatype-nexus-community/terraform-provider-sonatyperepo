@@ -143,13 +143,14 @@ func ResolveCloudMode(configValue, envValue, serverUrl string) (CloudModeDecisio
 	return CloudModeDecision{Enabled: false, Source: CLOUD_MODE_SOURCE_DEFAULT}, diags
 }
 
-// CloudModeVersion is the version used in Cloud mode when no `version_hint` is supplied, because Sonatype
-// Nexus Repository Cloud does not send a Server response header to detect the version from.
+// CloudModeVersion is the version that Cloud mode gives to the features and plan checks that depend on the
+// version of Sonatype Nexus Repository. Sonatype Nexus Repository Cloud does not send a Server response header to
+// detect a version from, and `version_hint` is ignored in Cloud mode.
 //
-// It is not the version Sonatype Nexus Repository Cloud runs. It is the newest version this provider has an
-// API client generation for (see NewServices), so Cloud mode uses the newest client generation, and it is PRO
-// so that Pro-only features are not refused. A dedicated Cloud API client is expected to replace this (see
-// https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues/559).
+// It is not the version Sonatype Nexus Repository Cloud runs, and it does not choose the API client: Cloud mode
+// always uses the Sonatype Nexus Repository Cloud API client (see NewServicesCloud). It is new enough that proxy
+// repositories set their firewall mode inline, as the Cloud repository adapters do, and it is PRO so that Pro-only
+// features are not refused.
 func CloudModeVersion() SystemVersion {
 	return SystemVersion{Major: 3, Minor: 98, Patch: 0, Build: 0, ProVersion: true}
 }

@@ -30,6 +30,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/stretchr/testify/assert"
 
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
@@ -63,6 +64,12 @@ func (s *statusServer) client() *sonatyperepo.APIClient {
 	configuration := sonatyperepo.NewConfiguration()
 	configuration.Servers = sonatyperepo.ServerConfigurations{{URL: s.URL}}
 	return sonatyperepo.NewAPIClient(configuration)
+}
+
+func (s *statusServer) cloudClient() *sonatyperepoCloud.APIClient {
+	configuration := sonatyperepoCloud.NewConfiguration()
+	configuration.Servers = sonatyperepoCloud.ServerConfigurations{{URL: s.URL}}
+	return sonatyperepoCloud.NewAPIClient(configuration)
 }
 
 func (s *statusServer) requestedPaths() []string {
@@ -134,12 +141,11 @@ func TestClusterNodeCountCloudMode(t *testing.T) {
 	}
 }
 
-// In Cloud mode the version is not read from the Server response header; on-prem it still is.
-func TestCheckWritableAndGetVersionCloudMode(t *testing.T) {
+// Outside Cloud mode the version is read from the version hint or the Server response header.
+func TestCheckWritableAndGetVersion(t *testing.T) {
 	versionHint := "Nexus/3.95.1-01 (PRO)"
 
 	testCases := map[string]struct {
-		cloudMode       bool
 		serverHeader    string
 		versionHint     *string
 		expectedVersion common.SystemVersion
@@ -156,26 +162,12 @@ func TestCheckWritableAndGetVersionCloudMode(t *testing.T) {
 			versionHint:     &versionHint,
 			expectedVersion: common.ParseServerHeaderToVersion(versionHint),
 		},
-		"cloud mode without a Server header": {
-			cloudMode:       true,
-			expectedVersion: common.CloudModeVersion(),
-		},
-		"cloud mode ignores a Server header": {
-			cloudMode:       true,
-			serverHeader:    "Nexus/3.93.2-01 (OSS)",
-			expectedVersion: common.CloudModeVersion(),
-		},
-		"cloud mode uses the version hint": {
-			cloudMode:       true,
-			versionHint:     &versionHint,
-			expectedVersion: common.ParseServerHeaderToVersion(versionHint),
-		},
 	}
 
 	for name, tc := range testCases {
 		t.Run(name, func(t *testing.T) {
 			server := newStatusServer(t, http.StatusOK, "", tc.serverHeader)
-			data := common.SonatypeDataSourceData{Client: server.client(), CloudMode: tc.cloudMode}
+			data := common.SonatypeDataSourceData{Client: server.client()}
 			diags := diag.Diagnostics{}
 
 			data.CheckWritableAndGetVersion(context.Background(), &diags, tc.versionHint)
@@ -184,6 +176,53 @@ func TestCheckWritableAndGetVersionCloudMode(t *testing.T) {
 			assert.Empty(t, diags)
 			assert.True(t, data.NxrmWritable)
 			assert.Equal(t, tc.expectedVersion, data.NxrmVersion)
+		})
+	}
+}
+
+// In Cloud mode the writable check goes through the Nexus Repository Cloud status service, not the
+// bootstrap client, and the version is always CloudModeVersion: it is not read from a Server
+// response header.
+func TestCheckWritableCloud(t *testing.T) {
+	testCases := map[string]struct {
+		status           int
+		serverHeader     string
+		expectedWritable bool
+		expectedErrors   int
+	}{
+		"writable": {
+			status:           http.StatusOK,
+			expectedWritable: true,
+		},
+		"a Server header is ignored": {
+			status:           http.StatusOK,
+			serverHeader:     "Nexus/3.93.2-01 (OSS)",
+			expectedWritable: true,
+		},
+		"not writable": {
+			status:         http.StatusServiceUnavailable,
+			expectedErrors: 1,
+		},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			server := newStatusServer(t, tc.status, "", tc.serverHeader)
+			bootstrap := newStatusServer(t, http.StatusOK, "", "")
+			data := common.SonatypeDataSourceData{
+				Client:    bootstrap.client(),
+				CloudMode: true,
+				Services:  common.NewServicesCloud(server.cloudClient()),
+			}
+			diags := diag.Diagnostics{}
+
+			data.CheckWritableCloud(context.Background(), &diags)
+
+			assert.Equal(t, []string{"/v1/status/writable"}, server.requestedPaths())
+			assert.Empty(t, bootstrap.requestedPaths(), "the bootstrap client is not used")
+			assert.Equal(t, tc.expectedErrors, diags.ErrorsCount(), "%v", diags)
+			assert.Equal(t, tc.expectedWritable, data.NxrmWritable)
+			assert.Equal(t, common.CloudModeVersion(), data.NxrmVersion)
 		})
 	}
 }

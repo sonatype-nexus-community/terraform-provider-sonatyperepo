@@ -18,7 +18,6 @@ package common
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net/http"
 
@@ -26,20 +25,18 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// errCloudConfigurationUnsupported is wrapped by every ConfigurationService method whose API the
-// Nexus Repository Cloud API does not have, so callers and tests can recognise it with errors.Is.
-var errCloudConfigurationUnsupported = errors.New("not supported on Nexus Repository Cloud")
-
+// The ConfigurationService methods whose API the Nexus Repository Cloud API does not have fail with
+// these errors, which wrap errCloudUnsupported.
 var (
-	errCloudEmailUnsupported = fmt.Errorf("the email configuration API is %w", errCloudConfigurationUnsupported)
-	errCloudLdapUnsupported  = fmt.Errorf("the LDAP configuration API is %w", errCloudConfigurationUnsupported)
+	errCloudEmailUnsupported = fmt.Errorf("the email configuration API is %w", errCloudUnsupported)
+	errCloudLdapUnsupported  = fmt.Errorf("the LDAP configuration API is %w", errCloudUnsupported)
 )
 
 // configurationServiceCloud implements ConfigurationService against the Nexus Repository Cloud
 // API client. Of the three APIs ConfigurationService covers, Cloud only has the IQ Connection
 // (Sonatype Repository Firewall) one:
 //   - Email and LDAP: the Cloud API has neither, so their methods return errCloudEmailUnsupported
-//     or errCloudLdapUnsupported, and no HTTP response, without calling the API.
+//     or errCloudLdapUnsupported, and cloudUnsupportedResponse, without calling the API.
 //   - IQ Connection: the Cloud model is smaller than V382's IqConnectionXo. A write can only set
 //     enabled, username, password and showLink; url, authenticationType, timeoutSeconds,
 //     properties, useTrustStoreForUrl and failOpenModeEnabled have no Cloud equivalent and are
@@ -57,33 +54,33 @@ type configurationServiceCloud struct {
 // Email API - not available on Nexus Repository Cloud
 
 func (s *configurationServiceCloud) SetEmailConfiguration(_ context.Context, _ sonatyperepoV382.ApiEmailConfiguration) (*http.Response, error) {
-	return nil, errCloudEmailUnsupported
+	return cloudUnsupportedResponse(), errCloudEmailUnsupported
 }
 
 func (s *configurationServiceCloud) GetEmailConfiguration(_ context.Context) (*sonatyperepoV382.ApiEmailConfiguration, *http.Response, error) {
-	return nil, nil, errCloudEmailUnsupported
+	return nil, cloudUnsupportedResponse(), errCloudEmailUnsupported
 }
 
 func (s *configurationServiceCloud) DeleteEmailConfiguration(_ context.Context) (*http.Response, error) {
-	return nil, errCloudEmailUnsupported
+	return cloudUnsupportedResponse(), errCloudEmailUnsupported
 }
 
 // LDAP API - not available on Nexus Repository Cloud
 
 func (s *configurationServiceCloud) CreateLdapServer(_ context.Context, _ sonatyperepoV382.CreateLdapServerXo) (*http.Response, error) {
-	return nil, errCloudLdapUnsupported
+	return cloudUnsupportedResponse(), errCloudLdapUnsupported
 }
 
 func (s *configurationServiceCloud) GetLdapServer(_ context.Context, _ string) (*sonatyperepoV382.ReadLdapServerXo, *http.Response, error) {
-	return nil, nil, errCloudLdapUnsupported
+	return nil, cloudUnsupportedResponse(), errCloudLdapUnsupported
 }
 
 func (s *configurationServiceCloud) UpdateLdapServer(_ context.Context, _ string, _ sonatyperepoV382.UpdateLdapServerXo) (*http.Response, error) {
-	return nil, errCloudLdapUnsupported
+	return cloudUnsupportedResponse(), errCloudLdapUnsupported
 }
 
 func (s *configurationServiceCloud) DeleteLdapServer(_ context.Context, _ string) (*http.Response, error) {
-	return nil, errCloudLdapUnsupported
+	return cloudUnsupportedResponse(), errCloudLdapUnsupported
 }
 
 // IQ Connection API implementation - Cloud
