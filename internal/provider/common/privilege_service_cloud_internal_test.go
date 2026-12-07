@@ -19,6 +19,7 @@ package common
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"reflect"
 	"testing"
@@ -30,7 +31,10 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-const cloudPrivilegesPath = "/service/rest/v1/security/privileges"
+const (
+	cloudPrivilegesPath = "/service/rest/v1/security/privileges"
+	cloudPrivilegePath  = cloudPrivilegesPath + "/example-privilege"
+)
 
 // cloudPrivilegeListBody is a privilege list shaped like a Nexus Repository Cloud response, with
 // one privilege of each type Cloud can create.
@@ -226,4 +230,410 @@ func TestCloudPrivilegeWithUnknownPropertyNeedsBridge(t *testing.T) {
 	var bridged sonatyperepoV382.ApiPrivilegeRequest
 	require.NoError(t, jsonBridge(cloud, &bridged))
 	assert.Equal(t, "nx-all", bridged.Name)
+}
+
+func TestPrivilegeServiceCloudGetPrivilege(t *testing.T) {
+	tests := []struct {
+		name  string
+		body  string
+		check func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest)
+	}{
+		{
+			name: "application",
+			body: `{"type":"application","name":"example-privilege","description":"Example privilege","readOnly":false,"domain":"users","actions":["READ"]}`,
+			check: func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest) {
+				assert.Equal(t, "application", privilege.Type)
+				assert.Equal(t, "users", *privilege.Domain)
+				assert.Equal(t, []string{"READ"}, privilege.Actions)
+			},
+		},
+		{
+			name: "repository-admin",
+			body: `{"type":"repository-admin","name":"example-privilege","description":"Example privilege","readOnly":false,"format":"*","repository":"*","actions":["ALL"]}`,
+			check: func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest) {
+				assert.Equal(t, "repository-admin", privilege.Type)
+				assert.Equal(t, "*", *privilege.Format)
+				assert.Equal(t, "*", *privilege.Repository)
+				assert.Equal(t, []string{"ALL"}, privilege.Actions)
+			},
+		},
+		{
+			name: "repository-content-selector",
+			body: `{"type":"repository-content-selector","name":"example-privilege","description":"Example privilege","readOnly":false,"format":"maven2","repository":"example-hosted","contentSelector":"example-selector","actions":["READ"]}`,
+			check: func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest) {
+				assert.Equal(t, "repository-content-selector", privilege.Type)
+				assert.Equal(t, "maven2", *privilege.Format)
+				assert.Equal(t, "example-hosted", *privilege.Repository)
+				assert.Equal(t, "example-selector", *privilege.ContentSelector)
+				assert.Equal(t, []string{"READ"}, privilege.Actions)
+			},
+		},
+		{
+			name: "repository-view",
+			body: `{"type":"repository-view","name":"example-privilege","description":"Example privilege","readOnly":false,"format":"maven2","repository":"example-hosted","actions":["BROWSE","READ"]}`,
+			check: func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest) {
+				assert.Equal(t, "repository-view", privilege.Type)
+				assert.Equal(t, "maven2", *privilege.Format)
+				assert.Equal(t, "example-hosted", *privilege.Repository)
+				assert.Equal(t, []string{"BROWSE", "READ"}, privilege.Actions)
+				assert.Nil(t, privilege.ContentSelector)
+			},
+		},
+		{
+			name: "wildcard",
+			body: `{"type":"wildcard","name":"example-privilege","description":"Example privilege","readOnly":false,"pattern":"nexus:repository-view:*"}`,
+			check: func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest) {
+				assert.Equal(t, "wildcard", privilege.Type)
+				assert.Equal(t, "nexus:repository-view:*", *privilege.Pattern)
+				assert.Empty(t, privilege.Actions)
+			},
+		},
+		{
+			// The V382 type rejects unknown properties; the bridge must drop them.
+			name: "a property V382 does not declare is dropped",
+			body: `{"type":"wildcard","name":"example-privilege","description":"Example privilege","readOnly":false,"pattern":"nexus:*","notInV382":"x"}`,
+			check: func(t *testing.T, privilege *sonatyperepoV382.ApiPrivilegeRequest) {
+				assert.Equal(t, "nexus:*", *privilege.Pattern)
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			client, fake := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
+				return http.StatusOK, tc.body
+			})
+
+			privilege, httpResponse, err := (&privilegeServiceCloud{client: client}).GetPrivilege(context.Background(), "example-privilege")
+
+			require.NoError(t, err)
+			require.NotNil(t, httpResponse)
+			assert.Equal(t, http.StatusOK, httpResponse.StatusCode)
+			require.NotNil(t, privilege)
+			assert.Equal(t, "example-privilege", privilege.Name)
+			assert.Equal(t, "Example privilege", *privilege.Description)
+			assert.False(t, *privilege.ReadOnly)
+			tc.check(t, privilege)
+			assert.Equal(t, []cloudRequest{{Method: http.MethodGet, Path: cloudPrivilegePath}}, fake.received())
+		})
+	}
+}
+
+func TestPrivilegeServiceCloudGetPrivilegeErrors(t *testing.T) {
+	tests := []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"not found", http.StatusNotFound, ``},
+		{"forbidden", http.StatusForbidden, `{}`},
+		{"server error", http.StatusInternalServerError, ``},
+		{"body the Cloud client cannot decode", http.StatusOK, `{"name":"no-type"}`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			client, _ := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
+				return tc.status, tc.body
+			})
+
+			privilege, httpResponse, err := (&privilegeServiceCloud{client: client}).GetPrivilege(context.Background(), "example-privilege")
+
+			require.Error(t, err)
+			assert.Nil(t, privilege)
+			require.NotNil(t, httpResponse)
+			assert.Equal(t, tc.status, httpResponse.StatusCode)
+		})
+	}
+}
+
+// cloudPrivilegeWrite is one PrivilegeService write operation, with the request the Cloud adapter
+// is expected to send for it.
+type cloudPrivilegeWrite struct {
+	name         string
+	write        func(s *privilegeServiceCloud) (*http.Response, error)
+	expectMethod string
+	expectPath   string
+	expectBody   string
+}
+
+// cloudPrivilegeWrites returns every write operation of the Cloud PrivilegeService adapter, each
+// with a request body as the privilege resources build it.
+func cloudPrivilegeWrites() []cloudPrivilegeWrite {
+	ctx := context.Background()
+	name := StringPointer("example-privilege")
+	description := StringPointer("Example privilege")
+
+	application := sonatyperepoV382.ApiPrivilegeApplicationRequest{Name: name, Description: description, Domain: StringPointer("users"), Actions: []string{"READ"}}
+	applicationJSON := `{"name":"example-privilege","description":"Example privilege","domain":"users","actions":["READ"]}`
+	admin := sonatyperepoV382.ApiPrivilegeRepositoryAdminRequest{Name: name, Description: description, Format: StringPointer("*"), Repository: StringPointer("*"), Actions: []string{"ALL"}}
+	adminJSON := `{"name":"example-privilege","description":"Example privilege","format":"*","repository":"*","actions":["ALL"]}`
+	contentSelector := sonatyperepoV382.ApiPrivilegeRepositoryContentSelectorRequest{
+		Name: name, Description: description, Format: StringPointer("maven2"), Repository: StringPointer("example-hosted"),
+		ContentSelector: StringPointer("example-selector"), Actions: []string{"READ"},
+	}
+	contentSelectorJSON := `{"name":"example-privilege","description":"Example privilege","format":"maven2","repository":"example-hosted","contentSelector":"example-selector","actions":["READ"]}`
+	view := sonatyperepoV382.ApiPrivilegeRepositoryViewRequest{Name: name, Description: description, Format: StringPointer("maven2"), Repository: StringPointer("example-hosted"), Actions: []string{"BROWSE", "READ"}}
+	viewJSON := `{"name":"example-privilege","description":"Example privilege","format":"maven2","repository":"example-hosted","actions":["BROWSE","READ"]}`
+	wildcard := sonatyperepoV382.ApiPrivilegeWildcardRequest{Name: name, Description: description, Pattern: StringPointer("nexus:repository-view:*")}
+	wildcardJSON := `{"name":"example-privilege","description":"Example privilege","pattern":"nexus:repository-view:*"}`
+
+	return []cloudPrivilegeWrite{
+		{
+			name: "create application",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateApplicationPrivilege(ctx, application)
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudPrivilegesPath + "/application",
+			expectBody:   applicationJSON,
+		},
+		{
+			name: "update application",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.UpdateApplicationPrivilege(ctx, "example-privilege", application)
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudPrivilegesPath + "/application/example-privilege",
+			expectBody:   applicationJSON,
+		},
+		{
+			name: "create repository-admin",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateRepositoryAdminPrivilege(ctx, admin)
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudPrivilegesPath + "/repository-admin",
+			expectBody:   adminJSON,
+		},
+		{
+			name: "update repository-admin",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.UpdateRepositoryAdminPrivilege(ctx, "example-privilege", admin)
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudPrivilegesPath + "/repository-admin/example-privilege",
+			expectBody:   adminJSON,
+		},
+		{
+			name: "create repository-content-selector",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateRepositoryContentSelectorPrivilege(ctx, contentSelector)
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudPrivilegesPath + "/repository-content-selector",
+			expectBody:   contentSelectorJSON,
+		},
+		{
+			name: "update repository-content-selector",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.UpdateRepositoryContentSelectorPrivilege(ctx, "example-privilege", contentSelector)
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudPrivilegesPath + "/repository-content-selector/example-privilege",
+			expectBody:   contentSelectorJSON,
+		},
+		{
+			name: "create repository-view",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateRepositoryViewPrivilege(ctx, view)
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudPrivilegesPath + "/repository-view",
+			expectBody:   viewJSON,
+		},
+		{
+			name: "update repository-view",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.UpdateRepositoryViewPrivilege(ctx, "example-privilege", view)
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudPrivilegesPath + "/repository-view/example-privilege",
+			expectBody:   viewJSON,
+		},
+		{
+			name: "create wildcard",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateWildcardPrivilege(ctx, wildcard)
+			},
+			expectMethod: http.MethodPost,
+			expectPath:   cloudPrivilegesPath + "/wildcard",
+			expectBody:   wildcardJSON,
+		},
+		{
+			name: "update wildcard",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.UpdateWildcardPrivilege(ctx, "example-privilege", wildcard)
+			},
+			expectMethod: http.MethodPut,
+			expectPath:   cloudPrivilegesPath + "/wildcard/example-privilege",
+			expectBody:   wildcardJSON,
+		},
+		{
+			name: "delete",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.DeletePrivilege(ctx, "example-privilege")
+			},
+			expectMethod: http.MethodDelete,
+			expectPath:   cloudPrivilegePath,
+		},
+	}
+}
+
+func TestPrivilegeServiceCloudWrites(t *testing.T) {
+	for _, tc := range cloudPrivilegeWrites() {
+		t.Run(tc.name, func(t *testing.T) {
+			status := http.StatusNoContent
+			if tc.expectMethod == http.MethodPost {
+				status = http.StatusCreated
+			}
+			client, fake := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
+				return status, ``
+			})
+
+			httpResponse, err := tc.write(&privilegeServiceCloud{client: client})
+
+			require.NoError(t, err)
+			require.NotNil(t, httpResponse)
+			assert.Equal(t, status, httpResponse.StatusCode)
+			received := fake.received()
+			require.Len(t, received, 1)
+			assert.Equal(t, tc.expectMethod, received[0].Method)
+			assert.Equal(t, tc.expectPath, received[0].Path)
+			if tc.expectBody == "" {
+				assert.Empty(t, received[0].Body)
+			} else {
+				assert.JSONEq(t, tc.expectBody, received[0].Body)
+			}
+		})
+	}
+}
+
+// TestPrivilegeServiceCloudWritesUnsetValues checks that a value V382 leaves unset is still sent
+// with the key the Cloud request type requires.
+func TestPrivilegeServiceCloudWritesUnsetValues(t *testing.T) {
+	ctx := context.Background()
+	name := StringPointer("example-privilege")
+
+	tests := []struct {
+		name       string
+		write      func(s *privilegeServiceCloud) (*http.Response, error)
+		expectBody string
+	}{
+		{
+			name: "application",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateApplicationPrivilege(ctx, sonatyperepoV382.ApiPrivilegeApplicationRequest{Name: name, Actions: []string{}})
+			},
+			expectBody: `{"name":"example-privilege","domain":"","actions":[]}`,
+		},
+		{
+			name: "repository-admin",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateRepositoryAdminPrivilege(ctx, sonatyperepoV382.ApiPrivilegeRepositoryAdminRequest{Name: name})
+			},
+			expectBody: `{"name":"example-privilege","format":"","repository":"","actions":[]}`,
+		},
+		{
+			name: "repository-content-selector",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateRepositoryContentSelectorPrivilege(ctx, sonatyperepoV382.ApiPrivilegeRepositoryContentSelectorRequest{Name: name})
+			},
+			expectBody: `{"name":"example-privilege","format":"","repository":"","contentSelector":"","actions":[]}`,
+		},
+		{
+			name: "repository-view",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateRepositoryViewPrivilege(ctx, sonatyperepoV382.ApiPrivilegeRepositoryViewRequest{Name: name})
+			},
+			expectBody: `{"name":"example-privilege","format":"","repository":"","actions":[]}`,
+		},
+		{
+			name: "wildcard",
+			write: func(s *privilegeServiceCloud) (*http.Response, error) {
+				return s.CreateWildcardPrivilege(ctx, sonatyperepoV382.ApiPrivilegeWildcardRequest{Name: name})
+			},
+			expectBody: `{"name":"example-privilege","pattern":""}`,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			client, fake := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
+				return http.StatusCreated, ``
+			})
+
+			_, err := tc.write(&privilegeServiceCloud{client: client})
+
+			require.NoError(t, err)
+			received := fake.received()
+			require.Len(t, received, 1)
+			assert.JSONEq(t, tc.expectBody, received[0].Body)
+		})
+	}
+}
+
+func TestPrivilegeServiceCloudWriteErrors(t *testing.T) {
+	responses := []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"not found", http.StatusNotFound, ``},
+		{"bad request", http.StatusBadRequest, `[{"id":"*","message":"invalid"}]`},
+		{"server error", http.StatusInternalServerError, `{}`},
+	}
+
+	for _, write := range cloudPrivilegeWrites() {
+		for _, response := range responses {
+			t.Run(write.name+" "+response.name, func(t *testing.T) {
+				client, _ := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
+					return response.status, response.body
+				})
+
+				httpResponse, err := write.write(&privilegeServiceCloud{client: client})
+
+				require.Error(t, err)
+				require.NotNil(t, httpResponse)
+				assert.Equal(t, response.status, httpResponse.StatusCode)
+			})
+		}
+	}
+}
+
+// TestPrivilegeServiceCloudScriptPrivilegesUnsupported checks that the script privilege operations
+// fail without sending a request, as Nexus Repository Cloud has no script privileges.
+func TestPrivilegeServiceCloudScriptPrivilegesUnsupported(t *testing.T) {
+	body := sonatyperepoV382.ApiPrivilegeScriptRequest{
+		Name:       StringPointer("example-privilege"),
+		ScriptName: StringPointer("example-script"),
+		Actions:    []string{"RUN"},
+	}
+	tests := []struct {
+		name  string
+		write func(s *privilegeServiceCloud) (*http.Response, error)
+	}{
+		{"create", func(s *privilegeServiceCloud) (*http.Response, error) {
+			return s.CreateScriptPrivilege(context.Background(), body)
+		}},
+		{"update", func(s *privilegeServiceCloud) (*http.Response, error) {
+			return s.UpdateScriptPrivilege(context.Background(), "example-privilege", body)
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			client, fake := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
+				return http.StatusCreated, ``
+			})
+
+			httpResponse, err := tc.write(&privilegeServiceCloud{client: client})
+
+			require.Error(t, err)
+			assert.True(t, errors.Is(err, errCloudScriptPrivilegesUnsupported))
+			assert.Contains(t, err.Error(), cloudNotSupportedScriptPrivilege.Reason)
+			assert.Nil(t, httpResponse)
+			assert.Empty(t, fake.received(), "no request is sent")
+		})
+	}
 }

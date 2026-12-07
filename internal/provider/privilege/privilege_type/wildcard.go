@@ -19,6 +19,7 @@ package privilege_type
 import (
 	"context"
 	"net/http"
+	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/model"
 	"time"
 
@@ -35,24 +36,24 @@ type WildcardPrivilegeType struct {
 	BasePrivilegeType
 }
 
-func (pt *WildcardPrivilegeType) DoCreateRequest(plan any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *WildcardPrivilegeType) DoCreateRequest(plan any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeWildcardModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.CreateWildcardPrivilege(ctx).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.CreateWildcardPrivilege(ctx, planModel.ToApiCreateModel())
 }
 
-func (pt *WildcardPrivilegeType) DoReadRequest(state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (pt *WildcardPrivilegeType) DoReadRequest(state any, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Cast to correct State Model Type
 	stateModel := (state).(model.PrivilegeWildcardModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, stateModel.Name.ValueString()).Execute()
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
 	return *apiResponse, httpResponse, err
 }
 
-func (pt *WildcardPrivilegeType) DoUpdateRequest(plan any, state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *WildcardPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeWildcardModel)
 
@@ -60,13 +61,13 @@ func (pt *WildcardPrivilegeType) DoUpdateRequest(plan any, state any, apiClient 
 	stateModel := (state).(model.PrivilegeWildcardModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.UpdateWildcardPrivilege(ctx, stateModel.Name.ValueString()).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.UpdateWildcardPrivilege(ctx, stateModel.Name.ValueString(), planModel.ToApiCreateModel())
 }
 
 // DoImportRequest implements the import functionality
-func (f *WildcardPrivilegeType) DoImportRequest(repositoryName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (f *WildcardPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, repositoryName).Execute()
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
 	if err != nil {
 		return nil, httpResponse, err
 	}

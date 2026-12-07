@@ -19,6 +19,7 @@ package privilege_type
 import (
 	"context"
 	"net/http"
+	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/model"
 	"time"
 
@@ -33,24 +34,24 @@ type RepositoryAdminPrivilegeType struct {
 	BasePrivilegeType
 }
 
-func (pt *RepositoryAdminPrivilegeType) DoCreateRequest(plan any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *RepositoryAdminPrivilegeType) DoCreateRequest(plan any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeRepositoryAdminModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.CreateRepositoryAdminPrivilege(ctx).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.CreateRepositoryAdminPrivilege(ctx, planModel.ToApiCreateModel())
 }
 
-func (pt *RepositoryAdminPrivilegeType) DoReadRequest(state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (pt *RepositoryAdminPrivilegeType) DoReadRequest(state any, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Cast to correct State Model Type
 	stateModel := (state).(model.PrivilegeRepositoryAdminModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, stateModel.Name.ValueString()).Execute()
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
 	return *apiResponse, httpResponse, err
 }
 
-func (pt *RepositoryAdminPrivilegeType) DoUpdateRequest(plan any, state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *RepositoryAdminPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeRepositoryAdminModel)
 
@@ -58,13 +59,13 @@ func (pt *RepositoryAdminPrivilegeType) DoUpdateRequest(plan any, state any, api
 	stateModel := (state).(model.PrivilegeRepositoryAdminModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.UpdateRepositoryAdminPrivilege(ctx, stateModel.Name.ValueString()).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.UpdateRepositoryAdminPrivilege(ctx, stateModel.Name.ValueString(), planModel.ToApiCreateModel())
 }
 
 // DoImportRequest implements the import functionality for APT Hosted repositories
-func (f *RepositoryAdminPrivilegeType) DoImportRequest(repositoryName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (f *RepositoryAdminPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, repositoryName).Execute()
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
 	if err != nil {
 		return nil, httpResponse, err
 	}
