@@ -88,6 +88,19 @@ func (s *cloudUserServiceCloud) RemoveRoles(ctx context.Context, userId string, 
 	return cloudUserRoles(s.client.SecurityManagementUserRolesAPI.UpdateSecurityUsersRolesRemove(ctx, userId).ApiUserRolesRequest(cloudUserRolesRequest(roles)).Execute())
 }
 
+func (s *cloudUserServiceCloud) GetStatus(ctx context.Context, userId string) (string, *http.Response, error) {
+	user, httpResponse, err := s.client.SecurityManagementOAuth2UsersAPI.GetSecurityOauth2Users(ctx, userId).Execute()
+	if err != nil {
+		return "", httpResponse, err
+	}
+	return user.GetStatus(), httpResponse, nil
+}
+
+// UpdateStatus sends only the user ID and the status: the API updates nothing else, so no other field is sent.
+func (s *cloudUserServiceCloud) UpdateStatus(ctx context.Context, userId string, status string) (*http.Response, error) {
+	return s.client.SecurityManagementOAuth2UsersAPI.UpdateSecurityOauth2Users(ctx, userId).OAuth2UserXO(*sonatyperepoCloud.NewOAuth2UserXO(status, userId)).Execute()
+}
+
 func (s *cloudUserServiceCloud) listUsers(ctx context.Context, userId string) ([]sonatyperepoV382.ApiUser, *http.Response, error) {
 	req := s.client.SecurityManagementUsersAPI.ListSecurityUsers(ctx)
 	// See userServiceV382.GetUsers: an empty filter value must be omitted, not passed through.

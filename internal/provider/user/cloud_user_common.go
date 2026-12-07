@@ -43,9 +43,9 @@ const (
 		"configuration) it fails with an error."
 
 	// cloudUserInvitedNote explains when a user can be found.
-	cloudUserInvitedNote = "Users cannot be created through the Nexus Repository Cloud API. They are invited outside " +
-		"Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before " +
-		"Terraform can find them or manage their roles."
+	cloudUserInvitedNote = "Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, " +
+		"through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find " +
+		"them or manage their roles."
 )
 
 // failIfCloudUsersUnavailable adds an error to diags and returns true when services has no Cloud users service, for
@@ -82,14 +82,18 @@ func cloudUserDataSourceNotFoundDetail(realm, userId string) string {
 	)
 }
 
+// quotedList returns values as a comma-separated list of Markdown code spans, for descriptions.
+func quotedList(values []string) string {
+	quoted := make([]string, 0, len(values))
+	for _, value := range values {
+		quoted = append(quoted, "`"+value+"`")
+	}
+	return strings.Join(quoted, ", ")
+}
+
 // cloudUserComputedAttributes are the attributes of a user that Nexus Repository Cloud reports, apart from the
 // user ID, for the data sources.
 func cloudUserComputedAttributes() map[string]tfschema.Attribute {
-	statuses := make([]string, 0, len(common.AllUserStatusTypes()))
-	for _, status := range common.AllUserStatusTypes() {
-		statuses = append(statuses, "`"+status+"`")
-	}
-
 	return map[string]tfschema.Attribute{
 		"first_name":    schema.DataSourceComputedString("The first name of the user."),
 		"last_name":     schema.DataSourceComputedString("The last name of the user."),
@@ -98,7 +102,10 @@ func cloudUserComputedAttributes() map[string]tfschema.Attribute {
 			"The user source that Nexus Repository Cloud reports for the user, for example `%s` for users in the `%s` realm.",
 			common.CLOUD_USER_SOURCE_OAUTH2, common.CLOUD_USER_REALM_OAUTH2,
 		)),
-		"status":    schema.DataSourceComputedString(fmt.Sprintf("The status of the user: one of %s.", strings.Join(statuses, ", "))),
+		"status": schema.DataSourceComputedString(fmt.Sprintf(
+			"The status of the user: one of %s. Manage it with the `status` attribute of the `sonatyperepo_cloud_user_roles` resource.",
+			quotedList(common.AllUserStatusTypes()),
+		)),
 		"read_only": schema.DataSourceComputedBool("Whether Nexus Repository Cloud reports the user as read-only."),
 		"roles": schema.DataSourceComputedStringSet(
 			"The roles assigned to the user in Nexus Repository Cloud. Manage them with the `sonatyperepo_cloud_user_roles` resource.",

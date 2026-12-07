@@ -13,6 +13,8 @@ resource "sonatyperepo_role" "developers" {
 # The roles are authoritative: applying this replaces every role the user has,
 # including roles assigned outside Terraform. Destroying it removes every role
 # from the user, but does not delete the user.
+#
+# status is optional: when set, Terraform also manages the status of the user.
 resource "sonatyperepo_cloud_user_roles" "jane" {
   realm   = "OAuth2Realm"
   user_id = "jane.doe@example.com"
@@ -20,4 +22,5 @@ resource "sonatyperepo_cloud_user_roles" "jane" {
     "nx-anonymous",
     sonatyperepo_role.developers.id,
   ]
+  status = "active"
 }

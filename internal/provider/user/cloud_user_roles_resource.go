@@ -49,8 +49,8 @@ var (
 	_ resource.ResourceWithModifyPlan  = &cloudUserRolesResource{}
 )
 
-// cloudUserRolesResource is the resource implementation. It manages the roles of an existing Nexus Repository Cloud
-// user, and never creates or deletes the user.
+// cloudUserRolesResource is the resource implementation. It manages the roles, and optionally the status, of an
+// existing Nexus Repository Cloud user, and never creates or deletes the user.
 type cloudUserRolesResource struct {
 	common.BaseResource
 }
@@ -83,13 +83,14 @@ func (r *cloudUserRolesResource) Schema(_ context.Context, _ resource.SchemaRequ
 	userId.Validators = []validator.String{stringvalidator.LengthAtLeast(1)}
 
 	resp.Schema = tfschema.Schema{
-		MarkdownDescription: "Manage the roles of an existing Nexus Repository Cloud user.\n\n" +
+		MarkdownDescription: "Manage the roles, and optionally the status, of an existing Nexus Repository Cloud user.\n\n" +
 			cloudOnlyNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, creating or reading this resource fails with an error saying so.\n\n" +
 			"~> **Authoritative.** `roles` is the complete set of roles of the user. Creating or updating this resource " +
 			"replaces every role the user has, including roles assigned outside Terraform, for example in the Nexus " +
 			"Repository Cloud UI. Manage each user with no more than one `sonatyperepo_cloud_user_roles`.\n\n" +
-			"~> **Destroying this resource removes every role from the user, but does not delete the user.**\n\n" +
+			"~> **Destroying this resource removes every role from the user, but does not delete the user.** It leaves the " +
+			"status of the user unchanged.\n\n" +
 			"If the user is deleted from Nexus Repository Cloud, reading this resource fails: remove it from the " +
 			"configuration and from the Terraform state (for example with `terraform state rm`).",
 		Attributes: map[string]tfschema.Attribute{
@@ -99,6 +100,16 @@ func (r *cloudUserRolesResource) Schema(_ context.Context, _ resource.SchemaRequ
 				"The complete set of roles of the user, as role IDs (for example the `id` of a `sonatyperepo_role`). This " +
 					"set is authoritative: applying it replaces every role the user has, including roles assigned outside " +
 					"Terraform. An empty set removes every role.",
+			),
+			"status": schema.ResourceOptionalStringEnum(
+				fmt.Sprintf(
+					"The status of the user: one of %s. When set, Terraform sets the status of the user and reports a change "+
+						"made outside Terraform as drift. When not set, Terraform leaves the status unchanged and does not "+
+						"track it: removing `status` from the configuration stops managing it, without changing it. The "+
+						"`sonatyperepo_cloud_user` data source reports the status either way.",
+					quotedList(common.AllCloudUserSettableStatuses()),
+				),
+				common.AllCloudUserSettableStatuses()...,
 			),
 			"last_updated": schema.ResourceLastUpdated(),
 		},
@@ -145,8 +156,12 @@ func (r *cloudUserRolesResource) Create(ctx context.Context, req resource.Create
 	if !handleCloudUserRolesResponse("Error setting the roles of Nexus Repository Cloud user", plan, err, httpResponse, &resp.Diagnostics) {
 		return
 	}
-
 	plan.MapRolesFromApi(roles)
+
+	if !plan.Status.IsNull() && !r.updateStatus(ctx, plan, &resp.Diagnostics) {
+		return
+	}
+
 	plan.LastUpdated = types.StringValue(time.Now().Format(time.RFC850))
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 }
@@ -176,19 +191,31 @@ func (r *cloudUserRolesResource) Read(ctx context.Context, req resource.ReadRequ
 	}
 
 	state.MapRolesFromApi(roles)
+
+	// A status that Terraform does not manage is not tracked.
+	if !state.Status.IsNull() {
+		status, httpResponse, err := r.Services.CloudUsers.GetStatus(ctx, state.UserId.ValueString())
+		if !handleCloudUserResponse("Error reading the status of Nexus Repository Cloud user", "OAuth2 users", http.StatusOK, state, err, httpResponse, &resp.Diagnostics) {
+			return
+		}
+		state.Status = types.StringValue(status)
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-// Update replaces the roles of the user with the planned roles. The realm and user ID cannot change in place.
+// Update replaces the roles of the user with the planned roles, and sets the planned status when it is set and has
+// changed. The realm and user ID cannot change in place.
 func (r *cloudUserRolesResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	if r.failIfUnavailable(&resp.Diagnostics) {
 		return
 	}
 
-	var plan model.CloudUserRolesModel
+	var plan, state model.CloudUserRolesModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
-		tflog.Error(ctx, fmt.Sprintf("Getting plan data has errors: %v", resp.Diagnostics.Errors()))
+		tflog.Error(ctx, fmt.Sprintf("Getting plan or state data has errors: %v", resp.Diagnostics.Errors()))
 		return
 	}
 
@@ -198,13 +225,17 @@ func (r *cloudUserRolesResource) Update(ctx context.Context, req resource.Update
 	if !handleCloudUserRolesResponse("Error setting the roles of Nexus Repository Cloud user", plan, err, httpResponse, &resp.Diagnostics) {
 		return
 	}
-
 	plan.MapRolesFromApi(roles)
+
+	if !plan.Status.IsNull() && !plan.Status.Equal(state.Status) && !r.updateStatus(ctx, plan, &resp.Diagnostics) {
+		return
+	}
+
 	plan.LastUpdated = types.StringValue(time.Now().Format(time.RFC850))
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 }
 
-// Delete removes every role from the user. It does not delete the user.
+// Delete removes every role from the user. It does not delete the user, and leaves their status unchanged.
 func (r *cloudUserRolesResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	if r.failIfUnavailable(&resp.Diagnostics) {
 		return
@@ -244,6 +275,13 @@ func (r *cloudUserRolesResource) ImportState(ctx context.Context, req resource.I
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("user_id"), userId)...)
 }
 
+// updateStatus sets the status of the user in m to m.Status. It adds an error to diags and returns false unless that
+// succeeded.
+func (r *cloudUserRolesResource) updateStatus(ctx context.Context, m model.CloudUserRolesModel, diags *diag.Diagnostics) bool {
+	httpResponse, err := r.Services.CloudUsers.UpdateStatus(ctx, m.UserId.ValueString(), m.Status.ValueString())
+	return handleCloudUserResponse("Error setting the status of Nexus Repository Cloud user", "OAuth2 users", http.StatusNoContent, m, err, httpResponse, diags)
+}
+
 // userExists adds an error to diags and returns false unless Nexus Repository Cloud reports the user userId in
 // realm.
 func (r *cloudUserRolesResource) userExists(ctx context.Context, realm, userId string, diags *diag.Diagnostics) bool {
@@ -265,9 +303,15 @@ func (r *cloudUserRolesResource) userExists(ctx context.Context, realm, userId s
 }
 
 // handleCloudUserRolesResponse adds an error to diags and returns false unless a user roles API call for the user
-// in m succeeded. The API answers 404 Not Found for a user it does not report, including a user who has not signed
-// in yet, which is reported as such.
+// in m succeeded.
 func handleCloudUserRolesResponse(message string, m model.CloudUserRolesModel, err error, httpResponse *http.Response, diags *diag.Diagnostics) bool {
+	return handleCloudUserResponse(message, "user roles", http.StatusOK, m, err, httpResponse, diags)
+}
+
+// handleCloudUserResponse adds an error to diags and returns false unless a call to the api API for the user in m
+// succeeded with expectedStatus. The user roles and OAuth2 users APIs answer 404 Not Found for a user they do not
+// report, including a user who has not signed in yet, which is reported as such.
+func handleCloudUserResponse(message, api string, expectedStatus int, m model.CloudUserRolesModel, err error, httpResponse *http.Response, diags *diag.Diagnostics) bool {
 	if err != nil {
 		if httpResponse != nil && errors.IsNotFound(httpResponse.StatusCode) {
 			diags.AddError(cloudUserNotFoundSummary, cloudUserNotFoundDetail(m.Realm.ValueString(), m.UserId.ValueString()))
@@ -276,10 +320,10 @@ func handleCloudUserRolesResponse(message string, m model.CloudUserRolesModel, e
 		errors.HandleAPIError(message, &err, httpResponse, diags)
 		return false
 	}
-	if httpResponse.StatusCode != http.StatusOK {
+	if httpResponse.StatusCode != expectedStatus {
 		diags.AddError(
 			message,
-			fmt.Sprintf("Unexpected Response Code whilst calling the user roles API: %d: %s", httpResponse.StatusCode, httpResponse.Status),
+			fmt.Sprintf("Unexpected Response Code whilst calling the %s API: %d: %s", api, httpResponse.StatusCode, httpResponse.Status),
 		)
 		return false
 	}

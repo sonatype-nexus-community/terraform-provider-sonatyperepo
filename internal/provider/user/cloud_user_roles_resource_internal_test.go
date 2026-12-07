@@ -47,15 +47,18 @@ const (
 	signedInAtLeastOnce = "the user must have signed in at least once before Terraform can manage their roles"
 )
 
-// fakeCloudUserService is a CloudUserService that records every call. GetUser returns user, and the role calls
-// answer with rolesStatus (200 when zero) and, on success, the roles the user has afterwards.
+// fakeCloudUserService is a CloudUserService that records every call. GetUser returns user, the role calls answer
+// with rolesStatus (200 when zero) and, on success, the roles the user has afterwards, and the status calls answer
+// with statusStatus (success when zero) and, on success, the status the user has afterwards.
 type fakeCloudUserService struct {
-	user        *sonatyperepo.ApiUser
-	users       []sonatyperepo.ApiUser
-	userErr     error
-	roles       []string
-	rolesStatus int
-	calls       []string
+	user         *sonatyperepo.ApiUser
+	users        []sonatyperepo.ApiUser
+	userErr      error
+	roles        []string
+	rolesStatus  int
+	status       string
+	statusStatus int
+	calls        []string
 }
 
 var _ common.CloudUserService = &fakeCloudUserService{}
@@ -111,6 +114,23 @@ func (f *fakeCloudUserService) RemoveRoles(_ context.Context, userId string, rol
 	return f.rolesResult()
 }
 
+func (f *fakeCloudUserService) GetStatus(_ context.Context, userId string) (string, *http.Response, error) {
+	f.calls = append(f.calls, "GetStatus "+userId)
+	if f.statusStatus != 0 && f.statusStatus != http.StatusOK {
+		return "", f.response(f.statusStatus), errors.New(http.StatusText(f.statusStatus))
+	}
+	return f.status, f.response(http.StatusOK), nil
+}
+
+func (f *fakeCloudUserService) UpdateStatus(_ context.Context, userId string, status string) (*http.Response, error) {
+	f.calls = append(f.calls, fmt.Sprintf("UpdateStatus %s %s", userId, status))
+	if f.statusStatus != 0 && f.statusStatus != http.StatusNoContent {
+		return f.response(f.statusStatus), errors.New(http.StatusText(f.statusStatus))
+	}
+	f.status = status
+	return f.response(http.StatusNoContent), nil
+}
+
 func (f *fakeCloudUserService) rolesResult() ([]string, *http.Response, error) {
 	if f.rolesStatus != 0 && f.rolesStatus != http.StatusOK {
 		return nil, f.response(f.rolesStatus), errors.New(http.StatusText(f.rolesStatus))
@@ -152,14 +172,22 @@ func nullCloudUserRolesState(s tfschema.Schema) tfsdk.State {
 	return tfsdk.State{Schema: s, Raw: tftypes.NewValue(s.Type().TerraformType(context.Background()), nil)}
 }
 
-// cloudUserRolesModel returns the model of the user's roles, with last_updated unknown as in a plan.
+// cloudUserRolesModel returns the model of the user's roles, with the status not managed and last_updated unknown
+// as in a plan.
 func cloudUserRolesModel(roles ...string) model.CloudUserRolesModel {
 	m := model.CloudUserRolesModel{
 		Realm:       types.StringValue(testCloudRealm),
 		UserId:      types.StringValue(testCloudUserId),
+		Status:      types.StringNull(),
 		LastUpdated: types.StringUnknown(),
 	}
 	m.MapRolesFromApi(roles)
+	return m
+}
+
+// withStatus returns m with the status managed and set to status.
+func withStatus(m model.CloudUserRolesModel, status string) model.CloudUserRolesModel {
+	m.Status = types.StringValue(status)
 	return m
 }
 
@@ -204,6 +232,15 @@ func TestCloudUserRolesResourceSchema(t *testing.T) {
 	assert.Contains(t, s.MarkdownDescription, "~> **Authoritative.** `roles` is the complete set of roles of the user.")
 	assert.Contains(t, s.MarkdownDescription, "removes every role from the user, but does not delete the user")
 	assert.Contains(t, s.MarkdownDescription, "must have signed in at least once before Terraform can find them or manage their roles")
+	assert.Contains(t, s.MarkdownDescription, "It leaves the status of the user unchanged.")
+	assert.NotContains(t, s.MarkdownDescription, "cannot be created")
+
+	status, ok := s.Attributes["status"].(tfschema.StringAttribute)
+	require.True(t, ok, "status is a string")
+	assert.True(t, status.Optional)
+	assert.False(t, status.Computed, "a status that is not configured is not tracked")
+	assert.Contains(t, status.MarkdownDescription, "one of `active`, `locked`, `disabled`")
+	assert.Len(t, status.Validators, 1, "status is validated against the statuses that can be set")
 
 	roles, ok := s.Attributes["roles"].(tfschema.SetAttribute)
 	require.True(t, ok, "roles is a set")
@@ -441,6 +478,270 @@ func TestCloudUserRolesResourceDelete(t *testing.T) {
 			assert.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
 		})
 	}
+}
+
+func TestCloudUserRolesResourceCreateStatus(t *testing.T) {
+	replaceRoles := `ReplaceRoles jane.doe@example.com ["nx-anonymous"]`
+	tests := []struct {
+		name         string
+		planStatus   string
+		statusStatus int
+		answerOK     bool
+		expectCalls  []string
+		expectError  func(t *testing.T, diags diag.Diagnostics)
+	}{
+		{
+			name:        "sets the status after the roles",
+			planStatus:  "locked",
+			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles, "UpdateStatus jane.doe@example.com locked"},
+		},
+		{
+			name:        "leaves a status that is not managed unchanged",
+			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles},
+		},
+		{
+			name:         "the OAuth2 users API does not find the user",
+			planStatus:   "disabled",
+			statusStatus: http.StatusNotFound,
+			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles, "UpdateStatus jane.doe@example.com disabled"},
+			expectError:  assertCloudUserNotFound,
+		},
+		{
+			name:         "the OAuth2 users API fails",
+			planStatus:   "disabled",
+			statusStatus: http.StatusBadRequest,
+			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles, "UpdateStatus jane.doe@example.com disabled"},
+			expectError: func(t *testing.T, diags diag.Diagnostics) {
+				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+				assert.Equal(t, "Error setting the status of Nexus Repository Cloud user", diags[0].Summary())
+			},
+		},
+		{
+			name:        "the OAuth2 users API answers with an unexpected code",
+			planStatus:  "active",
+			answerOK:    true,
+			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles, "UpdateStatus jane.doe@example.com active"},
+			expectError: func(t *testing.T, diags diag.Diagnostics) {
+				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+				assert.Equal(t, "Error setting the status of Nexus Repository Cloud user", diags[0].Summary())
+				assert.Contains(t, diags[0].Detail(), "OAuth2 users API: 200")
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := cloudUserRolesSchema(t)
+			service := &fakeCloudUserService{user: existingCloudUser(), status: "active", statusStatus: tc.statusStatus}
+			plan := cloudUserRolesModel("nx-anonymous")
+			if tc.planStatus != "" {
+				plan = withStatus(plan, tc.planStatus)
+			}
+			r := newTestCloudUserRolesResource(true, service)
+			if tc.answerOK {
+				r.Services.CloudUsers = &okStatusCloudUserService{service}
+			}
+			req := resource.CreateRequest{Plan: tfsdk.Plan{Schema: s, Raw: cloudUserRolesValue(t, s, plan)}}
+			resp := &resource.CreateResponse{State: nullCloudUserRolesState(s)}
+
+			r.Create(context.Background(), req, resp)
+
+			assert.Equal(t, tc.expectCalls, service.calls)
+			if tc.expectError != nil {
+				tc.expectError(t, resp.Diagnostics)
+				assert.True(t, resp.State.Raw.IsNull(), "nothing is saved to state")
+				return
+			}
+			require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+			state := stateModel(t, resp.State)
+			if tc.planStatus == "" {
+				assert.True(t, state.Status.IsNull(), "a status that is not managed stays null")
+				assert.Equal(t, "active", service.status)
+			} else {
+				assert.Equal(t, tc.planStatus, state.Status.ValueString())
+				assert.Equal(t, tc.planStatus, service.status)
+			}
+		})
+	}
+}
+
+// okStatusCloudUserService answers UpdateStatus with 200 OK rather than 204 No Content.
+type okStatusCloudUserService struct {
+	*fakeCloudUserService
+}
+
+func (f *okStatusCloudUserService) UpdateStatus(ctx context.Context, userId string, status string) (*http.Response, error) {
+	_, _ = f.fakeCloudUserService.UpdateStatus(ctx, userId, status)
+	return f.response(http.StatusOK), nil
+}
+
+func TestCloudUserRolesResourceReadStatus(t *testing.T) {
+	tests := []struct {
+		name         string
+		priorStatus  string
+		statusStatus int
+		expectCalls  []string
+		expectStatus string
+		expectError  func(t *testing.T, diags diag.Diagnostics)
+	}{
+		{
+			name:         "reports a status changed outside Terraform",
+			priorStatus:  "active",
+			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", "GetRoles jane.doe@example.com", "GetStatus jane.doe@example.com"},
+			expectStatus: "locked",
+		},
+		{
+			name:        "does not track a status that is not managed",
+			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", "GetRoles jane.doe@example.com"},
+		},
+		{
+			name:         "the OAuth2 users API does not find the user",
+			priorStatus:  "active",
+			statusStatus: http.StatusNotFound,
+			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", "GetRoles jane.doe@example.com", "GetStatus jane.doe@example.com"},
+			expectError:  assertCloudUserNotFound,
+		},
+		{
+			name:         "the OAuth2 users API fails",
+			priorStatus:  "active",
+			statusStatus: http.StatusInternalServerError,
+			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", "GetRoles jane.doe@example.com", "GetStatus jane.doe@example.com"},
+			expectError: func(t *testing.T, diags diag.Diagnostics) {
+				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+				assert.Equal(t, "Error reading the status of Nexus Repository Cloud user", diags[0].Summary())
+			},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := cloudUserRolesSchema(t)
+			service := &fakeCloudUserService{user: existingCloudUser(), roles: []string{"nx-anonymous"}, status: "locked", statusStatus: tc.statusStatus}
+			r := newTestCloudUserRolesResource(true, service)
+			prior := cloudUserRolesModel("nx-anonymous")
+			if tc.priorStatus != "" {
+				prior = withStatus(prior, tc.priorStatus)
+			}
+			prior.LastUpdated = types.StringValue("Saturday, 05-Dec-26 10:00:00 UTC")
+			state := tfsdk.State{Schema: s, Raw: cloudUserRolesValue(t, s, prior)}
+			resp := &resource.ReadResponse{State: state}
+
+			r.Read(context.Background(), resource.ReadRequest{State: state}, resp)
+
+			assert.Equal(t, tc.expectCalls, service.calls)
+			if tc.expectError != nil {
+				tc.expectError(t, resp.Diagnostics)
+				return
+			}
+			require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+			read := stateModel(t, resp.State)
+			if tc.expectStatus == "" {
+				assert.True(t, read.Status.IsNull())
+			} else {
+				assert.Equal(t, tc.expectStatus, read.Status.ValueString())
+			}
+		})
+	}
+}
+
+func TestCloudUserRolesResourceUpdateStatus(t *testing.T) {
+	replaceRoles := `ReplaceRoles jane.doe@example.com ["example-role"]`
+	tests := []struct {
+		name         string
+		priorStatus  string
+		planStatus   string
+		statusStatus int
+		expectCalls  []string
+		expectStatus string
+		expectError  bool
+	}{
+		{
+			name:         "sets a changed status",
+			priorStatus:  "active",
+			planStatus:   "disabled",
+			expectCalls:  []string{replaceRoles, "UpdateStatus jane.doe@example.com disabled"},
+			expectStatus: "disabled",
+		},
+		{
+			name:         "starts managing the status",
+			planStatus:   "locked",
+			expectCalls:  []string{replaceRoles, "UpdateStatus jane.doe@example.com locked"},
+			expectStatus: "locked",
+		},
+		{
+			name:         "leaves an unchanged status alone",
+			priorStatus:  "active",
+			planStatus:   "active",
+			expectCalls:  []string{replaceRoles},
+			expectStatus: "active",
+		},
+		{
+			name:        "stops managing the status without changing it",
+			priorStatus: "locked",
+			expectCalls: []string{replaceRoles},
+		},
+		{
+			name:         "the OAuth2 users API fails",
+			priorStatus:  "active",
+			planStatus:   "disabled",
+			statusStatus: http.StatusInternalServerError,
+			expectCalls:  []string{replaceRoles, "UpdateStatus jane.doe@example.com disabled"},
+			expectError:  true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := cloudUserRolesSchema(t)
+			service := &fakeCloudUserService{roles: []string{"nx-anonymous"}, status: "active", statusStatus: tc.statusStatus}
+			r := newTestCloudUserRolesResource(true, service)
+			prior := cloudUserRolesModel("nx-anonymous")
+			if tc.priorStatus != "" {
+				prior = withStatus(prior, tc.priorStatus)
+			}
+			prior.LastUpdated = types.StringValue("Saturday, 05-Dec-26 10:00:00 UTC")
+			plan := cloudUserRolesModel("example-role")
+			if tc.planStatus != "" {
+				plan = withStatus(plan, tc.planStatus)
+			}
+			req := resource.UpdateRequest{
+				State: tfsdk.State{Schema: s, Raw: cloudUserRolesValue(t, s, prior)},
+				Plan:  tfsdk.Plan{Schema: s, Raw: cloudUserRolesValue(t, s, plan)},
+			}
+			resp := &resource.UpdateResponse{State: req.State}
+
+			r.Update(context.Background(), req, resp)
+
+			assert.Equal(t, tc.expectCalls, service.calls)
+			if tc.expectError {
+				require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
+				assert.Equal(t, "Error setting the status of Nexus Repository Cloud user", resp.Diagnostics[0].Summary())
+				return
+			}
+			require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+			updated := stateModel(t, resp.State)
+			if tc.expectStatus == "" {
+				assert.True(t, updated.Status.IsNull())
+			} else {
+				assert.Equal(t, tc.expectStatus, updated.Status.ValueString())
+			}
+		})
+	}
+}
+
+// TestCloudUserRolesResourceDeleteStatus checks that destroying the resource leaves a managed status unchanged.
+func TestCloudUserRolesResourceDeleteStatus(t *testing.T) {
+	s := cloudUserRolesSchema(t)
+	service := &fakeCloudUserService{user: existingCloudUser(), roles: []string{"nx-anonymous"}, status: "locked"}
+	r := newTestCloudUserRolesResource(true, service)
+	state := tfsdk.State{Schema: s, Raw: cloudUserRolesValue(t, s, withStatus(cloudUserRolesModel("nx-anonymous"), "locked"))}
+	resp := &resource.DeleteResponse{State: state}
+
+	r.Delete(context.Background(), resource.DeleteRequest{State: state}, resp)
+
+	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
+	assert.Equal(t, []string{`ReplaceRoles jane.doe@example.com []`}, service.calls, "the status is not changed")
+	assert.Equal(t, "locked", service.status)
 }
 
 // cloudUserRolesOperations runs each operation of the resource, planning and applying the user's roles, and returns

@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Use this data source to list the users of Nexus Repository Cloud.
   Only supported on Nexus Repository Cloud. Outside Cloud mode (see cloud_mode in the provider configuration) it fails with an error.
-  Users cannot be created through the Nexus Repository Cloud API. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
+  Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
 ---
 
 # sonatyperepo_cloud_users (Data Source)
@@ -14,7 +14,7 @@ Use this data source to list the users of Nexus Repository Cloud.
 
 **Only supported on Nexus Repository Cloud.** Outside Cloud mode (see `cloud_mode` in the provider configuration) it fails with an error.
 
-Users cannot be created through the Nexus Repository Cloud API. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
+Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
 
 ## Example Usage
 
@@ -45,5 +45,5 @@ Read-Only:
 - `read_only` (Boolean) Whether Nexus Repository Cloud reports the user as read-only.
 - `roles` (Set of String) The roles assigned to the user in Nexus Repository Cloud. Manage them with the `sonatyperepo_cloud_user_roles` resource.
 - `source` (String) The user source that Nexus Repository Cloud reports for the user, for example `OAuth2` for users in the `OAuth2Realm` realm.
-- `status` (String) The status of the user: one of `active`, `locked`, `disabled`, `changepassword`.
+- `status` (String) The status of the user: one of `active`, `locked`, `disabled`, `changepassword`. Manage it with the `status` attribute of the `sonatyperepo_cloud_user_roles` resource.
 - `user_id` (String) The user ID of the user.

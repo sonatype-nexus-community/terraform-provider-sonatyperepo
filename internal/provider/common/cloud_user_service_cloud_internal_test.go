@@ -32,10 +32,11 @@ import (
 )
 
 const (
-	cloudUsersPath     = "/service/rest/v1/security/users"
-	cloudUserId        = "jane.doe@example.com"
-	cloudUserPath      = cloudUsersPath + "/" + cloudUserId
-	cloudUserRolesPath = cloudUserPath + "/roles"
+	cloudUsersPath      = "/service/rest/v1/security/users"
+	cloudUserId         = "jane.doe@example.com"
+	cloudUserPath       = cloudUsersPath + "/" + cloudUserId
+	cloudUserRolesPath  = cloudUserPath + "/roles"
+	cloudOAuth2UserPath = "/service/rest/v1/security/oauth2/users/" + cloudUserId
 
 	// cloudUserBody is a user shaped like a Nexus Repository Cloud response.
 	cloudUserBody = `{
@@ -373,6 +374,63 @@ func TestCloudUserServiceCloudRoles(t *testing.T) {
 	}
 }
 
+func TestCloudUserSettableStatuses(t *testing.T) {
+	assert.Equal(t, []string{"active", "locked", "disabled"}, AllCloudUserSettableStatuses())
+}
+
+func TestCloudUserServiceCloudGetStatus(t *testing.T) {
+	tests := []struct {
+		name         string
+		responseBody string
+		expectStatus string
+	}{
+		{
+			name:         "active",
+			responseBody: `{ "userId" : "jane.doe@example.com", "status" : "active", "roles" : [ "nx-anonymous" ] }`,
+			expectStatus: "active",
+		},
+		{
+			name:         "locked",
+			responseBody: `{ "userId" : "jane.doe@example.com", "status" : "locked", "emailAddress" : null }`,
+			expectStatus: "locked",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s, received := newCloudUserTestService(t, http.StatusOK, tc.responseBody)
+
+			status, httpResponse, err := s.GetStatus(context.Background(), cloudUserId)
+
+			require.NoError(t, err)
+			require.NotNil(t, httpResponse)
+			assert.Equal(t, http.StatusOK, httpResponse.StatusCode)
+			assert.Equal(t, tc.expectStatus, status)
+			assert.Equal(t, []cloudUserRequest{{Method: http.MethodGet, Path: cloudOAuth2UserPath}}, received())
+		})
+	}
+}
+
+func TestCloudUserServiceCloudUpdateStatus(t *testing.T) {
+	for _, status := range AllCloudUserSettableStatuses() {
+		t.Run(status, func(t *testing.T) {
+			s, received := newCloudUserTestService(t, http.StatusNoContent, "")
+
+			httpResponse, err := s.UpdateStatus(context.Background(), cloudUserId, status)
+
+			require.NoError(t, err)
+			require.NotNil(t, httpResponse)
+			assert.Equal(t, http.StatusNoContent, httpResponse.StatusCode)
+			requests := received()
+			require.Len(t, requests, 1)
+			assert.Equal(t, http.MethodPut, requests[0].Method)
+			assert.Equal(t, cloudOAuth2UserPath, requests[0].Path)
+			assert.Empty(t, requests[0].Query)
+			assert.JSONEq(t, `{"userId": "jane.doe@example.com", "status": "`+status+`"}`, requests[0].Body, "only the user ID and status are sent")
+		})
+	}
+}
+
 func TestCloudUserServiceCloudErrors(t *testing.T) {
 	roles := []string{"example-role"}
 	calls := []struct {
@@ -406,6 +464,17 @@ func TestCloudUserServiceCloudErrors(t *testing.T) {
 		{"remove roles", func(s *cloudUserServiceCloud) (any, *http.Response, error) {
 			result, httpResponse, err := s.RemoveRoles(context.Background(), cloudUserId, roles)
 			return result, httpResponse, err
+		}},
+		{"get status", func(s *cloudUserServiceCloud) (any, *http.Response, error) {
+			status, httpResponse, err := s.GetStatus(context.Background(), cloudUserId)
+			if status != "" {
+				return status, httpResponse, err
+			}
+			return nil, httpResponse, err
+		}},
+		{"update status", func(s *cloudUserServiceCloud) (any, *http.Response, error) {
+			httpResponse, err := s.UpdateStatus(context.Background(), cloudUserId, USER_STATUS_LOCKED.String())
+			return nil, httpResponse, err
 		}},
 	}
 	responses := []struct {

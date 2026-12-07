@@ -5,7 +5,7 @@ subcategory: ""
 description: |-
   Use this data source to read an existing Nexus Repository Cloud user, by realm and user ID.
   Only supported on Nexus Repository Cloud. Outside Cloud mode (see cloud_mode in the provider configuration) it fails with an error.
-  Users cannot be created through the Nexus Repository Cloud API. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, reading this data source fails with an error saying so.
+  Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, reading this data source fails with an error saying so.
 ---
 
 # sonatyperepo_cloud_user (Data Source)
@@ -14,7 +14,7 @@ Use this data source to read an existing Nexus Repository Cloud user, by realm a
 
 **Only supported on Nexus Repository Cloud.** Outside Cloud mode (see `cloud_mode` in the provider configuration) it fails with an error.
 
-Users cannot be created through the Nexus Repository Cloud API. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, reading this data source fails with an error saying so.
+Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, reading this data source fails with an error saying so.
 
 ## Example Usage
 
@@ -46,4 +46,4 @@ output "jane_roles" {
 - `read_only` (Boolean) Whether Nexus Repository Cloud reports the user as read-only.
 - `roles` (Set of String) The roles assigned to the user in Nexus Repository Cloud. Manage them with the `sonatyperepo_cloud_user_roles` resource.
 - `source` (String) The user source that Nexus Repository Cloud reports for the user, for example `OAuth2` for users in the `OAuth2Realm` realm.
-- `status` (String) The status of the user: one of `active`, `locked`, `disabled`, `changepassword`.
+- `status` (String) The status of the user: one of `active`, `locked`, `disabled`, `changepassword`. Manage it with the `status` attribute of the `sonatyperepo_cloud_user_roles` resource.

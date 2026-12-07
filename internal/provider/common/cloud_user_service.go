@@ -58,18 +58,30 @@ func unknownCloudUserRealmError(realm string) error {
 	return fmt.Errorf("unknown Nexus Repository Cloud user realm %q: expected one of %q", realm, AllCloudUserRealms())
 }
 
-// CloudUserService manages the existing users of Sonatype Nexus Repository Cloud and their roles. It has no
-// on-premise adapter: on-premise users are managed through UserService. The Nexus Repository Cloud API cannot
-// create or update a user, so there are no such methods. Users are expressed in the V382 ApiUser shape, as
+// AllCloudUserSettableStatuses returns every status that CloudUserService.UpdateStatus can set. The users API can
+// also report USER_STATUS_CHANGE_PASSWORD, which cannot be set.
+func AllCloudUserSettableStatuses() []string {
+	return []string{
+		USER_STATUS_ACTIVE.String(),
+		USER_STATUS_LOCKED.String(),
+		USER_STATUS_DISABLED.String(),
+	}
+}
+
+// CloudUserService manages the existing users of Sonatype Nexus Repository Cloud: their roles and their status. It
+// has no on-premise adapter: on-premise users are managed through UserService. Terraform does not create Nexus
+// Repository Cloud users, so there is no method to create one: inviting users, and creating user records before a
+// user first signs in, are out of scope, as are user tokens. Users are expressed in the V382 ApiUser shape, as
 // UserService's are, so that the model package's user mapping applies.
 //
-// Users are addressed by realm and user ID. The role methods take only a user ID, because the user roles API does.
-// The API reports a user only once they have signed in for the first time: until then GetUser does not find them
-// and the role methods fail with 404 Not Found.
+// Users are addressed by realm and user ID. The role and status methods take only a user ID, because the user roles
+// and OAuth2 users APIs do. The status methods apply to users in CLOUD_USER_REALM_OAUTH2, the only realm. The API
+// reports a user only once they have signed in for the first time: until then GetUser does not find them and the
+// role and status methods fail with 404 Not Found.
 //
-// The service covers every users and user roles operation of the API. sonatyperepo_cloud_user_roles never deletes
-// a user and always replaces the full role set, so DeleteUser, AddRoles and RemoveRoles have no caller yet. They are
-// kept, and tested, so that deleting the user on destroy or managing roles additively needs no new API code.
+// sonatyperepo_cloud_user_roles never deletes a user and always replaces the full role set, so DeleteUser, AddRoles
+// and RemoveRoles have no caller yet. They are kept, and tested, so that deleting the user on destroy or managing
+// roles additively needs no new API code.
 type CloudUserService interface {
 	// ListUsers returns every user.
 	ListUsers(ctx context.Context) ([]sonatyperepoV382.ApiUser, *http.Response, error)
@@ -87,4 +99,9 @@ type CloudUserService interface {
 	// RemoveRoles removes roles from those assigned to the user userId, and returns the roles assigned afterwards.
 	// A role the user does not have is ignored.
 	RemoveRoles(ctx context.Context, userId string, roles []string) ([]string, *http.Response, error)
+	// GetStatus returns the status of the user userId.
+	GetStatus(ctx context.Context, userId string) (string, *http.Response, error)
+	// UpdateStatus sets the status of the user userId to status, one of AllCloudUserSettableStatuses. Nothing else
+	// about the user changes.
+	UpdateStatus(ctx context.Context, userId string, status string) (*http.Response, error)
 }

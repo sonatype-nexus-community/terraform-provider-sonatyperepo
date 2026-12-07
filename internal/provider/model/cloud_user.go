@@ -31,10 +31,12 @@ type CloudUserModel struct {
 
 // CloudUserRolesModel (used by the sonatyperepo_cloud_user_roles resource)
 // ------------------------------------
+// A null Status means that Terraform does not manage the status of the user.
 type CloudUserRolesModel struct {
 	Realm       types.String   `tfsdk:"realm"`
 	UserId      types.String   `tfsdk:"user_id"`
 	Roles       []types.String `tfsdk:"roles"`
+	Status      types.String   `tfsdk:"status"`
 	LastUpdated types.String   `tfsdk:"last_updated"`
 }
 
