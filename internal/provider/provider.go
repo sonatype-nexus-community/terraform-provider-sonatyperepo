@@ -565,6 +565,7 @@ func (p *SonatypeRepoProvider) Resources(ctx context.Context) []func() resource.
 		task.NewTaskRepositoryDockerUploadPurgeResource,
 		task.NewTaskRepositoryMavenRemoveSnapshotsResource,
 		task.NewTaskRepositoryPurgeUnusedResource,
+		user.NewCloudUserRolesResource,
 		user.NewUserResource,
 	}
 }
@@ -587,6 +588,8 @@ func (p *SonatypeRepoProvider) DataSources(ctx context.Context) []func() datasou
 		system.SecurityUserTokenDataSource,
 		task.TaskDataSource,
 		task.TasksDataSource,
+		user.CloudUserDataSource,
+		user.CloudUsersDataSource,
 		user.UsersDataSource,
 	}
 }

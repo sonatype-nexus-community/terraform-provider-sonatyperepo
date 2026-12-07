@@ -26,6 +26,8 @@ import (
 	"terraform-provider-sonatyperepo/internal/provider/common"
 	tasktype "terraform-provider-sonatyperepo/internal/provider/task/task_type"
 
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
+
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -124,6 +126,12 @@ func TestCloudSupportNotSupportedTypes(t *testing.T) {
 	assert.ElementsMatch(t, expectedDataSources, notSupported(common.CloudSupportDataSources()))
 }
 
+// TestCloudSupportCloudOnlyTypes pins the resources and data sources that only Nexus Repository Cloud supports.
+func TestCloudSupportCloudOnlyTypes(t *testing.T) {
+	assert.ElementsMatch(t, []string{"cloud_user_roles"}, cloudOnly(common.CloudSupportResources()))
+	assert.ElementsMatch(t, []string{"cloud_user", "cloud_users"}, cloudOnly(common.CloudSupportDataSources()))
+}
+
 // TestCloudSupportTaskResourcesFollowTaskType checks that every registered Task resource has the Nexus Repository
 // Cloud support classification of the Task type it manages, so that a Task type that Cloud does not offer fails
 // the plan.
@@ -164,13 +172,36 @@ func notSupported(classifications map[string]common.CloudSupport) []string {
 	return typeNames
 }
 
+func cloudOnly(classifications map[string]common.CloudSupport) []string {
+	var typeNames []string
+	for typeName, support := range classifications {
+		if support.CloudOnly {
+			typeNames = append(typeNames, typeName)
+		}
+	}
+	slices.Sort(typeNames)
+	return typeNames
+}
+
+// providerData returns provider data in or out of Cloud mode. In Cloud mode it holds the Nexus Repository Cloud
+// services, which these tests never call.
+func providerData(cloud bool) common.SonatypeDataSourceData {
+	if !cloud {
+		return common.SonatypeDataSourceData{}
+	}
+	return common.SonatypeDataSourceData{
+		CloudMode: true,
+		Services:  common.NewServicesCloud(sonatyperepoCloud.NewAPIClient(sonatyperepoCloud.NewConfiguration())),
+	}
+}
+
 // configureResource passes provider data in or out of Cloud mode to r.
 func configureResource(t *testing.T, r resource.Resource, cloud bool) {
 	t.Helper()
 	configurable, ok := r.(resource.ResourceWithConfigure)
 	require.True(t, ok)
 	resp := &resource.ConfigureResponse{}
-	configurable.Configure(context.Background(), resource.ConfigureRequest{ProviderData: common.SonatypeDataSourceData{CloudMode: cloud}}, resp)
+	configurable.Configure(context.Background(), resource.ConfigureRequest{ProviderData: providerData(cloud)}, resp)
 	require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
 }
 
@@ -198,7 +229,8 @@ func createPlan(t *testing.T, r resource.Resource) resource.ModifyPlanRequest {
 }
 
 // TestCloudSupportResourcePlans plans creating every registered resource: in Cloud mode it fails exactly for the
-// Not Supported resources, with the message naming the resource type; out of Cloud mode it never fails.
+// Not Supported resources, with the message naming the resource type; out of Cloud mode it fails exactly for the
+// Cloud-only resources.
 func TestCloudSupportResourcePlans(t *testing.T) {
 	for typeName, r := range registeredResources(t) {
 		t.Run(typeName, func(t *testing.T) {
@@ -208,6 +240,7 @@ func TestCloudSupportResourcePlans(t *testing.T) {
 			modifier, ok := r.(resource.ResourceWithModifyPlan)
 			if !ok {
 				assert.True(t, support.Supported, "a Not Supported resource must implement ModifyPlan and call FailPlanIfNotSupportedOnCloud")
+				assert.False(t, support.CloudOnly, "a Cloud-only resource must implement ModifyPlan and call FailPlanIfNotSupportedOnCloud")
 				return
 			}
 
@@ -218,6 +251,12 @@ func TestCloudSupportResourcePlans(t *testing.T) {
 
 				modifier.ModifyPlan(context.Background(), req, resp)
 
+				if !cloud && support.CloudOnly {
+					require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
+					assert.Equal(t, common.CLOUD_ONLY_SUMMARY, resp.Diagnostics[0].Summary())
+					assert.Equal(t, common.CloudOnlyMessage(typeName), resp.Diagnostics[0].Detail())
+					continue
+				}
 				if !cloud || support.Supported {
 					assert.Empty(t, resp.Diagnostics, "Cloud mode %t", cloud)
 					continue
@@ -231,14 +270,22 @@ func TestCloudSupportResourcePlans(t *testing.T) {
 	}
 }
 
-// TestCloudSupportDataSourceReads reads every Not Supported data source in Cloud mode: it fails with the message
-// naming the data source type, before any request is made.
+// TestCloudSupportDataSourceReads reads every Not Supported data source in Cloud mode, and every Cloud-only data
+// source out of Cloud mode: it fails with the message naming the data source type, before any request is made.
 func TestCloudSupportDataSourceReads(t *testing.T) {
 	ctx := context.Background()
 	for typeName, d := range registeredDataSources(t) {
 		support, ok := common.CloudSupportForDataSource(typeName)
 		require.True(t, ok)
-		if support.Supported {
+
+		var cloud bool
+		var expectedSummary, expectedDetail string
+		switch {
+		case !support.Supported:
+			cloud, expectedSummary, expectedDetail = true, common.CLOUD_NOT_SUPPORTED_SUMMARY, support.NotSupportedMessage(typeName)
+		case support.CloudOnly:
+			cloud, expectedSummary, expectedDetail = false, common.CLOUD_ONLY_SUMMARY, common.CloudOnlyMessage(typeName)
+		default:
 			continue
 		}
 
@@ -246,7 +293,8 @@ func TestCloudSupportDataSourceReads(t *testing.T) {
 			configurable, ok := d.(datasource.DataSourceWithConfigure)
 			require.True(t, ok)
 			configureResp := &datasource.ConfigureResponse{}
-			configurable.Configure(ctx, datasource.ConfigureRequest{ProviderData: common.SonatypeDataSourceData{CloudMode: true}}, configureResp)
+			// No services are configured, so reaching any API request would panic
+			configurable.Configure(ctx, datasource.ConfigureRequest{ProviderData: common.SonatypeDataSourceData{CloudMode: cloud}}, configureResp)
 			require.False(t, configureResp.Diagnostics.HasError(), "%v", configureResp.Diagnostics)
 
 			schemaResp := &datasource.SchemaResponse{}
@@ -255,12 +303,11 @@ func TestCloudSupportDataSourceReads(t *testing.T) {
 			req := datasource.ReadRequest{Config: tfsdk.Config{Schema: schemaResp.Schema, Raw: tftypes.NewValue(objectType, nil)}}
 			resp := &datasource.ReadResponse{State: tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(objectType, nil)}}
 
-			// The services are not configured, so reaching any API request would panic
 			d.Read(ctx, req, resp)
 
 			require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
-			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, resp.Diagnostics[0].Summary())
-			assert.Equal(t, support.NotSupportedMessage(typeName), resp.Diagnostics[0].Detail())
+			assert.Equal(t, expectedSummary, resp.Diagnostics[0].Summary())
+			assert.Equal(t, expectedDetail, resp.Diagnostics[0].Detail())
 		})
 	}
 }

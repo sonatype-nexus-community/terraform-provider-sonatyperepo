@@ -97,6 +97,7 @@ func TestNewServicesCloudSecurityAdaptersUseClient(t *testing.T) {
 		{"Role", services.Role},
 		{"UserTokens", services.UserTokens},
 		{"ServiceAccountTokens", services.ServiceAccountTokens},
+		{"CloudUsers", services.CloudUsers},
 	}
 
 	for _, tc := range tests {

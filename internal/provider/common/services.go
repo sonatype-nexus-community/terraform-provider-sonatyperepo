@@ -50,6 +50,11 @@ type Services struct {
 
 	// ServiceAccountTokens only exists from NXRM 3.97.0; older servers get an adapter that returns an error.
 	ServiceAccountTokens ServiceAccountTokenService
+
+	// CloudUsers only exists on Nexus Repository Cloud, and only NewServicesCloud sets it. It is nil otherwise,
+	// including in Cloud mode while the provider does not select NewServicesCloud, so only Cloud-only resources and
+	// data sources may use it, after checking it with FailIfCloudServiceUnavailable.
+	CloudUsers CloudUserService
 }
 
 // NewServices resolves every domain service to the client generation appropriate for
@@ -164,5 +169,6 @@ func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
 		UserTokens:      NewUserTokensServiceCloud(client),
 
 		ServiceAccountTokens: NewServiceAccountTokenServiceCloud(client),
+		CloudUsers:           NewCloudUserServiceCloud(client),
 	}
 }
