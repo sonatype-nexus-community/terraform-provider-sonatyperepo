@@ -399,6 +399,74 @@ func TestCloudSupportDocTemplates(t *testing.T) {
 	}
 }
 
+// TestCloudSupportGuide checks that the guide tables list every resource and data source exactly once, with its
+// classification, and that the guide lists exactly the Task types that Nexus Repository Cloud does not offer.
+func TestCloudSupportGuide(t *testing.T) {
+	guide := common.CloudSupportGuide()
+
+	resourcesAt := strings.Index(guide, "### Resources\n\n| Resource | Nexus Repository Cloud | Details |\n|---|---|---|\n")
+	dataSourcesAt := strings.Index(guide, "\n### Data Sources\n\n| Data Source | Nexus Repository Cloud | Details |\n|---|---|---|\n")
+	taskTypesAt := strings.Index(guide, "\n### Task Types\n\n")
+	require.Equal(t, 0, resourcesAt, "the guide must start with the resources table:\n%s", guide)
+	require.Greater(t, dataSourcesAt, resourcesAt, "the data sources table must follow the resources table")
+	require.Greater(t, taskTypesAt, dataSourcesAt, "the Task types must follow the data sources table")
+	sections := map[string]string{
+		"resources":    guide[resourcesAt:dataSourcesAt],
+		"data sources": guide[dataSourcesAt:taskTypesAt],
+		"task types":   guide[taskTypesAt:],
+	}
+
+	// Pinned rows, one of each kind of classification
+	pinnedRows := map[string]struct {
+		section, row string
+	}{
+		"supported resource": {"resources", "| `sonatyperepo_repository_maven_hosted` | Supported |  |\n"},
+		"not supported resource": {"resources", "| `sonatyperepo_blob_store_file` | **Not supported** | Its REST API has no blob store endpoints. " +
+			"In Cloud mode, a plan with this resource in the configuration fails. |\n"},
+		"create and update only resource": {"resources", "| `sonatyperepo_user` | **Not supported** (create and update) | " +
+			"Its REST API cannot create or update users. In Cloud mode, a plan that creates or updates this resource fails. |\n"},
+		"cloud-only resource": {"resources", "| `sonatyperepo_cloud_user_roles` | Supported (only on Nexus Repository Cloud) | " +
+			"Outside Cloud mode, a plan with this resource in the configuration fails. |\n"},
+		"supported data source": {"data sources", "| `sonatyperepo_repositories` | Supported |  |\n"},
+		"not supported data source": {"data sources", "| `sonatyperepo_blob_stores` | **Not supported** | Its REST API has no blob store endpoints. " +
+			"In Cloud mode, reading this data source fails. |\n"},
+		"cloud-only data source": {"data sources", "| `sonatyperepo_cloud_users` | Supported (only on Nexus Repository Cloud) | " +
+			"Outside Cloud mode, reading this data source fails. |\n"},
+	}
+	for name, tc := range pinnedRows {
+		t.Run(name, func(t *testing.T) {
+			assert.Contains(t, sections[tc.section], tc.row)
+		})
+	}
+
+	// Every type has exactly one row, in the right table, with its classification
+	for section, classification := range map[string]map[string]common.CloudSupport{
+		"resources":    common.CloudSupportResources(),
+		"data sources": common.CloudSupportDataSources(),
+	} {
+		rows := strings.Count(sections[section], "\n| `sonatyperepo_")
+		assert.Equal(t, len(classification), rows, "the %s table must have one row per type", section)
+		for typeName, support := range classification {
+			cell := "\n| `sonatyperepo_" + typeName + "` | "
+			assert.Equal(t, 1, strings.Count(sections[section], cell), "%s must have exactly one row for %s", section, typeName)
+			rowStart := strings.Index(sections[section], cell) + len(cell)
+			row := sections[section][rowStart : rowStart+strings.Index(sections[section][rowStart:], "\n")]
+			if support.Supported {
+				assert.True(t, strings.HasPrefix(row, "Supported"), "%s %s must be shown Supported: %s", section, typeName, row)
+			} else {
+				assert.True(t, strings.HasPrefix(row, "**Not supported**"), "%s %s must be shown Not supported: %s", section, typeName, row)
+				assert.Contains(t, row, support.Reason[1:], "%s %s must give its reason", section, typeName)
+			}
+		}
+	}
+
+	// Exactly the Task types that are not offered are listed
+	for taskType, support := range common.CloudSupportTaskTypes() {
+		assert.Equal(t, !support.Supported, strings.Contains(sections["task types"], "\n- `"+string(taskType)+"`\n"),
+			"Task type %s must be listed exactly when it is not offered", taskType)
+	}
+}
+
 // TestIsCloudSupportDocTemplate tells generated templates apart from those written by hand.
 func TestIsCloudSupportDocTemplate(t *testing.T) {
 	testCases := map[string]struct {
