@@ -311,7 +311,7 @@ You can achieve this in a few ways, depending on your infrastructure:
 ### Optional
 
 - `api_base_path` (String) Base Path at which the API is present - defaults to `/service/rest`. This only needs to be set if you run Sonatype Nexus Repository at a Base Path that is not `/`.
-- `bearer_token` (String, Sensitive) Bearer token to authenticate with instead of `username` and `password`, for example a Service Account Token. It is sent as `Authorization: Bearer <token>` with every request, to any Sonatype Nexus Repository Server. Supply only the token itself, without the `Bearer ` prefix. Can also be set using the `NXRM_SERVER_BEARER_TOKEN` environment variable. Cannot be used together with `username` or `password`.
+- `bearer_token` (String, Sensitive) Bearer token to authenticate with instead of `username` and `password`, for example a Service Account Token. It is sent as `Authorization: Bearer <token>`, only with requests to the host of `url` - see `url` for redirects. Supply only the token itself, without the `Bearer ` prefix. Can also be set using the `NXRM_SERVER_BEARER_TOKEN` environment variable. Cannot be used together with `username` or `password`.
 
 > [!NOTE]
 > Bearer-token rate limits apply to requests that authenticate with a bearer token - see [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html).
@@ -335,7 +335,7 @@ In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does
 > [!NOTE]
 > Only set this if you are experiencing issues - the default value (10000) should suffice for most scenarios.
 - `password` (String, Sensitive) Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable. Cannot be used together with `bearer_token`.
-- `url` (String) Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable.
+- `url` (String) Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable. A `bearer_token` is only sent to the host of this URL, on any port: a request redirected to another host, a subdomain of it included, or from `https` to `http`, is sent without it.
 - `username` (String) Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`. To authenticate with a Service Account Token, set this to the service account name and `password` to the token.
 - `version_hint` (String) You can set this to the full version string (e.g. "3.85.0-03 (PRO)" or "3.80.0-06 (OSS)") of Sonatype Nexus Repository that you are connecting to.
 
