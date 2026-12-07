@@ -47,8 +47,7 @@ func (pt *RepositoryAdminPrivilegeType) DoReadRequest(state any, apiClient commo
 	stateModel := (state).(model.PrivilegeRepositoryAdminModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
 func (pt *RepositoryAdminPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
@@ -65,11 +64,7 @@ func (pt *RepositoryAdminPrivilegeType) DoUpdateRequest(plan any, state any, api
 // DoImportRequest implements the import functionality for APT Hosted repositories
 func (f *RepositoryAdminPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
-	if err != nil {
-		return nil, httpResponse, err
-	}
-	return *apiResponse, httpResponse, nil
+	return getPrivilege(ctx, apiClient, repositoryName)
 }
 
 func (pt *RepositoryAdminPrivilegeType) PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute {

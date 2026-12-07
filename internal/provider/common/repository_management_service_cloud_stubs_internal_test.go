@@ -129,6 +129,51 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	}
 }
 
+// TestRepositoryManagementServiceCloudGetWithoutBody calls every Get<Format><Type>Repository
+// method of the Cloud adapter against a fake server that answers 200 with no body, for which the
+// Cloud client returns no repository and no error. Each must fail with
+// errCloudNoRepositoryInResponse rather than dereference the missing repository, return no
+// repository or firewall mode, and hand back the response.
+func TestRepositoryManagementServiceCloudGetWithoutBody(t *testing.T) {
+	getMethod := regexp.MustCompile(`^Get[A-Za-z0-9]+(?:Group|Hosted|Proxy)Repository$`)
+	serviceType := reflect.TypeOf((*RepositoryManagementService)(nil)).Elem()
+	contextType := reflect.TypeOf((*context.Context)(nil)).Elem()
+	httpResponseType := reflect.TypeOf((*http.Response)(nil))
+
+	tested := 0
+	for i := 0; i < serviceType.NumMethod(); i++ {
+		method := serviceType.Method(i)
+		if !getMethod.MatchString(method.Name) {
+			continue
+		}
+		tested++
+		t.Run(method.Name, func(t *testing.T) {
+			require.Equal(t, 2, method.Type.NumIn())
+			require.Equal(t, contextType, method.Type.In(0))
+			service, fake := newCloudRepositoryTestService(t, func(_ cloudRequest) (int, string) {
+				return http.StatusOK, ``
+			})
+
+			results := reflect.ValueOf(service).MethodByName(method.Name).Call([]reflect.Value{
+				reflect.ValueOf(context.Background()), reflect.ValueOf("example"),
+			})
+
+			err, _ := results[len(results)-1].Interface().(error)
+			require.ErrorIs(t, err, errCloudNoRepositoryInResponse)
+			assert.Len(t, fake.received(), 1, "the method calls the API once")
+			for _, result := range results[:len(results)-1] {
+				if result.Type() == httpResponseType {
+					require.False(t, result.IsNil(), "the HTTP response is handed back")
+					assert.Equal(t, http.StatusOK, result.Interface().(*http.Response).StatusCode)
+					continue
+				}
+				assert.True(t, result.IsNil(), "no repository or firewall mode is returned")
+			}
+		})
+	}
+	assert.NotZero(t, tested, "no Get method found")
+}
+
 // cloudTestArgument returns the zero value of t, except that every slice reachable without
 // following a pointer is empty rather than nil. The model layer builds request bodies that way
 // (group.memberNames is always sent, for example), and the Cloud client rejects a body that

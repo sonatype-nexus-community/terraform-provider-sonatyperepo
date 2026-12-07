@@ -217,6 +217,10 @@ func (r *blobStoreGroupResource) Update(ctx context.Context, req resource.Update
 
 // Delete deletes the resource and removes the Terraform state on success.
 func (r *blobStoreGroupResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	if r.FailDeleteIfNotSupportedOnCloud("blob_store_group", &resp.Diagnostics) {
+		return
+	}
+
 	// Retrieve values from state
 	var state model.BlobStoreGroupModel
 

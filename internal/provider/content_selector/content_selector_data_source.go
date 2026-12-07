@@ -86,7 +86,7 @@ func (d *contentSelectorDataSource) Read(ctx context.Context, req datasource.Rea
 
 	state := model.ContentSelectorModel{}
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			errors.HandleAPIWarning(
 				"No Content Selector with supplied name",
 				&err,

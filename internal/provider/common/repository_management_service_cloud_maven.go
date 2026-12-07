@@ -43,7 +43,7 @@ func (s *repositoryManagementServiceCloud) CreateMavenGroupRepository(ctx contex
 }
 
 func (s *repositoryManagementServiceCloud) GetMavenGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiGroupRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetMavenGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetMavenGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -71,7 +71,7 @@ func (s *repositoryManagementServiceCloud) CreateMavenHostedRepository(ctx conte
 }
 
 func (s *repositoryManagementServiceCloud) GetMavenHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.MavenHostedApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetMavenHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetMavenHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -103,7 +103,7 @@ func (s *repositoryManagementServiceCloud) CreateMavenProxyRepository(ctx contex
 }
 
 func (s *repositoryManagementServiceCloud) GetMavenProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.MavenProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetMavenProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetMavenProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

@@ -46,7 +46,7 @@ func (s *repositoryManagementServiceCloud) CreateOciGroupRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetOciGroupRepository(ctx context.Context, repositoryName string) (*OciGroupApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetOciGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetOciGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -74,7 +74,7 @@ func (s *repositoryManagementServiceCloud) CreateOciHostedRepository(ctx context
 }
 
 func (s *repositoryManagementServiceCloud) GetOciHostedRepository(ctx context.Context, repositoryName string) (*OciHostedApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetOciHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetOciHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -106,7 +106,7 @@ func (s *repositoryManagementServiceCloud) CreateOciProxyRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetOciProxyRepository(ctx context.Context, repositoryName string) (*OciProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetOciProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetOciProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

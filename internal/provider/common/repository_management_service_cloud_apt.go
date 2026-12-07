@@ -44,7 +44,7 @@ func (s *repositoryManagementServiceCloud) CreateAptHostedRepository(ctx context
 }
 
 func (s *repositoryManagementServiceCloud) GetAptHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.AptHostedApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetAptHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetAptHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -73,7 +73,7 @@ func (s *repositoryManagementServiceCloud) CreateAptProxyRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetAptProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.AptProxyApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetAptProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetAptProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}

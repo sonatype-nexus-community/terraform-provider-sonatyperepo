@@ -137,6 +137,21 @@ func BreadAndRunActions() []string {
 	return actions
 }
 
+// getPrivilege reads the privilege named privilegeName for DoReadRequest and DoImportRequest. A failed call returns
+// no privilege, and may return no HTTP response either (for example after a transport error), so neither is
+// dereferenced: the error and whatever response there is are handed back for the caller to report. A call that
+// succeeds without a privilege fails rather than return one.
+func getPrivilege(ctx context.Context, apiClient common.PrivilegeService, privilegeName string) (any, *http.Response, error) {
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, privilegeName)
+	if err != nil {
+		return nil, httpResponse, err
+	}
+	if apiResponse == nil {
+		return nil, httpResponse, fmt.Errorf("no privilege %q was returned", privilegeName)
+	}
+	return *apiResponse, httpResponse, nil
+}
+
 // BasePrivilegeType that all Privilege Types build from
 // --------------------------------------------
 type BasePrivilegeType struct{}

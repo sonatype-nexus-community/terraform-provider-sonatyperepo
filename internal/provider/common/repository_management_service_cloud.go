@@ -48,6 +48,22 @@ const (
 // adapter does not implement yet, so callers and tests can recognise it with errors.Is.
 var errCloudNotYetImplemented = errors.New("not yet implemented for Nexus Repository Cloud")
 
+// errCloudNoRepositoryInResponse is the error of a Get method of the Cloud adapter whose request
+// succeeded with a response that has no body (see cloudRepositoryRead).
+var errCloudNoRepositoryInResponse = errors.New("the response from Nexus Repository Cloud has no repository in its body")
+
+// cloudRepositoryRead passes through what a Cloud client repository Get call returned, except that
+// a call that succeeded without a repository fails with errCloudNoRepositoryInResponse. The Cloud
+// client returns no repository and no error for a successful response with no body, which the Get
+// methods would otherwise dereference (for example to read the firewall mode of a proxy). Every
+// Get method wraps its call in it: apiCloud, httpResponse, err := cloudRepositoryRead(...Execute()).
+func cloudRepositoryRead[T any](apiCloud *T, httpResponse *http.Response, err error) (*T, *http.Response, error) {
+	if err == nil && apiCloud == nil {
+		return nil, httpResponse, errCloudNoRepositoryInResponse
+	}
+	return apiCloud, httpResponse, err
+}
+
 // Compile-time check that the Cloud adapter implements the whole interface. Methods that are
 // not implemented yet live in the repository_management_service_cloud_*_stubs.go files, one per
 // format, which are deleted as each format is implemented.

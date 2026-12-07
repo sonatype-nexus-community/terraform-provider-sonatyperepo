@@ -50,7 +50,7 @@ func (s *repositoryManagementServiceCloud) CreatePypiGroupRepository(ctx context
 }
 
 func (s *repositoryManagementServiceCloud) GetPypiGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiGroupDeployRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetPypiGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetPypiGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -78,7 +78,7 @@ func (s *repositoryManagementServiceCloud) CreatePypiHostedRepository(ctx contex
 }
 
 func (s *repositoryManagementServiceCloud) GetPypiHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiHostedRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetPypiHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetPypiHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -113,7 +113,7 @@ func (s *repositoryManagementServiceCloud) CreatePypiProxyRepository(ctx context
 // on a proxy read, while the V382 type requires it and would reject a read without it; such a
 // read decodes as empty PyPI attributes instead, so pypi.removeQuarantined is false.
 func (s *repositoryManagementServiceCloud) GetPypiProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.PyPiProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetPypiProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetPypiProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

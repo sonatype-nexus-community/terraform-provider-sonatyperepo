@@ -52,6 +52,15 @@ type fakePrivilegeService struct {
 	t         *testing.T
 	privilege sonatyperepo.ApiPrivilegeRequest
 	calls     []privilegeCall
+	// failure, when set, is what every call returns instead of succeeding, with no privilege.
+	failure *privilegeFailure
+}
+
+// privilegeFailure is the HTTP response (nil, for example after a transport error) and the error
+// (nil, for a call that returned neither) that a failing fakePrivilegeService returns.
+type privilegeFailure struct {
+	response *http.Response
+	err      error
 }
 
 var _ common.PrivilegeService = &fakePrivilegeService{}
@@ -61,22 +70,34 @@ func (f *fakePrivilegeService) write(operation string, name string, body any, st
 	encoded, err := json.Marshal(body)
 	require.NoError(f.t, err)
 	f.calls = append(f.calls, privilegeCall{Operation: operation, Name: name, Body: string(encoded)})
+	if f.failure != nil {
+		return f.failure.response, f.failure.err
+	}
 	return &http.Response{StatusCode: status, Status: http.StatusText(status)}, nil
 }
 
 func (f *fakePrivilegeService) GetAllPrivileges(_ context.Context) ([]sonatyperepo.ApiPrivilegeRequest, *http.Response, error) {
 	f.calls = append(f.calls, privilegeCall{Operation: "GetAllPrivileges"})
+	if f.failure != nil {
+		return nil, f.failure.response, f.failure.err
+	}
 	return []sonatyperepo.ApiPrivilegeRequest{f.privilege}, &http.Response{StatusCode: http.StatusOK}, nil
 }
 
 func (f *fakePrivilegeService) GetPrivilege(_ context.Context, privilegeName string) (*sonatyperepo.ApiPrivilegeRequest, *http.Response, error) {
 	f.calls = append(f.calls, privilegeCall{Operation: "GetPrivilege", Name: privilegeName})
+	if f.failure != nil {
+		return nil, f.failure.response, f.failure.err
+	}
 	privilege := f.privilege
 	return &privilege, &http.Response{StatusCode: http.StatusOK}, nil
 }
 
 func (f *fakePrivilegeService) DeletePrivilege(_ context.Context, privilegeName string) (*http.Response, error) {
 	f.calls = append(f.calls, privilegeCall{Operation: "DeletePrivilege", Name: privilegeName})
+	if f.failure != nil {
+		return f.failure.response, f.failure.err
+	}
 	return &http.Response{StatusCode: http.StatusNoContent}, nil
 }
 

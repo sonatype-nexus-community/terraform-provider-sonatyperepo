@@ -350,6 +350,24 @@ func (r *BaseResource) FailPlanIfNotSupportedOnCloud(typeName string, req resour
 	resp.Diagnostics.AddError(CLOUD_NOT_SUPPORTED_SUMMARY, support.NotSupportedMessage(typeName))
 }
 
+// FailDeleteIfNotSupportedOnCloud adds an error to diags and returns true when the provider runs in Cloud mode and
+// Sonatype Nexus Repository Cloud does not support the resource typeName, given without the provider prefix, so that
+// a resource whose Delete calls the API without going through a service (whose Cloud adapter would fail without a
+// request) sends no request to Cloud. Call it first in Delete, and return when it returns true. It never fails outside
+// Cloud mode, nor for an OnlyCreateAndUpdate resource, which the Cloud REST API can delete.
+func (r *BaseResource) FailDeleteIfNotSupportedOnCloud(typeName string, diags *diag.Diagnostics) bool {
+	if !r.IsCloud() {
+		return false
+	}
+	support, ok := CloudSupportForResource(typeName)
+	if !ok || support.Supported || support.OnlyCreateAndUpdate {
+		return false
+	}
+
+	diags.AddError(CLOUD_NOT_SUPPORTED_SUMMARY, support.NotSupportedMessage(typeName))
+	return true
+}
+
 // FailReadIfNotSupportedOnCloud adds an error to diags and returns true when the provider runs in Cloud mode and
 // Sonatype Nexus Repository Cloud does not support the data source typeName, given without the provider prefix.
 // Call it first in Read, and return when it returns true. Outside Cloud mode it only fails a CloudOnly data source.

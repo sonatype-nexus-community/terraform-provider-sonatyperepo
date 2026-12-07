@@ -265,6 +265,46 @@ func TestFailPlanIfNotSupportedOnCloud(t *testing.T) {
 	}
 }
 
+// TestFailDeleteIfNotSupportedOnCloud covers deleting a resource in and out of Cloud mode.
+func TestFailDeleteIfNotSupportedOnCloud(t *testing.T) {
+	testCases := map[string]struct {
+		cloud         bool
+		typeName      string
+		expectedError string
+	}{
+		"on-prem, Not Supported":    {cloud: false, typeName: notSupportedResource},
+		"on-prem, Supported":        {cloud: false, typeName: supportedResource},
+		"on-prem, Cloud-only":       {cloud: false, typeName: cloudOnlyResource},
+		"on-prem, unclassified":     {cloud: false, typeName: unclassifiedResource},
+		"Cloud, Not Supported":      {cloud: true, typeName: notSupportedResource, expectedError: notSupportedResourceError},
+		"Cloud, Supported":          {cloud: true, typeName: supportedResource},
+		"Cloud, Cloud-only":         {cloud: true, typeName: cloudOnlyResource},
+		"Cloud, user":               {cloud: true, typeName: createUpdateOnlyResource},
+		"Cloud, unclassified":       {cloud: true, typeName: unclassifiedResource},
+		"Cloud, data-source name":   {cloud: true, typeName: notSupportedDataSource},
+		"Cloud, task not offered":   {cloud: true, typeName: "task_blobstore_compact", expectedError: "sonatyperepo_task_blobstore_compact is not supported on Nexus Repository Cloud: its REST API does not offer the blobstore.compact task type. Remove it from your configuration."},
+	}
+
+	for name, tc := range testCases {
+		t.Run(name, func(t *testing.T) {
+			r := common.BaseResource{CloudMode: tc.cloud}
+			diags := diag.Diagnostics{}
+
+			failed := r.FailDeleteIfNotSupportedOnCloud(tc.typeName, &diags)
+
+			if tc.expectedError == "" {
+				assert.False(t, failed)
+				assert.Empty(t, diags)
+				return
+			}
+			assert.True(t, failed)
+			require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
+			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, diags[0].Summary())
+			assert.Equal(t, tc.expectedError, diags[0].Detail())
+		})
+	}
+}
+
 // TestFailReadIfNotSupportedOnCloud covers reading a data source in and out of Cloud mode.
 func TestFailReadIfNotSupportedOnCloud(t *testing.T) {
 	testCases := map[string]struct {

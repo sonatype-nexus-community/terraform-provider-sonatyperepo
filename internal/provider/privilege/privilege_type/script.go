@@ -52,8 +52,7 @@ func (pt *ScriptPrivilegeType) DoReadRequest(state any, apiClient common.Privile
 	stateModel := (state).(model.PrivilegeScriptModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
 func (pt *ScriptPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {

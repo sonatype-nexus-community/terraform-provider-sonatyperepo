@@ -18,17 +18,14 @@ package common
 
 import (
 	"context"
-	"errors"
 	"net/http"
 
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// errCloudScriptPrivilegesUnsupported is returned, without sending a request, by the script
-// privilege methods of the Nexus Repository Cloud PrivilegeService adapter. The script privilege
-// resource fails its plan in Cloud mode (see cloud_support.go), so it does not reach them.
-var errCloudScriptPrivilegesUnsupported = errors.New("script privileges are not supported on Nexus Repository Cloud: " + cloudNotSupportedScriptPrivilege.Reason)
+// Compile-time check that the Cloud adapter implements the whole interface.
+var _ PrivilegeService = (*privilegeServiceCloud)(nil)
 
 // privilegeServiceCloud implements PrivilegeService against the Nexus Repository Cloud API
 // client. Requests/responses are bridged to/from V382 shapes, as the V395 and V397 adapters do:
@@ -36,7 +33,10 @@ var errCloudScriptPrivilegesUnsupported = errors.New("script privileges are not 
 //
 // Differences from V382:
 //   - Cloud's API has no script privileges (/v1/security/privileges/script), so
-//     CreateScriptPrivilege and UpdateScriptPrivilege return errCloudScriptPrivilegesUnsupported.
+//     CreateScriptPrivilege and UpdateScriptPrivilege fail without calling the API, as every
+//     unsupported method does (see services_cloud_unsupported.go): with an error wrapping
+//     errCloudUnsupported and a non-nil *http.Response. The script privilege resource fails its
+//     plan in Cloud mode (see cloud_support.go), so it does not reach them.
 //     GetAllPrivileges, GetPrivilege and DeletePrivilege are not limited by type.
 //   - The Cloud request types declare as required, with a string rather than a *string, the
 //     fields V382 leaves optional (name, domain, format, repository, contentSelector, pattern),
@@ -46,7 +46,15 @@ var errCloudScriptPrivilegesUnsupported = errors.New("script privileges are not 
 //     AdditionalProperties and writes it back out as a top-level key. jsonBridge drops such
 //     keys, which the V382 type would otherwise reject as unknown fields.
 type privilegeServiceCloud struct {
+	cloudUnsupportedService
 	client *sonatyperepoCloud.APIClient
+}
+
+func newPrivilegeServiceCloud(client *sonatyperepoCloud.APIClient) *privilegeServiceCloud {
+	return &privilegeServiceCloud{
+		cloudUnsupportedService: newCloudUnsupportedService("script privileges are", cloudNotSupportedScriptPrivilege),
+		client:                  client,
+	}
 }
 
 func (s *privilegeServiceCloud) GetAllPrivileges(ctx context.Context) ([]sonatyperepoV382.ApiPrivilegeRequest, *http.Response, error) {
@@ -142,11 +150,11 @@ func (s *privilegeServiceCloud) UpdateRepositoryViewPrivilege(ctx context.Contex
 }
 
 func (s *privilegeServiceCloud) CreateScriptPrivilege(_ context.Context, _ sonatyperepoV382.ApiPrivilegeScriptRequest) (*http.Response, error) {
-	return nil, errCloudScriptPrivilegesUnsupported
+	return s.fail()
 }
 
 func (s *privilegeServiceCloud) UpdateScriptPrivilege(_ context.Context, _ string, _ sonatyperepoV382.ApiPrivilegeScriptRequest) (*http.Response, error) {
-	return nil, errCloudScriptPrivilegesUnsupported
+	return s.fail()
 }
 
 func (s *privilegeServiceCloud) CreateWildcardPrivilege(ctx context.Context, body sonatyperepoV382.ApiPrivilegeWildcardRequest) (*http.Response, error) {

@@ -143,7 +143,7 @@ func (r *roleResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	apiResponse, httpResponse, err := r.Services.Role.GetRole(ctx, state.Id.ValueString())
 
 	if err != nil {
-		if httpResponse.StatusCode == 404 {
+		if httpResponse != nil && httpResponse.StatusCode == 404 {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				"Role to read did not exist",

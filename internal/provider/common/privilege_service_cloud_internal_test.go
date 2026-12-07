@@ -174,7 +174,7 @@ func TestPrivilegeServiceCloudGetAllPrivileges(t *testing.T) {
 			client, fake := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
 				return http.StatusOK, tc.body
 			})
-			service := &privilegeServiceCloud{client: client}
+			service := newPrivilegeServiceCloud(client)
 
 			privileges, httpResponse, err := service.GetAllPrivileges(context.Background())
 
@@ -203,7 +203,7 @@ func TestPrivilegeServiceCloudGetAllPrivilegesErrors(t *testing.T) {
 			client, _ := newCloudSecurityTestClient(t, func(_ cloudRequest) (int, string) {
 				return tc.status, tc.body
 			})
-			service := &privilegeServiceCloud{client: client}
+			service := newPrivilegeServiceCloud(client)
 
 			privileges, httpResponse, err := service.GetAllPrivileges(context.Background())
 
@@ -304,7 +304,7 @@ func TestPrivilegeServiceCloudGetPrivilege(t *testing.T) {
 				return http.StatusOK, tc.body
 			})
 
-			privilege, httpResponse, err := (&privilegeServiceCloud{client: client}).GetPrivilege(context.Background(), "example-privilege")
+			privilege, httpResponse, err := newPrivilegeServiceCloud(client).GetPrivilege(context.Background(), "example-privilege")
 
 			require.NoError(t, err)
 			require.NotNil(t, httpResponse)
@@ -337,7 +337,7 @@ func TestPrivilegeServiceCloudGetPrivilegeErrors(t *testing.T) {
 				return tc.status, tc.body
 			})
 
-			privilege, httpResponse, err := (&privilegeServiceCloud{client: client}).GetPrivilege(context.Background(), "example-privilege")
+			privilege, httpResponse, err := newPrivilegeServiceCloud(client).GetPrivilege(context.Background(), "example-privilege")
 
 			require.Error(t, err)
 			assert.Nil(t, privilege)
@@ -491,7 +491,7 @@ func TestPrivilegeServiceCloudWrites(t *testing.T) {
 				return status, ``
 			})
 
-			httpResponse, err := tc.write(&privilegeServiceCloud{client: client})
+			httpResponse, err := tc.write(newPrivilegeServiceCloud(client))
 
 			require.NoError(t, err)
 			require.NotNil(t, httpResponse)
@@ -563,7 +563,7 @@ func TestPrivilegeServiceCloudWritesUnsetValues(t *testing.T) {
 				return http.StatusCreated, ``
 			})
 
-			_, err := tc.write(&privilegeServiceCloud{client: client})
+			_, err := tc.write(newPrivilegeServiceCloud(client))
 
 			require.NoError(t, err)
 			received := fake.received()
@@ -591,7 +591,7 @@ func TestPrivilegeServiceCloudWriteErrors(t *testing.T) {
 					return response.status, response.body
 				})
 
-				httpResponse, err := write.write(&privilegeServiceCloud{client: client})
+				httpResponse, err := write.write(newPrivilegeServiceCloud(client))
 
 				require.Error(t, err)
 				require.NotNil(t, httpResponse)
@@ -602,7 +602,9 @@ func TestPrivilegeServiceCloudWriteErrors(t *testing.T) {
 }
 
 // TestPrivilegeServiceCloudScriptPrivilegesUnsupported checks that the script privilege operations
-// fail without sending a request, as Nexus Repository Cloud has no script privileges.
+// fail without sending a request, as Nexus Repository Cloud has no script privileges, and keep the
+// contract of every unsupported method: an error wrapping errCloudUnsupported and a non-nil
+// response that no caller mistakes for "not found".
 func TestPrivilegeServiceCloudScriptPrivilegesUnsupported(t *testing.T) {
 	body := sonatyperepoV382.ApiPrivilegeScriptRequest{
 		Name:       StringPointer("example-privilege"),
@@ -627,12 +629,12 @@ func TestPrivilegeServiceCloudScriptPrivilegesUnsupported(t *testing.T) {
 				return http.StatusCreated, ``
 			})
 
-			httpResponse, err := tc.write(&privilegeServiceCloud{client: client})
+			httpResponse, err := tc.write(newPrivilegeServiceCloud(client))
 
 			require.Error(t, err)
-			assert.True(t, errors.Is(err, errCloudScriptPrivilegesUnsupported))
-			assert.Contains(t, err.Error(), cloudNotSupportedScriptPrivilege.Reason)
-			assert.Nil(t, httpResponse)
+			assert.True(t, errors.Is(err, errCloudUnsupported))
+			assert.EqualError(t, err, "script privileges are not supported on Nexus Repository Cloud: "+cloudNotSupportedScriptPrivilege.Reason)
+			assertCloudUnsupportedResponse(t, httpResponse)
 			assert.Empty(t, fake.received(), "no request is sent")
 		})
 	}

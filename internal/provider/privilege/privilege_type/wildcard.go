@@ -49,8 +49,7 @@ func (pt *WildcardPrivilegeType) DoReadRequest(state any, apiClient common.Privi
 	stateModel := (state).(model.PrivilegeWildcardModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
 func (pt *WildcardPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
@@ -67,11 +66,7 @@ func (pt *WildcardPrivilegeType) DoUpdateRequest(plan any, state any, apiClient 
 // DoImportRequest implements the import functionality
 func (f *WildcardPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
-	if err != nil {
-		return nil, httpResponse, err
-	}
-	return *apiResponse, httpResponse, nil
+	return getPrivilege(ctx, apiClient, repositoryName)
 }
 
 func (pt *WildcardPrivilegeType) PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute {

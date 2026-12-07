@@ -152,7 +152,7 @@ func (r *userResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	apiResponse, httpResponse, err := r.Services.User.GetUsers(ctx, state.UserId.ValueString(), state.Source.ValueString())
 
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				"User to read did not exist",
@@ -330,8 +330,14 @@ func (r *userResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 
 	httpResponse, err := r.Services.User.DeleteUser(ctx, state.UserId.ValueString())
 
-	// Handle Error
-	if err != nil {
+	// Handle Error. A failed request may have no response (for example after a transport error).
+	if err != nil && httpResponse == nil {
+		resp.Diagnostics.AddError(
+			"Error removing User",
+			fmt.Sprintf("Error removing User: %s", err),
+		)
+		return
+	} else if err != nil {
 		resp.Diagnostics.AddError(
 			"Error removing User",
 			fmt.Sprintf("Error removing User: %d: %s", httpResponse.StatusCode, httpResponse.Status),

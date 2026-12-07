@@ -47,8 +47,7 @@ func (pt *RepositoryViewPrivilegeType) DoReadRequest(state any, apiClient common
 	stateModel := (state).(model.PrivilegeRepositoryViewModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
 func (pt *RepositoryViewPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
@@ -65,11 +64,7 @@ func (pt *RepositoryViewPrivilegeType) DoUpdateRequest(plan any, state any, apiC
 // DoImportRequest implements the import functionality
 func (f *RepositoryViewPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
-	if err != nil {
-		return nil, httpResponse, err
-	}
-	return *apiResponse, httpResponse, nil
+	return getPrivilege(ctx, apiClient, repositoryName)
 }
 
 func (pt *RepositoryViewPrivilegeType) PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute {
