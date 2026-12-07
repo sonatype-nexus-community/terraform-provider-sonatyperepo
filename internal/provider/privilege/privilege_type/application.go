@@ -52,8 +52,7 @@ func (pt *ApplicationPrivilegeType) DoReadRequest(state any, apiClient common.Pr
 	stateModel := (state).(model.PrivilegeApplicationModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, stateModel.Name.ValueString())
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
 func (pt *ApplicationPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
@@ -70,11 +69,7 @@ func (pt *ApplicationPrivilegeType) DoUpdateRequest(plan any, state any, apiClie
 // DoImportRequest implements the import functionality for APT Hosted repositories
 func (f *ApplicationPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, repositoryName)
-	if err != nil {
-		return nil, httpResponse, err
-	}
-	return *apiResponse, httpResponse, nil
+	return getPrivilege(ctx, apiClient, repositoryName)
 }
 
 func (pt *ApplicationPrivilegeType) PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute {

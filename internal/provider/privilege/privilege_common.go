@@ -45,6 +45,10 @@ const (
 	PRIVILEGE_ERROR_DID_NOT_EXIST             = "%s Privilege did not exist to %s"
 )
 
+// errNoHttpResponse is reported for a privilege request that returned neither an error nor an HTTP response, so
+// that the missing response is not dereferenced to read its status code.
+var errNoHttpResponse = fmt.Errorf("no HTTP response was received")
+
 // Generic Resource for all Privilege Types
 type privilegeResource struct {
 	common.BaseResource
@@ -99,7 +103,10 @@ func (r *privilegeResource) Create(ctx context.Context, req resource.CreateReque
 		)
 		return
 	}
-	if !slices.Contains(r.PrivilegeType.ApiCreateSuccessResponseCodes(), httpResponse.StatusCode) {
+	if httpResponse == nil {
+		err = errNoHttpResponse
+	}
+	if httpResponse == nil || !slices.Contains(r.PrivilegeType.ApiCreateSuccessResponseCodes(), httpResponse.StatusCode) {
 		errors.HandleAPIError(
 			fmt.Sprintf("Creation of %s Privilege was not successful", r.PrivilegeTypeType.String()),
 			&err,
@@ -133,9 +140,9 @@ func (r *privilegeResource) Read(ctx context.Context, req resource.ReadRequest, 
 	// Make API Request
 	apiResponse, httpResponse, err := r.PrivilegeType.DoReadRequest(stateModel, r.Services.Privilege, ctx)
 
-	// Handle any errors
+	// Handle any errors. A failed request may have no response (for example after a transport error).
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(PRIVILEGE_ERROR_DID_NOT_EXIST, r.PrivilegeTypeType.String(), "read"),
@@ -178,9 +185,9 @@ func (r *privilegeResource) Update(ctx context.Context, req resource.UpdateReque
 	// Make API requet
 	httpResponse, err := r.PrivilegeType.DoUpdateRequest(planModel, stateModel, r.Services.Privilege, ctx)
 
-	// Handle any errors
+	// Handle any errors. A failed request may have no response (for example after a transport error).
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(PRIVILEGE_ERROR_DID_NOT_EXIST, r.PrivilegeTypeType.String(), "update"),
@@ -233,8 +240,9 @@ func (r *privilegeResource) Delete(ctx context.Context, req resource.DeleteReque
 	}
 	httpResponse, err := r.PrivilegeType.DoDeleteRequest(privilegeName.ValueString(), r.Services.Privilege, ctx)
 
+	// A failed request may have no response (for example after a transport error)
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(PRIVILEGE_ERROR_DID_NOT_EXIST, r.PrivilegeTypeType.String(), "delete"),
@@ -252,7 +260,10 @@ func (r *privilegeResource) Delete(ctx context.Context, req resource.DeleteReque
 		}
 		return
 	}
-	if httpResponse.StatusCode != http.StatusNoContent {
+	if httpResponse == nil {
+		err = errNoHttpResponse
+	}
+	if httpResponse == nil || httpResponse.StatusCode != http.StatusNoContent {
 		errors.HandleAPIError(
 			fmt.Sprintf("Unexpected response when deleting %s Privilege", r.PrivilegeTypeType.String()),
 			&err,
