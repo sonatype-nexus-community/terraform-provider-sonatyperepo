@@ -130,7 +130,7 @@ func (r *contentSelectorResource) Read(ctx context.Context, req resource.ReadReq
 	apiResponse, httpResponse, err := r.Services.ContentSelector.GetContentSelector(ctx, state.Name.ValueString())
 
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				"Content Selector to read did not exist",

@@ -86,7 +86,7 @@ func (d *taskDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
 	state := model.TaskModelSimple{}
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			errors.HandleAPIWarning(
 				"No Task with supplied ID",
 				&err,

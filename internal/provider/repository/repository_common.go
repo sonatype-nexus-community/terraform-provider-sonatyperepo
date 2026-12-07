@@ -430,9 +430,9 @@ func (r *repositoryResource) Read(ctx context.Context, req resource.ReadRequest,
 	// Make API Request
 	apiResponse, httpResponse, err := r.RepositoryFormat.DoReadRequest(stateModel, r.Services.Repository, ctx)
 
-	// Handle any errors
+	// Handle any errors. A failed request may have no response (for example after a transport error).
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryType.String(), r.RepositoryFormat.Key(), "read"),
@@ -534,9 +534,9 @@ func (r *repositoryResource) updateRepository(ctx context.Context, planModel, st
 	// Make API requet
 	httpResponse, err := r.RepositoryFormat.DoUpdateRequest(planModel, stateModel, r.Services.Repository, ctx)
 
-	// Handle any errors
+	// Handle any errors. A failed request may have no response (for example after a transport error).
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			errors.HandleAPIWarning(
 				fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryType.String(), r.RepositoryFormat.Key(), "update"),
 				&err,
@@ -605,8 +605,9 @@ func (r *repositoryResource) attemptDeleteWithRetries(ctx context.Context, repos
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		httpResponse, err := r.RepositoryFormat.DoDeleteRequest(repositoryName, r.Services.Repository, ctx)
 
-		// Trap 500 Error as they occur when Repo is not in appropriate internal state
-		if httpResponse.StatusCode == http.StatusInternalServerError {
+		// Trap 500 Error as they occur when Repo is not in appropriate internal state. A failed request may have no
+		// response (for example after a transport error), which handleDeleteError reports.
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusInternalServerError {
 			tflog.Info(ctx, fmt.Sprintf("Unexpected response when deleting %s %s Repository (attempt %d)", r.RepositoryFormat.Key(), r.RepositoryFormat, attempt))
 			time.Sleep(5 * time.Second)
 			continue
@@ -629,7 +630,7 @@ func (r *repositoryResource) attemptDeleteWithRetries(ctx context.Context, repos
 }
 
 func (r *repositoryResource) handleDeleteError(ctx context.Context, httpResponse *http.Response, err error, resp *resource.DeleteResponse) {
-	if httpResponse.StatusCode == http.StatusNotFound {
+	if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 		resp.State.RemoveResource(ctx)
 		resp.Diagnostics.AddWarning(
 			fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryType.String(), r.RepositoryFormat.Key(), "delete"),
@@ -637,9 +638,14 @@ func (r *repositoryResource) handleDeleteError(ctx context.Context, httpResponse
 		)
 		return
 	}
+	// A failed request may have no response (for example after a transport error), and so no status
+	status := "no response"
+	if httpResponse != nil {
+		status = httpResponse.Status
+	}
 	resp.Diagnostics.AddError(
 		fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryFormat.Key(), r.RepositoryFormat, "delete"),
-		fmt.Sprintf(REPOSITORY_GENERAL_ERROR_RESPONSE_WITH_ERR, httpResponse.Status, err),
+		fmt.Sprintf(REPOSITORY_GENERAL_ERROR_RESPONSE_WITH_ERR, status, err),
 	)
 }
 

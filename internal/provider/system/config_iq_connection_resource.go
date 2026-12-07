@@ -119,7 +119,13 @@ func (r *systemConfigIqConnectionResource) Read(ctx context.Context, req resourc
 	apiResponse, httpResponse, err := r.Services.Configuration.GetIqConnectionConfiguration(ctx)
 
 	if err != nil {
-		if httpResponse.StatusCode == 404 {
+		if httpResponse == nil {
+			// A failed request may have no response (for example after a transport error)
+			resp.Diagnostics.AddError(
+				"Error Reading Sonatype IQ Connection Configuration",
+				fmt.Sprintf("Unable to read Sonatype IQ Connection Configuration: %s", err),
+			)
+		} else if httpResponse.StatusCode == 404 {
 			resp.State.RemoveResource(ctx)
 			resp.Diagnostics.AddWarning(
 				"Sonatype IQ Connection does not exist",
@@ -175,7 +181,13 @@ func (r *systemConfigIqConnectionResource) Delete(ctx context.Context, req resou
 	httpResponse, err := r.Services.Configuration.DisableIq(ctx)
 
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse == nil {
+			// A failed request may have no response (for example after a transport error)
+			resp.Diagnostics.AddError(
+				"Error disabling Sonatype IQ Connection Configuration",
+				fmt.Sprintf("Unable to disable Sonatype IQ Connection Configuration: %s", err),
+			)
+		} else if httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			resp.Diagnostics.AddWarning(
 				"Sonatype IQ Connection does not exist",
@@ -209,8 +221,14 @@ func (r *systemConfigIqConnectionResource) doUpdateRequest(ctx context.Context, 
 	plan.MapToApi(apiModel)
 	_, httpResponse, err := r.Services.Configuration.UpdateIqConnectionConfiguration(ctx, *apiModel)
 
-	// Handle Error
-	if err != nil {
+	// Handle Error. A failed request may have no response (for example after a transport error).
+	if err != nil && httpResponse == nil {
+		respDiags.AddError(
+			"Error setting Sonatype IQ Connection configuration",
+			fmt.Sprintf("Error setting Sonatype IQ Connection configuration: %s", err),
+		)
+		return nil
+	} else if err != nil {
 		respDiags.AddError(
 			"Error setting Sonatype IQ Connection configuration",
 			fmt.Sprintf("Error setting Sonatype IQ Connection configuration: %d: %s", httpResponse.StatusCode, httpResponse.Status),
