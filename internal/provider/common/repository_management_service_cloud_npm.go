@@ -45,7 +45,7 @@ func (s *repositoryManagementServiceCloud) CreateNpmGroupRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetNpmGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiGroupDeployRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetNpmGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetNpmGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -73,7 +73,7 @@ func (s *repositoryManagementServiceCloud) CreateNpmHostedRepository(ctx context
 }
 
 func (s *repositoryManagementServiceCloud) GetNpmHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiHostedRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetNpmHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetNpmHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -105,7 +105,7 @@ func (s *repositoryManagementServiceCloud) CreateNpmProxyRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetNpmProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.NpmProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetNpmProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetNpmProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

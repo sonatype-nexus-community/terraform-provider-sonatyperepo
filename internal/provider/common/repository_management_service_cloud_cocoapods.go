@@ -47,7 +47,7 @@ func (s *repositoryManagementServiceCloud) CreateCocoapodsProxyRepository(ctx co
 }
 
 func (s *repositoryManagementServiceCloud) GetCocoapodsProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiProxyRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetCocoapodsProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetCocoapodsProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

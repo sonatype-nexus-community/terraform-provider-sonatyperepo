@@ -38,7 +38,7 @@ func (s *repositoryManagementServiceCloud) CreateRubygemsGroupRepository(ctx con
 }
 
 func (s *repositoryManagementServiceCloud) GetRubygemsGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiGroupRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetRubygemsGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetRubygemsGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -66,7 +66,7 @@ func (s *repositoryManagementServiceCloud) CreateRubygemsHostedRepository(ctx co
 }
 
 func (s *repositoryManagementServiceCloud) GetRubygemsHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiHostedRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetRubygemsHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetRubygemsHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -98,7 +98,7 @@ func (s *repositoryManagementServiceCloud) CreateRubygemsProxyRepository(ctx con
 }
 
 func (s *repositoryManagementServiceCloud) GetRubygemsProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiProxyRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetRubygemsProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetRubygemsProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

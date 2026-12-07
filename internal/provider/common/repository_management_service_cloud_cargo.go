@@ -45,7 +45,7 @@ func (s *repositoryManagementServiceCloud) CreateCargoGroupRepository(ctx contex
 }
 
 func (s *repositoryManagementServiceCloud) GetCargoGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.CargoGroupApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetCargoGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetCargoGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -73,7 +73,7 @@ func (s *repositoryManagementServiceCloud) CreateCargoHostedRepository(ctx conte
 }
 
 func (s *repositoryManagementServiceCloud) GetCargoHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.SimpleApiHostedRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetCargoHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetCargoHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -105,7 +105,7 @@ func (s *repositoryManagementServiceCloud) CreateCargoProxyRepository(ctx contex
 }
 
 func (s *repositoryManagementServiceCloud) GetCargoProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.CargoProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetCargoProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetCargoProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

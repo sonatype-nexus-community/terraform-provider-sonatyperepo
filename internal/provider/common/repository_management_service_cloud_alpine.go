@@ -44,7 +44,7 @@ func (s *repositoryManagementServiceCloud) CreateAlpineGroupRepository(ctx conte
 }
 
 func (s *repositoryManagementServiceCloud) GetAlpineGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.AlpineGroupApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetAlpineGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetAlpineGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -72,7 +72,7 @@ func (s *repositoryManagementServiceCloud) CreateAlpineHostedRepository(ctx cont
 }
 
 func (s *repositoryManagementServiceCloud) GetAlpineHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.AlpineHostedApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetAlpineHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetAlpineHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -104,7 +104,7 @@ func (s *repositoryManagementServiceCloud) CreateAlpineProxyRepository(ctx conte
 }
 
 func (s *repositoryManagementServiceCloud) GetAlpineProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.AlpineProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetAlpineProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetAlpineProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}

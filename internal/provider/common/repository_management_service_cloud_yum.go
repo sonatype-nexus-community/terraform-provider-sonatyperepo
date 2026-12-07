@@ -38,7 +38,7 @@ func (s *repositoryManagementServiceCloud) CreateYumGroupRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetYumGroupRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.YumGroupApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetYumGroupRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetYumGroupRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -66,7 +66,7 @@ func (s *repositoryManagementServiceCloud) CreateYumHostedRepository(ctx context
 }
 
 func (s *repositoryManagementServiceCloud) GetYumHostedRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.YumHostedApiRepository, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetYumHostedRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetYumHostedRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, httpResponse, err
 	}
@@ -98,7 +98,7 @@ func (s *repositoryManagementServiceCloud) CreateYumProxyRepository(ctx context.
 }
 
 func (s *repositoryManagementServiceCloud) GetYumProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.YumProxyApiRepository, *FirewallMode, *http.Response, error) {
-	apiCloud, httpResponse, err := s.client.RepositoryManagementAPI.GetYumProxyRepository(ctx, repositoryName).Execute()
+	apiCloud, httpResponse, err := cloudRepositoryRead(s.client.RepositoryManagementAPI.GetYumProxyRepository(ctx, repositoryName).Execute())
 	if err != nil {
 		return nil, nil, httpResponse, err
 	}
