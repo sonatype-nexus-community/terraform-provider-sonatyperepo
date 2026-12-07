@@ -238,6 +238,10 @@ func (r *blobStoreAcsResource) Update(ctx context.Context, req resource.UpdateRe
 
 // Delete deletes the resource and removes the Terraform state on success.
 func (r *blobStoreAcsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	if r.FailDeleteIfNotSupportedOnCloud("blob_store_acs", &resp.Diagnostics) {
+		return
+	}
+
 	// Retrieve values from state
 	var state model.BlobStoreAcsModel
 

@@ -18,15 +18,19 @@ package provider
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"terraform-provider-sonatyperepo/internal/provider/common"
 	tasktype "terraform-provider-sonatyperepo/internal/provider/task/task_type"
 
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
+	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -268,6 +272,77 @@ func TestCloudSupportResourcePlans(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestCloudSupportBlobStoreDeletes deletes every blob store resource in Cloud mode, as when one is still in state
+// once the provider is switched to Cloud mode. A blob store's Delete calls the generated client directly rather than
+// a service, so without the check it would send a DELETE to Nexus Repository Cloud. It must instead fail with the
+// message naming the resource type, keep the resource in state, and send no request at all.
+func TestCloudSupportBlobStoreDeletes(t *testing.T) {
+	ctx := context.Background()
+	var mu sync.Mutex
+	var requests []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		requests = append(requests, r.Method+" "+r.URL.Path)
+		mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+
+	configuration := sonatyperepo.NewConfiguration()
+	configuration.Servers = sonatyperepo.ServerConfigurations{{URL: server.URL + "/service/rest"}}
+	configurationCloud := sonatyperepoCloud.NewConfiguration()
+	configurationCloud.Servers = sonatyperepoCloud.ServerConfigurations{{URL: server.URL + "/service/rest"}}
+	data := common.SonatypeDataSourceData{
+		CloudMode: true,
+		Client:    sonatyperepo.NewAPIClient(configuration),
+		Services:  common.NewServicesCloud(sonatyperepoCloud.NewAPIClient(configurationCloud)),
+	}
+
+	blobStores := 0
+	for typeName, r := range registeredResources(t) {
+		if !strings.HasPrefix(typeName, "blob_store_") {
+			continue
+		}
+		blobStores++
+
+		t.Run(typeName, func(t *testing.T) {
+			support, ok := common.CloudSupportForResource(typeName)
+			require.True(t, ok)
+			require.False(t, support.Supported)
+
+			configurable, ok := r.(resource.ResourceWithConfigure)
+			require.True(t, ok)
+			configureResp := &resource.ConfigureResponse{}
+			configurable.Configure(ctx, resource.ConfigureRequest{ProviderData: data}, configureResp)
+			require.False(t, configureResp.Diagnostics.HasError(), "%v", configureResp.Diagnostics)
+
+			schemaResp := &resource.SchemaResponse{}
+			r.Schema(ctx, resource.SchemaRequest{}, schemaResp)
+			require.False(t, schemaResp.Diagnostics.HasError(), "%v", schemaResp.Diagnostics)
+			objectType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+			require.True(t, ok)
+			values := map[string]tftypes.Value{}
+			for name, attributeType := range objectType.AttributeTypes {
+				values[name] = tftypes.NewValue(attributeType, nil)
+			}
+			values["name"] = tftypes.NewValue(tftypes.String, "example-blob-store")
+			state := tfsdk.State{Schema: schemaResp.Schema, Raw: tftypes.NewValue(objectType, values)}
+			resp := &resource.DeleteResponse{State: state}
+
+			r.Delete(ctx, resource.DeleteRequest{State: state}, resp)
+
+			require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
+			assert.Equal(t, common.CLOUD_NOT_SUPPORTED_SUMMARY, resp.Diagnostics[0].Summary())
+			assert.Equal(t, support.NotSupportedMessage(typeName), resp.Diagnostics[0].Detail())
+			assert.True(t, resp.State.Raw.Equal(state.Raw), "the blob store stays in state")
+			mu.Lock()
+			defer mu.Unlock()
+			assert.Empty(t, requests, "no request is sent to Nexus Repository Cloud")
+		})
+	}
+	assert.Equal(t, 5, blobStores, "the blob store resources")
 }
 
 // TestCloudSupportDataSourceReads reads every Not Supported data source in Cloud mode, and every Cloud-only data

@@ -273,6 +273,10 @@ func (r *blobStoreGoogleCloudResource) Update(ctx context.Context, req resource.
 }
 
 func (r *blobStoreGoogleCloudResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	if r.FailDeleteIfNotSupportedOnCloud("blob_store_gcs", &resp.Diagnostics) {
+		return
+	}
+
 	var state model.BlobStoreGoogleCloudModel
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
