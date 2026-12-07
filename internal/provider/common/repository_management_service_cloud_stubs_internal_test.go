@@ -80,7 +80,7 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	// implementedFormats are the formats whose every group, hosted and proxy method is
 	// implemented for Nexus Repository Cloud, named as in the RepositoryManagementService methods.
 	implementedFormats := []string{
-		"Huggingface", "Maven", "Npm", "Nuget", "P2", "Pub", "Pypi",
+		"Docker", "Huggingface", "Maven", "Npm", "Nuget", "Oci", "P2", "Pub", "Pypi",
 		"R", "Raw", "Rubygems", "Swift", "Terraform", "Yum",
 	}
 	formatMethod := regexp.MustCompile(`^(?:Create|Get|Update)(` + strings.Join(implementedFormats, "|") + `)(?:Group|Hosted|Proxy)Repository$`)
