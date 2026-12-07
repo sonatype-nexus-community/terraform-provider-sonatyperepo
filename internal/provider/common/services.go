@@ -165,7 +165,7 @@ func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
 		Repository:      &repositoryManagementServiceCloud{client: client},
 		BlobStore:       newBlobStoreServiceCloud(),
 		Capability:      &capabilityServiceCloud{client: client},
-		Privilege:       &privilegeServiceCloud{client: client},
+		Privilege:       newPrivilegeServiceCloud(client),
 		ContentSelector: &contentSelectorServiceCloud{client: client},
 		Role:            &roleServiceCloud{client: client},
 		User:            newUserServiceCloud(client),

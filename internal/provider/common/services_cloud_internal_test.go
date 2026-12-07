@@ -156,6 +156,7 @@ func TestCloudUnsupportedMethods(t *testing.T) {
 	wholly := []string{"BlobStore", "Saml", "Realms", "AnonymousAccess", "SsrfProtection", "Certificates", "License", "HttpSettings", "OAuth2"}
 	partly := map[string][]string{
 		"Configuration": {"CreateLdapServer", "DeleteEmailConfiguration", "DeleteLdapServer", "GetEmailConfiguration", "GetLdapServer", "SetEmailConfiguration", "UpdateLdapServer"},
+		"Privilege":     {"CreateScriptPrivilege", "UpdateScriptPrivilege"},
 		"Status":        {"ClusterNodeCount"},
 		"User":          {"ChangePassword", "CreateUser", "UpdateUser"},
 	}
@@ -212,6 +213,7 @@ func TestCloudUnsupportedErrors(t *testing.T) {
 		"HttpSettings":    {newHttpSettingsServiceCloud().cloudUnsupportedService, "HTTP settings are not supported on Nexus Repository Cloud: its REST API has no HTTP settings endpoint"},
 		"OAuth2":          {newOAuth2ServiceCloud().cloudUnsupportedService, "OAuth2 configuration is not supported on Nexus Repository Cloud: its REST API has no OAuth2 configuration endpoint"},
 		"User":            {newUserServiceCloud(nil).cloudUnsupportedService, "creating and updating users is not supported on Nexus Repository Cloud: its REST API cannot create or update users"},
+		"Privilege":       {newPrivilegeServiceCloud(nil).cloudUnsupportedService, "script privileges are not supported on Nexus Repository Cloud: its REST API has no script privilege endpoints"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -246,6 +248,8 @@ func cloudServicesUsedByResource(typeName string) []string {
 		return []string{"Repository", "Configuration"}
 	case strings.HasPrefix(typeName, "capability_"):
 		return []string{"Capability"}
+	case strings.HasPrefix(typeName, "privilege_"):
+		return []string{"Privilege"}
 	case strings.HasPrefix(typeName, "task_"):
 		return []string{"Task"}
 	}
@@ -284,14 +288,8 @@ func cloudServicesUsedByDataSource(typeName string) []string {
 }
 
 // cloudServiceExemptions are the resources supported on Nexus Repository Cloud that do not use
-// a service, with the reason.
-var cloudServiceExemptions = map[string]string{
-	"privilege_application":                 "calls the generated V382 client directly; it moves onto the Privilege service separately",
-	"privilege_repository_admin":            "calls the generated V382 client directly; it moves onto the Privilege service separately",
-	"privilege_repository_content_selector": "calls the generated V382 client directly; it moves onto the Privilege service separately",
-	"privilege_repository_view":             "calls the generated V382 client directly; it moves onto the Privilege service separately",
-	"privilege_wildcard":                    "calls the generated V382 client directly; it moves onto the Privilege service separately",
-}
+// a service, with the reason. Every such resource uses one at present.
+var cloudServiceExemptions = map[string]string{}
 
 // TestCloudSupportedTypesHaveCloudServices checks, for every resource and data source that the
 // Nexus Repository Cloud support registry lets run on Cloud (Supported, or OnlyCreateAndUpdate,
