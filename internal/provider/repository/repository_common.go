@@ -122,6 +122,8 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// Save to state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
+	// Keep the planned value of attributes Nexus Repository Cloud does not return
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.Plan, &resp.State)...)
 }
 
 // suppressUnconfiguredConnectionFromConfig returns a copy of plan with
@@ -457,6 +459,8 @@ func (r *repositoryResource) Read(ctx context.Context, req resource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// Keep the prior value of attributes Nexus Repository Cloud does not return
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.State, &resp.State)...)
 }
 
 func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -522,6 +526,8 @@ func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Save to state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
+	// Keep the planned value of attributes Nexus Repository Cloud does not return
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.Plan, &resp.State)...)
 }
 
 func (r *repositoryResource) updateRepository(ctx context.Context, planModel, stateModel any, respDiags *diag.Diagnostics) bool {
@@ -707,11 +713,15 @@ func (r *repositoryResource) ImportState(ctx context.Context, req resource.Impor
 
 	// Set the state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
+	// Attributes Nexus Repository Cloud does not return take their default, as a configuration without them plans
+	resp.Diagnostics.Append(r.setCloudIgnoredAttributeDefaults(ctx, &resp.State)...)
 }
 
 func standardRepositorySchema(repoFormat string, repoType format.RepositoryType, additionalDescription string) tfschema.Schema {
 	storageAttributes := map[string]tfschema.Attribute{
-		"blob_store_name": schema.ResourceRequiredString("Name of the Blob Store to use"),
+		// Optional so that the same configuration works on Sonatype Nexus Repository Cloud; ModifyPlan
+		// requires it for self-hosted Sonatype Nexus Repository (see checkBlobStoreName)
+		"blob_store_name": schema.ResourceOptionalString(BLOB_STORE_NAME_DESCRIPTION),
 		"strict_content_type_validation": schema.ResourceRequiredBool(
 			"Whether this Repository validates that all content uploaded to this repository is of a MIME type appropriate for the repository format",
 		),
