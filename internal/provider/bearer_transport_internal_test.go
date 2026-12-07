@@ -41,6 +41,8 @@ const (
 	testBasicUsername       = "basic-user"
 	testBasicPassword       = "basic-password"
 	authorizationHeader     = "Authorization"
+	// testServerURL is the configured server URL of the tests that send no request over the network.
+	testServerURL = "https://nexus.example.com"
 	// noAuthorization is what authorizationRecorder records for a request sent without credentials.
 	noAuthorization = "<none>"
 )
@@ -111,18 +113,18 @@ func TestBearerTokenTransportSetsAuthorizationHeader(t *testing.T) {
 				req.Header.Add(authorizationHeader, "Bearer another-token")
 			},
 		},
+		"an Authorization header set directly in the header map is replaced": {
+			prepare: func(req *http.Request) { req.Header["authorization"] = []string{"Basic Zm9vOmJhcg=="} },
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			var sent *http.Request
-			transport := &bearerTokenTransport{
-				Base: roundTripFunc(func(req *http.Request) (*http.Response, error) {
-					sent = req
-					return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: req}, nil
-				}),
-				token: testBearerToken,
-			}
-			req, err := http.NewRequest(http.MethodGet, "https://nexus.example.com"+writablePath, nil)
+			transport := authenticatingTransport(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				sent = req
+				return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: req}, nil
+			}), testServerURL, testBearerToken)
+			req, err := http.NewRequest(http.MethodGet, testServerURL+writablePath, nil)
 			require.NoError(t, err)
 			tc.prepare(req)
 			before := req.Header.Clone()
@@ -133,6 +135,7 @@ func TestBearerTokenTransportSetsAuthorizationHeader(t *testing.T) {
 
 			require.NotNil(t, sent)
 			assert.Equal(t, []string{wantBearerAuthorization}, sent.Header.Values(authorizationHeader))
+			assert.Equal(t, wantBearerAuthorization, authorizationOf(sent), "under any spelling of the header name")
 			_, _, hasBasic := sent.BasicAuth()
 			assert.False(t, hasBasic, "no Basic credentials may be sent alongside the bearer token")
 			assert.Equal(t, before, req.Header, "the caller's request must not be modified")
@@ -141,29 +144,19 @@ func TestBearerTokenTransportSetsAuthorizationHeader(t *testing.T) {
 }
 
 func TestAuthenticatingTransport(t *testing.T) {
-	base := roundTripFunc(func(*http.Request) (*http.Response, error) { return nil, nil })
+	base := &http.Transport{}
 
-	cases := map[string]struct {
-		bearerToken string
-		wantBearer  bool
-	}{
-		"no bearer token leaves the transport unchanged": {bearerToken: "", wantBearer: false},
-		"a bearer token wraps the transport":             {bearerToken: testBearerToken, wantBearer: true},
-	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			got := authenticatingTransport(base, tc.bearerToken)
-
-			bearer, isBearer := got.(*bearerTokenTransport)
-			require.Equal(t, tc.wantBearer, isBearer)
-			if tc.wantBearer {
-				assert.Equal(t, tc.bearerToken, bearer.token)
-				assert.NotNil(t, bearer.Base)
-			} else {
-				assert.IsType(t, base, got)
-			}
-		})
-	}
+	t.Run("no bearer token leaves the transport unchanged", func(t *testing.T) {
+		assert.Same(t, base, authenticatingTransport(base, testServerURL, ""),
+			"HTTP Basic credentials must go through the base transport untouched")
+	})
+	t.Run("a bearer token wraps the transport", func(t *testing.T) {
+		bearer, isBearer := authenticatingTransport(base, testServerURL, testBearerToken).(*bearerTokenTransport)
+		require.True(t, isBearer)
+		assert.Equal(t, testBearerToken, bearer.token)
+		assert.Equal(t, bearerTokenScope{host: "nexus.example.com"}, bearer.scope)
+		assert.Same(t, base, bearer.Base)
+	})
 }
 
 // TestBearerTokenWinsOverClientBasicAuth sends a request through each generated API client
@@ -203,7 +196,7 @@ func TestBearerTokenWinsOverClientBasicAuth(t *testing.T) {
 			t.Run(generation+" with "+authName, func(t *testing.T) {
 				server := newAuthorizationRecorder(t, nil)
 				httpClient := &http.Client{Transport: &MiddlewareTransport{
-					Base: authenticatingTransport(http.DefaultTransport, testBearerToken),
+					Base: authenticatingTransport(http.DefaultTransport, server.URL, testBearerToken),
 				}}
 
 				err := call(server.URL, httpClient, common.WithAuth(context.Background(), auth))
@@ -227,7 +220,7 @@ func TestBearerTokenIsSentOnEveryRepositoryRetry(t *testing.T) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	client := &http.Client{Transport: &MiddlewareTransport{
-		Base: authenticatingTransport(http.DefaultTransport, testBearerToken),
+		Base: authenticatingTransport(http.DefaultTransport, server.URL, testBearerToken),
 	}}
 	req, err := http.NewRequest(http.MethodDelete, server.URL+deletePath, nil)
 	require.NoError(t, err)
@@ -243,7 +236,7 @@ func TestBearerTokenIsSentOnEveryRepositoryRetry(t *testing.T) {
 }
 
 func TestBearerTokenTransportIsRedactedWhenFormatted(t *testing.T) {
-	transport := &bearerTokenTransport{Base: http.DefaultTransport, token: testBearerToken}
+	transport := &bearerTokenTransport{Base: http.DefaultTransport, scope: newBearerTokenScope(testServerURL), token: testBearerToken}
 
 	values := map[string]any{
 		"the transport":          transport,

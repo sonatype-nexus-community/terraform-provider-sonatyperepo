@@ -93,8 +93,10 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				MarkdownDescription: "Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable.",
-				Optional:            true,
+				MarkdownDescription: "Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable. " +
+					"A `bearer_token` is only sent to the host of this URL, on any port: a request redirected to another host, " +
+					"a subdomain of it included, or from `https` to `http`, is sent without it.",
+				Optional: true,
 			},
 			"username": schema.StringAttribute{
 				MarkdownDescription: "Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`. " +
@@ -108,7 +110,7 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 			},
 			"bearer_token": schema.StringAttribute{
 				MarkdownDescription: "Bearer token to authenticate with instead of `username` and `password`, for example a Service Account Token. " +
-					"It is sent as `Authorization: Bearer <token>` with every request, to any Sonatype Nexus Repository Server. " +
+					"It is sent as `Authorization: Bearer <token>`, only with requests to the host of `url` - see `url` for redirects. " +
 					"Supply only the token itself, without the `Bearer ` prefix. " +
 					"Can also be set using the `NXRM_SERVER_BEARER_TOKEN` environment variable. Cannot be used together with `username` or `password`.\n\n" +
 					"> [!NOTE]\n" +
@@ -200,8 +202,9 @@ func (p *SonatypeRepoProvider) Configure(ctx context.Context, req provider.Confi
 	}
 
 	// Every client generation, the bootstrap client included, sends its requests through this
-	// transport, which carries the bearer token when one is configured
-	transport := authenticatingTransport(http.DefaultTransport, credentials.bearerToken)
+	// transport, which carries the bearer token when one is configured, only to the host of the
+	// server URL, also when a request is redirected
+	transport := authenticatingTransport(http.DefaultTransport, nxrmUrl, credentials.bearerToken)
 
 	ds := p.createBootstrapClient(nxrmUrl, credentials.username, credentials.password, apiBasePath, clusterStabilisationDelayMs, transport)
 	ds.CloudMode = cloudMode
