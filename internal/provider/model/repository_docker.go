@@ -32,7 +32,7 @@ type dockerHostedStorageModel struct {
 }
 
 func (m *dockerHostedStorageModel) MapFromApi(api *sonatyperepo.DockerHostedStorageAttributes) {
-	m.BlobStoreName = types.StringValue(api.BlobStoreName)
+	m.BlobStoreName = blobStoreNameFromApi(api.BlobStoreName)
 	m.StrictContentTypeValidation = types.BoolValue(api.StrictContentTypeValidation)
 	m.WritePolicy = types.StringValue(api.WritePolicy)
 	if api.LatestPolicy != nil {

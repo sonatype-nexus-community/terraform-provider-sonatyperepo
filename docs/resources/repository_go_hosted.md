@@ -53,9 +53,12 @@ resource "sonatyperepo_repository_go_hosted" "go_hosted" {
 
 Required:
 
-- `blob_store_name` (String) Name of the Blob Store to use
 - `strict_content_type_validation` (Boolean) Whether this Repository validates that all content uploaded to this repository is of a MIME type appropriate for the repository format
 - `write_policy` (String) Controls if deployments of and updates to assets are allowed
+
+Optional:
+
+- `blob_store_name` (String) Name of the Blob Store to use. Required for self-hosted Sonatype Nexus Repository. Ignored on Sonatype Nexus Repository Cloud, which has no blob stores.
 
 
 <a id="nestedatt--cleanup"></a>
