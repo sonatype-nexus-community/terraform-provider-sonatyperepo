@@ -18,7 +18,9 @@ package common
 
 import (
 	"fmt"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -69,18 +71,94 @@ Import is supported using the following syntax:
 // DocNote returns the Markdown note for the documentation page of a resource (dataSource false) or
 // data source (dataSource true) that Sonatype Nexus Repository Cloud does not support.
 func (cs CloudSupport) DocNote(dataSource bool) string {
-	consequence := "a plan with this resource in the configuration fails"
-	switch {
-	case dataSource:
-		consequence = "reading this data source fails"
-	case cs.OnlyCreateAndUpdate:
-		consequence = "a plan that creates or updates this resource fails"
-	}
-
 	return fmt.Sprintf(
 		"> [!IMPORTANT]\n> **%s:** %s. In Cloud mode (see `cloud_mode` in the provider configuration), %s.",
-		CLOUD_SUPPORT_DOC_NOTE_TITLE, cs.Reason, consequence,
+		CLOUD_SUPPORT_DOC_NOTE_TITLE, cs.Reason, cs.cloudModeConsequence(dataSource),
 	)
+}
+
+// cloudModeConsequence says what fails in Cloud mode for a resource (dataSource false) or data source (dataSource
+// true) that Sonatype Nexus Repository Cloud does not support.
+func (cs CloudSupport) cloudModeConsequence(dataSource bool) string {
+	switch {
+	case dataSource:
+		return "reading this data source fails"
+	case cs.OnlyCreateAndUpdate:
+		return "a plan that creates or updates this resource fails"
+	default:
+		return "a plan with this resource in the configuration fails"
+	}
+}
+
+// CloudSupportGuide returns the Markdown that the Nexus Repository Cloud guide (templates/guides/nexus-repository-cloud.md.tmpl)
+// shows for the classification of every resource, data source and Task type: a table of the resources, a table of
+// the data sources and a list of the Task types that Sonatype Nexus Repository Cloud does not offer.
+func CloudSupportGuide() string {
+	var b strings.Builder
+
+	b.WriteString("### Resources\n\n")
+	writeCloudSupportGuideTable(&b, "Resource", cloudSupportResources, false)
+
+	b.WriteString("\n### Data Sources\n\n")
+	writeCloudSupportGuideTable(&b, "Data Source", cloudSupportDataSources, true)
+
+	b.WriteString("\n### Task Types\n\n")
+	b.WriteString("Nexus Repository Cloud does not offer the Task types below. A Task resource has the classification of the " +
+		"Task type it manages (see [Resources](#resources)).\n\n")
+	for _, taskType := range slices.Sorted(maps.Keys(cloudSupportTaskTypes)) {
+		if !cloudSupportTaskTypes[taskType].Supported {
+			fmt.Fprintf(&b, "- `%s`\n", taskType)
+		}
+	}
+
+	return b.String()
+}
+
+// writeCloudSupportGuideTable writes a Markdown table of the classification of every type in classification, keyed
+// by type name without the provider prefix, to b. column heads the column of type names.
+func writeCloudSupportGuideTable(b *strings.Builder, column string, classification map[string]CloudSupport, dataSource bool) {
+	fmt.Fprintf(b, "| %s | Nexus Repository Cloud | Details |\n|---|---|---|\n", column)
+	for _, typeName := range slices.Sorted(maps.Keys(classification)) {
+		support := classification[typeName]
+		fmt.Fprintf(b, "| `%s_%s` | %s | %s |\n", PROVIDER_TYPE_NAME, typeName, support.guideStatus(), support.guideDetails(dataSource))
+	}
+}
+
+// guideStatus is the classification as the Nexus Repository Cloud guide shows it.
+func (cs CloudSupport) guideStatus() string {
+	switch {
+	case cs.CloudOnly:
+		return "Supported (only on Nexus Repository Cloud)"
+	case cs.Supported:
+		return "Supported"
+	case cs.OnlyCreateAndUpdate:
+		return "**Not supported** (create and update)"
+	default:
+		return "**Not supported**"
+	}
+}
+
+// guideDetails explains the classification in the Nexus Repository Cloud guide, for a resource (dataSource false) or
+// data source (dataSource true). It is empty for a type that is Supported in and out of Cloud mode.
+func (cs CloudSupport) guideDetails(dataSource bool) string {
+	switch {
+	case cs.CloudOnly && dataSource:
+		return "Outside Cloud mode, reading this data source fails."
+	case cs.CloudOnly:
+		return "Outside Cloud mode, a plan with this resource in the configuration fails."
+	case cs.Supported:
+		return ""
+	default:
+		return fmt.Sprintf("%s. In Cloud mode, %s.", upperFirst(cs.Reason), cs.cloudModeConsequence(dataSource))
+	}
+}
+
+// upperFirst returns s with its first byte in upper case. Reasons start with an ASCII letter.
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // CloudSupportDocTemplates returns the tfplugindocs template for the documentation page of every resource and

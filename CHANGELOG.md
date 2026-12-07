@@ -1,5 +1,26 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
+## 1.23.0 (Unreleased)
+
+UPGRADE NOTES:
+* `storage.blob_store_name` is now `Optional` in the schema of every repository resource, so that the same configuration works on self-hosted Sonatype Nexus Repository and on Sonatype Nexus Repository Cloud [GH-560]. For self-hosted Sonatype Nexus Repository it is still required, but its presence is now checked when Terraform plans, not by the schema: `terraform validate` alone no longer reports a missing `blob_store_name`, and a plan without it fails with `Missing blob_store_name`. Configurations that set it are unaffected
+* In Cloud mode, a repository attribute that Nexus Repository Cloud does not support gives a plan warning (`Ignored on Nexus Repository Cloud`) when it is set, to a value other than its default for an attribute that has one [GH-560]: `storage.blob_store_name` (every repository resource), `docker.force_basic_auth` (Docker), `maven.content_disposition` (Maven hosted and proxy), `raw.content_disposition` (Raw) and `http_client.authentication.preemptive` (proxy repositories except Conda, Maven, PyPI and Terraform). The value is not sent to Nexus Repository Cloud, and Terraform state keeps the configured value, so the apply succeeds and the next plan shows no changes. Outside Cloud mode nothing changes
+
+FEATURES:
+* Added support for Sonatype Nexus Repository Cloud [GH-551] - the provider runs in Cloud mode against Nexus Repository Cloud, and then uses the Nexus Repository Cloud REST API through its own API client [GH-559]. In Cloud mode the provider does not read the version from the `Server` header, ignores `version_hint` (with a warning) and does not check the cluster status, so `nx-metrics-all` is not needed. Every repository format and type is supported [GH-560]. Resources and data sources that Nexus Repository Cloud does not support (blob stores, LDAP, security realms, SAML, OAuth2 configuration, anonymous access, SSRF protection, the SSL truststore, email server, HTTP settings, the product license, script privileges, and the `blobstore.compact` and `license.expiration.notification` Tasks) fail with a clear error, at plan time for resources and on read for data sources, and `sonatyperepo_user` cannot be created or updated [GH-561]. See the new _Sonatype Nexus Repository Cloud_ guide for the full list. Nexus Repository Cloud users are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must sign in once before Terraform can manage their roles [GH-564]
+  * **New Resource:** `sonatyperepo_cloud_user_roles` - manage the roles, and optionally the status, of an existing Nexus Repository Cloud user. The roles are authoritative, and destroying the resource removes every role from the user but does not delete the user [GH-564]
+  * **New Data Source:** `sonatyperepo_cloud_user` - read a Nexus Repository Cloud user by realm and user ID [GH-564]
+  * **New Data Source:** `sonatyperepo_cloud_users` - list the users of Nexus Repository Cloud [GH-564]
+* New provider attribute `cloud_mode` (`auto`, `on` or `off`, default `auto`) and environment variable `NXRM_CLOUD_MODE` [GH-558] - Cloud mode is decided by `cloud_mode` if it is `on` or `off`, otherwise by `NXRM_CLOUD_MODE` if it is `on` or `off`, otherwise it is on when the host of `url` matches `*.repo.sonatype.app`. `off` always wins over this automatic detection. Setting `on` for another host is allowed, with a warning
+* New provider attribute `bearer_token` (sensitive) and environment variable `NXRM_SERVER_BEARER_TOKEN` [GH-562] - authenticate with a bearer token, for example a Service Account Token, sent as `Authorization: Bearer <token>` to any Sonatype Nexus Repository server. It cannot be combined with `username` and `password`. Bearer-token rate limits apply. A Service Account Token can also be used with `username` set to the service account name and `password` to the token
+
+DOCUMENTATION:
+* New _Sonatype Nexus Repository Cloud_ guide: what is supported and not supported (generated from the provider's Nexus Repository Cloud support registry), how Cloud mode is chosen, authentication, repositories, users, version handling and troubleshooting [GH-563]. The documentation page of each resource and data source that Nexus Repository Cloud does not support carries a _Not available on Nexus Repository Cloud_ note [GH-561]
+
+NOTES:
+* Nexus Repository Cloud is not covered by the provider's CI acceptance tests. Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its API can differ from that of any released self-hosted version
+* Added the `nexus-cloud-api-client-go` dependency (v1.202649.1), used only in Cloud mode [GH-559]
+
 ## 1.22.2 Dec 05, 2026
 
 DOCUMENTATION:

@@ -97,8 +97,9 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 				Optional:            true,
 			},
 			"username": schema.StringAttribute{
-				MarkdownDescription: "Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`.",
-				Optional:            true,
+				MarkdownDescription: "Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`. " +
+					"To authenticate with a Service Account Token, set this to the service account name and `password` to the token.",
+				Optional: true,
 			},
 			"password": schema.StringAttribute{
 				MarkdownDescription: "Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable. Cannot be used together with `bearer_token`.",
@@ -111,7 +112,7 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 					"Supply only the token itself, without the `Bearer ` prefix. " +
 					"Can also be set using the `NXRM_SERVER_BEARER_TOKEN` environment variable. Cannot be used together with `username` or `password`.\n\n" +
 					"> [!NOTE]\n" +
-					"> Requests authenticated with a bearer token can be subject to rate limits - see the Sonatype Nexus Repository documentation for Service Account Tokens.",
+					"> Bearer-token rate limits apply to requests that authenticate with a bearer token - see [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html).",
 				Optional:  true,
 				Sensitive: true,
 			},
@@ -127,7 +128,8 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 					"3. Otherwise automatic detection: Cloud mode is on if the host of `url` matches `*.repo.sonatype.app`.\n" +
 					"4. Otherwise Cloud mode is off.\n\n" +
 					"`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.\n\n" +
-					"In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status.\n\n" +
+					"In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status. " +
+					"Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide.\n\n" +
 					"> [!NOTE]\n" +
 					"> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.",
 				Optional: true,
@@ -137,8 +139,8 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 			},
 			"cluster_stabilisation_delay_ms": schema.Int32Attribute{
 				Optional: true,
-				MarkdownDescription: fmt.Sprintf(`Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node.
-				
+				MarkdownDescription: fmt.Sprintf(`Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node. Has no effect in Cloud mode (see `+"`cloud_mode`"+`), which assumes a single node.
+
 > [!NOTE]
 > Only set this if you are experiencing issues - the default value (%d) should suffice for most scenarios.`, common.DEFAULT_CLUSTER_STABILISATION_MS),
 				Validators: []validator.Int32{
