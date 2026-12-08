@@ -83,6 +83,10 @@ func (d *blobStoresDataSource) Schema(_ context.Context, req datasource.SchemaRe
 
 // Read refreshes the Terraform state with the latest data.
 func (d *blobStoresDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.FailReadIfNotSupportedOnCloud("blob_stores", &resp.Diagnostics) {
+		return
+	}
+
 	var state model.BlobStoresModel
 
 	ctx = d.AuthContext(ctx)

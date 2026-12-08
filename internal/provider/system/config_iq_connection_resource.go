@@ -37,7 +37,14 @@ import (
 	"github.com/sonatype-nexus-community/terraform-provider-shared/schema"
 )
 
-// systemConfigMailResource is the resource implementation.
+// Ensure resource satisfies various resource interfaces.
+var (
+	_ resource.Resource                = &systemConfigIqConnectionResource{}
+	_ resource.ResourceWithImportState = &systemConfigIqConnectionResource{}
+	_ resource.ResourceWithModifyPlan  = &systemConfigIqConnectionResource{}
+)
+
+// systemConfigIqConnectionResource is the resource implementation.
 type systemConfigIqConnectionResource struct {
 	common.BaseResource
 }
@@ -49,38 +56,64 @@ func NewSystemConfigIqConnectionResource() resource.Resource {
 
 // Metadata returns the resource type name.
 func (r *systemConfigIqConnectionResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
-	resp.TypeName = req.ProviderTypeName + "_system_iq_connection"
+	resp.TypeName = req.ProviderTypeName + "_" + iqConnectionTypeName
 }
 
 // Schema defines the schema for the resource.
+//
+// url, nexus_trust_store_enabled, authentication_method and fail_open_mode_enabled are optional so that the same
+// configuration works on Sonatype Nexus Repository Cloud, which ignores them; ModifyPlan requires them for
+// self-hosted Sonatype Nexus Repository (see iqConnectionCloudIgnoredAttributes).
 func (r *systemConfigIqConnectionResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = tfschema.Schema{
-		Description: "Configure the Sonatype IQ Server Connection",
+		Description: "Configure the Sonatype IQ Server Connection. On Sonatype Nexus Repository Cloud, only `enabled`, " +
+			"`username`, `password` and `show_iq_server_link` are applied; every other attribute is ignored.",
 		Attributes: map[string]tfschema.Attribute{
-			"enabled":                   schema.ResourceRequiredBool("Whether to use Sonatype Repository Firewall"),
-			"url":                       schema.ResourceRequiredString("The address of your Sonatype IQ Server"),
-			"nexus_trust_store_enabled": schema.ResourceRequiredBool("Use certificates stored in the Nexus Repository Manager truststore to connect to Sonatype IQ Server"),
-			"authentication_method": schema.ResourceRequiredStringEnum(
-				"Authentication method for Sonatype IQ Connection",
+			"enabled": schema.ResourceRequiredBool("Whether to use Sonatype Repository Firewall"),
+			"url": schema.ResourceOptionalString(iqConnectionRequiredSelfHostedDescription(
+				"The address of your Sonatype IQ Server.",
+			)),
+			"nexus_trust_store_enabled": schema.ResourceOptionalBool(iqConnectionRequiredSelfHostedDescription(
+				"Use certificates stored in the Nexus Repository Manager truststore to connect to Sonatype IQ Server.",
+			)),
+			"authentication_method": schema.ResourceOptionalStringEnum(
+				iqConnectionRequiredSelfHostedDescription("Authentication method for Sonatype IQ Connection."),
 				common.IQ_AUTHENTICATON_TYPE_USER,
 				common.IQ_AUTHENTICATON_TYPE_PKI,
 			),
 			"username": schema.ResourceRequiredString("User with access to Sonatype Repository Firewall"),
 			"password": schema.ResourceSensitiveRequiredString("Credentials for the Sonatype Repository Firewall User"),
 			"connection_timeout": schema.ResourceOptionalInt32WithDefaultAndValidator(
-				"Seconds to wait for activity before stopping and retrying the connection.",
+				iqConnectionCloudIgnoredDescription("Seconds to wait for activity before stopping and retrying the connection."),
 				common.IQ_DEFAULT_CONNECTION_TIMEOUT_SECONDS,
 				int32validator.Between(
 					common.IQ_MIN_CONNECTION_TIMEOUT_SECONDS,
 					common.IQ_MAX_CONNECTION_TIMEOUT_SECONDS,
 				),
 			),
-			"properties":             schema.ResourceOptionalStringWithDefault("Additional properties to configure for Sonatype Repository Firewall", ""),
-			"show_iq_server_link":    schema.ResourceRequiredBool("Show Sonatype Repository Firewall link in Browse menu when server is enabled"),
-			"fail_open_mode_enabled": schema.ResourceRequiredBool("Allow by default when quarantine is enabled and the connection to Sonatype IQ Server fails"),
-			"last_updated":           schema.ResourceLastUpdated(),
+			"properties": schema.ResourceOptionalStringWithDefault(
+				iqConnectionCloudIgnoredDescription("Additional properties to configure for Sonatype Repository Firewall."),
+				"",
+			),
+			"show_iq_server_link": schema.ResourceRequiredBool("Show Sonatype Repository Firewall link in Browse menu when server is enabled"),
+			"fail_open_mode_enabled": schema.ResourceOptionalBool(iqConnectionRequiredSelfHostedDescription(
+				"Allow by default when quarantine is enabled and the connection to Sonatype IQ Server fails.",
+			)),
+			"last_updated": schema.ResourceLastUpdated(),
 		},
 	}
+}
+
+// iqConnectionCloudIgnoredDescription is the schema description of an optional attribute that Sonatype Nexus
+// Repository Cloud ignores.
+func iqConnectionCloudIgnoredDescription(description string) string {
+	return description + " " + IQ_CONNECTION_CLOUD_IGNORED_DESCRIPTION
+}
+
+// iqConnectionRequiredSelfHostedDescription is the schema description of an attribute that self-hosted Sonatype
+// Nexus Repository requires and Sonatype Nexus Repository Cloud ignores.
+func iqConnectionRequiredSelfHostedDescription(description string) string {
+	return description + " " + IQ_CONNECTION_REQUIRED_SELF_HOSTED_DESCRIPTION + " " + IQ_CONNECTION_CLOUD_IGNORED_DESCRIPTION
 }
 
 // Create creates the resource and sets the initial Terraform state.
@@ -119,7 +152,13 @@ func (r *systemConfigIqConnectionResource) Read(ctx context.Context, req resourc
 	apiResponse, httpResponse, err := r.Services.Configuration.GetIqConnectionConfiguration(ctx)
 
 	if err != nil {
-		if httpResponse.StatusCode == 404 {
+		if httpResponse == nil {
+			// A failed request may have no response (for example after a transport error)
+			resp.Diagnostics.AddError(
+				"Error Reading Sonatype IQ Connection Configuration",
+				fmt.Sprintf("Unable to read Sonatype IQ Connection Configuration: %s", err),
+			)
+		} else if httpResponse.StatusCode == 404 {
 			resp.State.RemoveResource(ctx)
 			resp.Diagnostics.AddWarning(
 				"Sonatype IQ Connection does not exist",
@@ -148,6 +187,8 @@ func (r *systemConfigIqConnectionResource) Read(ctx context.Context, req resourc
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// Keep the prior value of attributes Sonatype Nexus Repository Cloud cannot set
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.State, &resp.State)...)
 }
 
 // Update updates the resource and sets the updated Terraform state on success.
@@ -175,7 +216,13 @@ func (r *systemConfigIqConnectionResource) Delete(ctx context.Context, req resou
 	httpResponse, err := r.Services.Configuration.DisableIq(ctx)
 
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse == nil {
+			// A failed request may have no response (for example after a transport error)
+			resp.Diagnostics.AddError(
+				"Error disabling Sonatype IQ Connection Configuration",
+				fmt.Sprintf("Unable to disable Sonatype IQ Connection Configuration: %s", err),
+			)
+		} else if httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			resp.Diagnostics.AddWarning(
 				"Sonatype IQ Connection does not exist",
@@ -209,8 +256,14 @@ func (r *systemConfigIqConnectionResource) doUpdateRequest(ctx context.Context, 
 	plan.MapToApi(apiModel)
 	_, httpResponse, err := r.Services.Configuration.UpdateIqConnectionConfiguration(ctx, *apiModel)
 
-	// Handle Error
-	if err != nil {
+	// Handle Error. A failed request may have no response (for example after a transport error).
+	if err != nil && httpResponse == nil {
+		respDiags.AddError(
+			"Error setting Sonatype IQ Connection configuration",
+			fmt.Sprintf("Error setting Sonatype IQ Connection configuration: %s", err),
+		)
+		return nil
+	} else if err != nil {
 		respDiags.AddError(
 			"Error setting Sonatype IQ Connection configuration",
 			fmt.Sprintf("Error setting Sonatype IQ Connection configuration: %d: %s", httpResponse.StatusCode, httpResponse.Status),
@@ -240,6 +293,9 @@ func (r *systemConfigIqConnectionResource) ImportState(ctx context.Context, req 
 
 	// Set the ID to a fixed value since this is a singleton resource
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("last_updated"), types.StringValue(time.Now().Format(time.RFC850)))...)
+	// Attributes Sonatype Nexus Repository Cloud cannot set take their default, as a configuration without them plans. The
+	// Read that follows the import keeps them.
+	resp.Diagnostics.Append(r.setCloudIgnoredAttributeDefaults(ctx, &resp.State)...)
 
 	tflog.Info(ctx, fmt.Sprintf("Imported system IQ Server configuration with ID: %s", req.ID))
 }

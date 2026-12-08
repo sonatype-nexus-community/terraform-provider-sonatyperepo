@@ -10,6 +10,9 @@ description: |-
 
 Configure and LDAP connection
 
+> [!IMPORTANT]
+> **Not supported for Sonatype Nexus Repository Cloud.** In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
+
 ## Example Usage
 
 ```terraform

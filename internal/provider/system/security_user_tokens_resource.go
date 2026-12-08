@@ -136,7 +136,7 @@ func (r *securityUserTokenResource) Create(ctx context.Context, req resource.Cre
 	payload := sonatyperepo.UserTokensApiModel{}
 	plan.MapToApi(&payload)
 
-	apiResponse, httpResponse, err := r.Client.SecurityManagementUserTokensAPI.SetServiceStatus(ctx).Body(payload).Execute()
+	apiResponse, httpResponse, err := r.Services.UserTokens.SetServiceStatus(ctx, payload)
 
 	// Handle Error
 	if err != nil || httpResponse.StatusCode != http.StatusOK {

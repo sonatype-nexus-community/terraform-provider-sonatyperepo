@@ -122,6 +122,8 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// Save to state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
+	// Keep the planned value of attributes Sonatype Nexus Repository Cloud does not return
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.Plan, &resp.State)...)
 }
 
 // suppressUnconfiguredConnectionFromConfig returns a copy of plan with
@@ -428,9 +430,9 @@ func (r *repositoryResource) Read(ctx context.Context, req resource.ReadRequest,
 	// Make API Request
 	apiResponse, httpResponse, err := r.RepositoryFormat.DoReadRequest(stateModel, r.Services.Repository, ctx)
 
-	// Handle any errors
+	// Handle any errors. A failed request may have no response (for example after a transport error).
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryType.String(), r.RepositoryFormat.Key(), "read"),
@@ -457,6 +459,8 @@ func (r *repositoryResource) Read(ctx context.Context, req resource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// Keep the prior value of attributes Sonatype Nexus Repository Cloud does not return
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.State, &resp.State)...)
 }
 
 func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -522,15 +526,17 @@ func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Save to state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
+	// Keep the planned value of attributes Sonatype Nexus Repository Cloud does not return
+	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.Plan, &resp.State)...)
 }
 
 func (r *repositoryResource) updateRepository(ctx context.Context, planModel, stateModel any, respDiags *diag.Diagnostics) bool {
 	// Make API requet
 	httpResponse, err := r.RepositoryFormat.DoUpdateRequest(planModel, stateModel, r.Services.Repository, ctx)
 
-	// Handle any errors
+	// Handle any errors. A failed request may have no response (for example after a transport error).
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			errors.HandleAPIWarning(
 				fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryType.String(), r.RepositoryFormat.Key(), "update"),
 				&err,
@@ -599,8 +605,9 @@ func (r *repositoryResource) attemptDeleteWithRetries(ctx context.Context, repos
 	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		httpResponse, err := r.RepositoryFormat.DoDeleteRequest(repositoryName, r.Services.Repository, ctx)
 
-		// Trap 500 Error as they occur when Repo is not in appropriate internal state
-		if httpResponse.StatusCode == http.StatusInternalServerError {
+		// Trap 500 Error as they occur when Repo is not in appropriate internal state. A failed request may have no
+		// response (for example after a transport error), which handleDeleteError reports.
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusInternalServerError {
 			tflog.Info(ctx, fmt.Sprintf("Unexpected response when deleting %s %s Repository (attempt %d)", r.RepositoryFormat.Key(), r.RepositoryFormat, attempt))
 			time.Sleep(5 * time.Second)
 			continue
@@ -623,7 +630,7 @@ func (r *repositoryResource) attemptDeleteWithRetries(ctx context.Context, repos
 }
 
 func (r *repositoryResource) handleDeleteError(ctx context.Context, httpResponse *http.Response, err error, resp *resource.DeleteResponse) {
-	if httpResponse.StatusCode == http.StatusNotFound {
+	if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 		resp.State.RemoveResource(ctx)
 		resp.Diagnostics.AddWarning(
 			fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryType.String(), r.RepositoryFormat.Key(), "delete"),
@@ -631,9 +638,14 @@ func (r *repositoryResource) handleDeleteError(ctx context.Context, httpResponse
 		)
 		return
 	}
+	// A failed request may have no response (for example after a transport error), and so no status
+	status := "no response"
+	if httpResponse != nil {
+		status = httpResponse.Status
+	}
 	resp.Diagnostics.AddError(
 		fmt.Sprintf(REPOSITORY_ERROR_DID_NOT_EXIST, r.RepositoryFormat.Key(), r.RepositoryFormat, "delete"),
-		fmt.Sprintf(REPOSITORY_GENERAL_ERROR_RESPONSE_WITH_ERR, httpResponse.Status, err),
+		fmt.Sprintf(REPOSITORY_GENERAL_ERROR_RESPONSE_WITH_ERR, status, err),
 	)
 }
 
@@ -707,11 +719,15 @@ func (r *repositoryResource) ImportState(ctx context.Context, req resource.Impor
 
 	// Set the state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
+	// Attributes Sonatype Nexus Repository Cloud does not return take their default, as a configuration without them plans
+	resp.Diagnostics.Append(r.setCloudIgnoredAttributeDefaults(ctx, &resp.State)...)
 }
 
 func standardRepositorySchema(repoFormat string, repoType format.RepositoryType, additionalDescription string) tfschema.Schema {
 	storageAttributes := map[string]tfschema.Attribute{
-		"blob_store_name": schema.ResourceRequiredString("Name of the Blob Store to use"),
+		// Optional so that the same configuration works on Sonatype Nexus Repository Cloud; ModifyPlan
+		// requires it for self-hosted Sonatype Nexus Repository (see checkBlobStoreName)
+		"blob_store_name": schema.ResourceOptionalString(BLOB_STORE_NAME_DESCRIPTION),
 		"strict_content_type_validation": schema.ResourceRequiredBool(
 			"Whether this Repository validates that all content uploaded to this repository is of a MIME type appropriate for the repository format",
 		),

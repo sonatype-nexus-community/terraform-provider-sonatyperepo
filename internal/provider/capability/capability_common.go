@@ -146,7 +146,7 @@ func (c *capabilityResource) Read(ctx context.Context, req resource.ReadRequest,
 
 	// Handle any errors
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(CAPABILITY_ERROR_DID_NOT_EXIST, c.CapabilityType.Key(), capabilityId.ValueString(), "read"),
@@ -208,7 +208,7 @@ func (c *capabilityResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Handle any errors
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(CAPABILITY_ERROR_DID_NOT_EXIST, c.CapabilityType.GetType().String(), capabilityId.ValueString(), "update"),
@@ -253,7 +253,7 @@ func (c *capabilityResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Handle any errors
 	if err != nil {
-		if httpResponse.StatusCode == http.StatusNotFound {
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 			resp.State.RemoveResource(ctx)
 			errors.HandleAPIWarning(
 				fmt.Sprintf(CAPABILITY_ERROR_DID_NOT_EXIST, c.CapabilityType.Key(), capabilityId.ValueString(), "update"),
@@ -318,15 +318,16 @@ func (c *capabilityResource) Delete(ctx context.Context, req resource.DeleteRequ
 	for !success && attempts < maxAttempts {
 		httpResponse, err := c.Services.Capability.Delete(ctx, capabilityId.ValueString())
 
-		// Trap 500 Error as they occur when Repo is not in appropriate internal state
-		if httpResponse.StatusCode == http.StatusInternalServerError {
+		// Trap 500 Error as they occur when Repo is not in appropriate internal state. A failed request may have no
+		// response (for example after a transport error), which is reported below.
+		if httpResponse != nil && httpResponse.StatusCode == http.StatusInternalServerError {
 			tflog.Info(ctx, fmt.Sprintf("Unexpected response when deleting Capability %s (attempt %d)", c.CapabilityType.GetType().String(), attempts))
 			attempts++
 			continue
 		}
 
 		if err != nil {
-			if httpResponse.StatusCode == http.StatusNotFound {
+			if httpResponse != nil && httpResponse.StatusCode == http.StatusNotFound {
 				resp.State.RemoveResource(ctx)
 				errors.HandleAPIWarning(
 					fmt.Sprintf(CAPABILITY_ERROR_DID_NOT_EXIST, c.CapabilityType.GetType().String(), capabilityId.ValueString(), "delete"),

@@ -17,6 +17,8 @@
 package model
 
 import (
+	"terraform-provider-sonatyperepo/internal/provider/common"
+
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
@@ -82,8 +84,19 @@ type repositoryStorageModel struct {
 	StrictContentTypeValidation types.Bool   `tfsdk:"strict_content_type_validation"`
 }
 
+// blobStoreNameFromApi returns the blob_store_name of a repository read through
+// common.RepositoryManagementService. A repository read from Sonatype Nexus Repository Cloud has
+// no blob store (the Cloud API has none), which the read reports as an absent blob store name
+// (see common.IsAbsentBlobStoreName): blob_store_name is then null, never that marker value.
+func blobStoreNameFromApi(blobStoreName string) types.String {
+	if common.IsAbsentBlobStoreName(blobStoreName) {
+		return types.StringNull()
+	}
+	return types.StringValue(blobStoreName)
+}
+
 func (m *repositoryStorageModel) MapFromApi(api *sonatyperepo.StorageAttributes) {
-	m.BlobStoreName = types.StringValue(api.BlobStoreName)
+	m.BlobStoreName = blobStoreNameFromApi(api.BlobStoreName)
 	m.StrictContentTypeValidation = types.BoolValue(api.StrictContentTypeValidation)
 
 }

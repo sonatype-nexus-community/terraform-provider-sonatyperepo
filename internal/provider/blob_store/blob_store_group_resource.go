@@ -50,6 +50,11 @@ func (r *blobStoreGroupResource) Metadata(_ context.Context, req resource.Metada
 	resp.TypeName = req.ProviderTypeName + "_blob_store_group"
 }
 
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
+func (r *blobStoreGroupResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("blob_store_group", req, resp)
+}
+
 // Schema defines the schema for the resource.
 func (r *blobStoreGroupResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = tfschema.Schema{
@@ -212,6 +217,10 @@ func (r *blobStoreGroupResource) Update(ctx context.Context, req resource.Update
 
 // Delete deletes the resource and removes the Terraform state on success.
 func (r *blobStoreGroupResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	if r.FailDeleteIfNotSupportedOnCloud("blob_store_group", &resp.Diagnostics) {
+		return
+	}
+
 	// Retrieve values from state
 	var state model.BlobStoreGroupModel
 

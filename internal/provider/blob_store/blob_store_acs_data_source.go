@@ -77,6 +77,10 @@ func (d *acsBlobStoreDataSource) Schema(_ context.Context, req datasource.Schema
 
 // Read refreshes the Terraform state with the latest data.
 func (d *acsBlobStoreDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	if d.FailReadIfNotSupportedOnCloud("blob_store_acs", &resp.Diagnostics) {
+		return
+	}
+
 	var data model.BlobStoreAcsModelDS
 
 	resp.Diagnostics.Append(req.Config.Get(ctx, &data)...)

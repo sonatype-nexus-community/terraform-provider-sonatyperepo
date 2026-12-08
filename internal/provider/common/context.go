@@ -19,6 +19,7 @@ package common
 import (
 	"context"
 
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
@@ -40,11 +41,11 @@ func WithAuthContext(ctx context.Context, authCtx *AuthContext) context.Context 
 }
 
 // WithAuth adds authentication directly from BasicAuth. The generated V382, V395 and V397
-// clients each define their own private contextKey type with the same underlying
-// value ("basic"), but context.Value lookups compare dynamic type as well as value,
-// so a key from one generation's package never matches a value stored under the
-// other's. Both keys are set here so a single context works with whichever client
-// generation's adapter ultimately executes the request.
+// clients, and the Sonatype Nexus Repository Cloud client, each define their own private contextKey
+// type with the same underlying value ("basic"), but context.Value lookups compare dynamic
+// type as well as value, so a key from one client's package never matches a value stored
+// under another's. Every key is set here so a single context works with whichever client's
+// adapter ultimately executes the request.
 func WithAuth(ctx context.Context, auth sonatyperepo.BasicAuth) context.Context {
 	ctx = context.WithValue(ctx, sonatyperepo.ContextBasicAuth, auth)
 	ctx = context.WithValue(ctx, sonatyperepoV395.ContextBasicAuth, sonatyperepoV395.BasicAuth{
@@ -52,6 +53,10 @@ func WithAuth(ctx context.Context, auth sonatyperepo.BasicAuth) context.Context 
 		Password: auth.Password,
 	})
 	ctx = context.WithValue(ctx, sonatyperepoV397.ContextBasicAuth, sonatyperepoV397.BasicAuth{
+		UserName: auth.UserName,
+		Password: auth.Password,
+	})
+	ctx = context.WithValue(ctx, sonatyperepoCloud.ContextBasicAuth, sonatyperepoCloud.BasicAuth{
 		UserName: auth.UserName,
 		Password: auth.Password,
 	})

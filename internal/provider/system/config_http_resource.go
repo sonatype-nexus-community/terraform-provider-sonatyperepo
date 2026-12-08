@@ -44,6 +44,7 @@ import (
 var (
 	_ resource.Resource                = &systemConfigHttpResource{}
 	_ resource.ResourceWithImportState = &systemConfigHttpResource{}
+	_ resource.ResourceWithModifyPlan  = &systemConfigHttpResource{}
 )
 
 // systemConfigHttpResource is the resource implementation.
@@ -59,6 +60,11 @@ func NewSystemConfigHttpResource() resource.Resource {
 // Metadata returns the resource type name.
 func (r *systemConfigHttpResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_system_config_http"
+}
+
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
+func (r *systemConfigHttpResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("system_config_http", req, resp)
 }
 
 // Schema defines the schema for the resource.

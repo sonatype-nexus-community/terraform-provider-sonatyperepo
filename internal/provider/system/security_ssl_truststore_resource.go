@@ -43,6 +43,7 @@ import (
 var (
 	_        resource.Resource                = &securitySslTruststoreResource{}
 	_        resource.ResourceWithImportState = &securitySslTruststoreResource{}
+	_        resource.ResourceWithModifyPlan  = &securitySslTruststoreResource{}
 	pemRegex                                  = regexp.MustCompile(`-----END CERTIFICATE-----\r?\n$`)
 )
 
@@ -59,6 +60,11 @@ func NewSecuritySslTruststoreResource() resource.Resource {
 // Metadata returns the resource type name.
 func (r *securitySslTruststoreResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_security_ssl_truststore"
+}
+
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
+func (r *securitySslTruststoreResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.FailPlanIfNotSupportedOnCloud("security_ssl_truststore", req, resp)
 }
 
 // Schema defines the schema for the resource.

@@ -10,6 +10,9 @@ description: |-
 
 Manage Local and non-Local Users
 
+> [!IMPORTANT]
+> **Not supported for Sonatype Nexus Repository Cloud.** Users cannot be created or updated with Terraform on Sonatype Nexus Repository Cloud. Use `sonatyperepo_cloud_user_roles` to manage the roles of existing users. In Cloud mode (see `cloud_mode` in the provider configuration), a plan that creates or updates this resource fails.
+
 ## Example Usage
 
 ```terraform

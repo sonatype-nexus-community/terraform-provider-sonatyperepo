@@ -13,6 +13,9 @@ Configure Sonatype Nexus Repository OAuth2 / OpenID Connect (OIDC) authenticatio
 
 **Requires Nexus Repository Pro 3.94.0 or later**, with `nexus.security.oauth2.enabled=true` and `nexus.jwt.enabled=true` set in `nexus.properties`. The underlying API does not exist on earlier versions - applying this resource against an older server fails with a clear error rather than a panic.
 
+> [!IMPORTANT]
+> **Not supported for Sonatype Nexus Repository Cloud.** In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
+
 ## Example Usage
 
 ```terraform

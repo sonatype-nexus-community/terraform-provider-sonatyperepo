@@ -17,6 +17,7 @@
 package common
 
 import (
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
@@ -49,6 +50,11 @@ type Services struct {
 
 	// ServiceAccountTokens only exists from NXRM 3.97.0; older servers get an adapter that returns an error.
 	ServiceAccountTokens ServiceAccountTokenService
+
+	// CloudUsers only exists on Sonatype Nexus Repository Cloud, and only NewServicesCloud sets it. It is nil outside Cloud
+	// mode, so only Cloud-only resources and data sources may use it, after checking it with
+	// FailIfCloudServiceUnavailable.
+	CloudUsers CloudUserService
 }
 
 // NewServices resolves every domain service to the client generation appropriate for
@@ -65,7 +71,7 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 			Repository:      &repositoryManagementServiceV397{client: clientV397},
 			BlobStore:       &blobStoreServiceV397{client: clientV397},
 			Capability:      &capabilityServiceV397{client: clientV397},
-			Privilege:       &privilegeServiceV397{client: clientV397},
+			Privilege:       &privilegeServiceV397{privilegeServiceV382: privilegeServiceV382{client: clientV382}, client: clientV397},
 			ContentSelector: &contentSelectorServiceV397{client: clientV397},
 			Role:            &roleServiceV397{client: clientV397},
 			User:            &userServiceV397{client: clientV397},
@@ -95,7 +101,7 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 			Repository:      &repositoryManagementServiceV395{client: clientV395},
 			BlobStore:       &blobStoreServiceV395{client: clientV395},
 			Capability:      &capabilityServiceV395{client: clientV395},
-			Privilege:       &privilegeServiceV395{client: clientV395},
+			Privilege:       &privilegeServiceV395{privilegeServiceV382: privilegeServiceV382{client: clientV382}, client: clientV395},
 			ContentSelector: &contentSelectorServiceV395{client: clientV395},
 			Role:            &roleServiceV395{client: clientV395},
 			User:            &userServiceV395{client: clientV395},
@@ -139,5 +145,44 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 		OAuth2:          NewOAuth2ServiceUnsupported(),
 
 		ServiceAccountTokens: NewServiceAccountTokenServiceUnsupported(),
+	}
+}
+
+// NewServicesCloud resolves domain services for Sonatype Nexus Repository Cloud, which has its own API
+// client instead of one of the on-premise generations above, and so is never chosen by version.
+// The provider uses it whenever it runs in Cloud mode.
+//
+// No service is nil. A service whose API Cloud does not have (for example blob stores) has an
+// adapter whose methods fail with an error wrapping errCloudUnsupported, and a non-nil
+// *http.Response, without calling the API (see services_cloud_unsupported.go), so a resource
+// that reaches it gets an error rather than a nil pointer dereference. TestNewServicesCloud
+// classifies every service, and TestCloudSupportedTypesHaveCloudServices checks that every
+// resource and data source supported on Cloud uses only services that Cloud has.
+func NewServicesCloud(client *sonatyperepoCloud.APIClient) Services {
+	return Services{
+		Status:          &statusServiceCloud{client: client},
+		Task:            &taskServiceCloud{client: client},
+		Repository:      &repositoryManagementServiceCloud{client: client},
+		BlobStore:       newBlobStoreServiceCloud(),
+		Capability:      &capabilityServiceCloud{client: client},
+		Privilege:       newPrivilegeServiceCloud(client),
+		ContentSelector: &contentSelectorServiceCloud{client: client},
+		Role:            &roleServiceCloud{client: client},
+		User:            newUserServiceCloud(client),
+		Configuration:   &configurationServiceCloud{client: client},
+		RoutingRule:     &routingRuleServiceCloud{client: client},
+		CleanupPolicy:   NewCleanupPolicyServiceCloud(client),
+		Saml:            newSamlServiceCloud(),
+		Realms:          newRealmsServiceCloud(),
+		AnonymousAccess: newAnonymousAccessServiceCloud(),
+		SsrfProtection:  newSsrfProtectionServiceCloud(),
+		UserTokens:      NewUserTokensServiceCloud(client),
+		Certificates:    newCertificatesServiceCloud(),
+		License:         newLicenseServiceCloud(),
+		HttpSettings:    newHttpSettingsServiceCloud(),
+		OAuth2:          newOAuth2ServiceCloud(),
+
+		ServiceAccountTokens: NewServiceAccountTokenServiceCloud(client),
+		CloudUsers:           NewCloudUserServiceCloud(client),
 	}
 }

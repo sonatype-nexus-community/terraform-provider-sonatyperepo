@@ -21,6 +21,15 @@ Sonatype Nexus Repository must not be in read-only mode in order to use this Pro
 		
 Some resources and features depend on the version of Sonatype Nexus Repository you are running. See individual Data Source and Resource documentaiton for details.
 
+## Sonatype Nexus Repository Cloud
+
+The provider also works with Sonatype Nexus Repository Cloud. It runs in Cloud mode automatically when the host of `url` matches `*.repo.sonatype.app`, and `cloud_mode` (or `NXRM_CLOUD_MODE`) forces Cloud mode on or off. In Cloud mode, some resources and data sources are not supported and fail with a clear error, Terraform does not create users, and `storage.blob_store_name` is ignored.
+
+> [!IMPORTANT]
+> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
+
+See the **Sonatype Nexus Repository Cloud** guide for what is supported, authentication with Service Account Tokens, and troubleshooting.
+
 ## Example Usage
 
 ```terraform
@@ -33,8 +42,16 @@ provider "sonatyperepo" {
 
 # Using environment variables for credentials (useful for CI/CD)
 # Set NXRM_SERVER_URL, NXRM_SERVER_USERNAME, and NXRM_SERVER_PASSWORD
+# (or NXRM_SERVER_BEARER_TOKEN instead of NXRM_SERVER_USERNAME and NXRM_SERVER_PASSWORD)
 provider "sonatyperepo" {
   # Credentials provided via environment variables
+}
+
+# Authenticate with a bearer token (for example a Service Account Token)
+# instead of a username and password
+provider "sonatyperepo" {
+  url          = "https://my-sonatype-nexus-repository.tld:port"
+  bearer_token = "token"
 }
 
 # Mix environment variables with explicit configuration
@@ -60,7 +77,35 @@ provider "sonatyperepo" {
   password     = "password"
   version_hint = "3.89.1-01 (PRO)"
 }
+
+# Sonatype Nexus Repository Cloud is detected automatically when the URL host matches
+# *.repo.sonatype.app. Set cloud_mode to "on" or "off" only to override detection
+# (this can also be set using the NXRM_CLOUD_MODE environment variable):
+provider "sonatyperepo" {
+  url        = "https://my-sonatype-nexus-repository.tld:port"
+  username   = "username"
+  password   = "password"
+  cloud_mode = "off"
+}
 ```
+
+## Authentication
+
+The provider authenticates every request in one of two ways:
+
+- **Username and password** - set `username` and `password` (or `NXRM_SERVER_USERNAME` and `NXRM_SERVER_PASSWORD`). These are sent using HTTP Basic authentication. To authenticate with a Service Account Token this way, use the service account name as the username and the token as the password.
+- **Bearer token** - set `bearer_token` (or `NXRM_SERVER_BEARER_TOKEN`), for example to a Service Account Token. It is sent as `Authorization: Bearer <token>`, so supply only the token itself, without the `Bearer ` prefix. This works with any Sonatype Nexus Repository server that accepts bearer tokens.
+
+The two cannot be combined:
+
+- If the provider block sets `bearer_token`, `NXRM_SERVER_USERNAME` and `NXRM_SERVER_PASSWORD` are ignored.
+- If the provider block sets `username` or `password`, `NXRM_SERVER_BEARER_TOKEN` is ignored.
+- Setting `bearer_token` together with `username` or `password` in the provider block is an error, as is setting `NXRM_SERVER_BEARER_TOKEN` together with `NXRM_SERVER_USERNAME` or `NXRM_SERVER_PASSWORD` when the provider block sets no credentials.
+
+> [!NOTE]
+> Bearer-token rate limits apply to requests that authenticate with a bearer token. See [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html) in the Sonatype documentation.
+
+For Sonatype Nexus Repository Cloud, see also the **Sonatype Nexus Repository Cloud** guide.
 
 ## Environment Variables
 
@@ -73,6 +118,8 @@ The provider supports the following environment variables for authentication and
 | `NXRM_SERVER_URL` | Sonatype Nexus Repository Server URL | `url` |
 | `NXRM_SERVER_USERNAME` | Username for authentication | `username` |
 | `NXRM_SERVER_PASSWORD` | Password for authentication | `password` |
+| `NXRM_SERVER_BEARER_TOKEN` | Bearer token for authentication, instead of a username and password | `bearer_token` |
+| `NXRM_CLOUD_MODE` | Sonatype Nexus Repository Cloud mode: `auto`, `on` or `off` | `cloud_mode` |
 
 ### Precedence
 
@@ -80,6 +127,8 @@ Environment variables are evaluated first and will be overridden if the correspo
 
 - Set defaults via environment variables
 - Override specific values in your Terraform configuration when needed
+
+See [Authentication](#authentication) for how the credential environment variables interact with the provider block.
 
 ### CI/CD Example
 
@@ -110,16 +159,17 @@ When the provider initializes (during any Terraform operation), it performs thes
 2. **Cluster Node Detection** — Detects if running against an HA cluster to apply synchronization delays
    - Endpoint: `GET /service/rest/v1/status/check`
    - **Required Privilege:** `nx-metrics-all`
+   - Not performed in Cloud mode (see `cloud_mode`), which assumes a single node
 
 > [!IMPORTANT]
-> The `nx-metrics-all` privilege is required even for read-only `terraform plan` operations because the provider needs to detect cluster topology during initialization.
+> Outside Cloud mode, the `nx-metrics-all` privilege is required even for read-only `terraform plan` operations because the provider needs to detect cluster topology during initialization. In Cloud mode it is not needed.
 
 ### Privileges by Operation
 
 #### terraform plan (Read-Only)
 
 To run `terraform plan`, the user needs:
-- `nx-metrics-all` — For cluster status detection
+- `nx-metrics-all` — For cluster status detection (not needed in Cloud mode)
 - Read privileges for each resource type being examined (e.g., `nx-repository-view-*-read`, `nx-blobstore-read`, `nx-security-read`)
 - No write/edit/delete privileges required
 
@@ -171,9 +221,14 @@ export NXRM_SERVER_PASSWORD="${NXRM_TERRAFORM_PLAN_PASSWORD}"  # from CI/CD secr
 terraform plan
 ```
 
+> [!NOTE]
+> These steps are for self-hosted Sonatype Nexus Repository. On Sonatype Nexus Repository Cloud, users cannot be created with Terraform, `nx-metrics-all` is not needed, and Terraform authenticates with a Service Account Token (see [Authentication](#authentication)).
+
 ### Troubleshooting Permission Issues
 
 #### Error: "Unable to check Sonatype Nexus Repository Cluster Node Count"
+
+This check does not run in Cloud mode. If you see this error against Sonatype Nexus Repository Cloud, the provider is not in Cloud mode: check `url`, or set `cloud_mode` to `on`.
 
 **Cause:** User lacks the `nx-metrics-all` privilege.
 
@@ -201,6 +256,9 @@ terraform plan
 Replace `<format>` with the repository format (e.g., `maven2`, `npm`, `docker`) or use `*` for all formats.
 
 ## Running Against a High Availability (HA) Cluster
+
+> [!NOTE]
+> This section applies to self-hosted Sonatype Nexus Repository. In Cloud mode the provider does not check the cluster status and assumes a single node, so `cluster_stabilisation_delay_ms` has no effect.
 
 When running this provider against a Sonatype Nexus Repository Manager cluster with more than one active node, configuration
 changes made through the REST API (writes) are replicated to the other nodes asynchronously via internal cluster events.
@@ -256,14 +314,35 @@ You can achieve this in a few ways, depending on your infrastructure:
 ### Optional
 
 - `api_base_path` (String) Base Path at which the API is present - defaults to `/service/rest`. This only needs to be set if you run Sonatype Nexus Repository at a Base Path that is not `/`.
-- `cluster_stabilisation_delay_ms` (Number) Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node.
-				
+- `bearer_token` (String, Sensitive) Bearer token to authenticate with instead of `username` and `password`, for example a Service Account Token. It is sent as `Authorization: Bearer <token>`, only with requests to the host of `url` - see `url` for redirects. Supply only the token itself, without the `Bearer ` prefix. Can also be set using the `NXRM_SERVER_BEARER_TOKEN` environment variable. Cannot be used together with `username` or `password`.
+
+> [!NOTE]
+> Bearer-token rate limits apply to requests that authenticate with a bearer token - see [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html).
+- `cloud_mode` (String) Whether the provider is connecting to Sonatype Nexus Repository Cloud. One of `auto`, `on` or `off` - defaults to `auto`. Can also be set using the `NXRM_CLOUD_MODE` environment variable.
+
+Cloud mode is decided by the first of these rules that applies:
+
+1. `cloud_mode` in the provider configuration, if set to `on` or `off`.
+2. Otherwise the `NXRM_CLOUD_MODE` environment variable, if set to `on` or `off`.
+3. Otherwise automatic detection: Cloud mode is on if the host of `url` matches `*.repo.sonatype.app`.
+4. Otherwise Cloud mode is off.
+
+`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.
+
+In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status. Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide. Cloud support is early access in v1.23.0.
+
+> [!NOTE]
+> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.
+- `cluster_stabilisation_delay_ms` (Number) Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node. Has no effect in Cloud mode (see `cloud_mode`), which assumes a single node.
+
 > [!NOTE]
 > Only set this if you are experiencing issues - the default value (10000) should suffice for most scenarios.
-- `password` (String, Sensitive) Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable.
-- `url` (String) Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable.
-- `username` (String) Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable.
+- `password` (String, Sensitive) Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable. Cannot be used together with `bearer_token`.
+- `url` (String) Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable. A `bearer_token` is only sent to the host of this URL, on any port: a request redirected to another host, a subdomain of it included, or from `https` to `http`, is sent without it.
+- `username` (String) Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`. To authenticate with a Service Account Token, set this to the service account name and `password` to the token.
 - `version_hint` (String) You can set this to the full version string (e.g. "3.85.0-03 (PRO)" or "3.80.0-06 (OSS)") of Sonatype Nexus Repository that you are connecting to.
+
+Ignored in Cloud mode (see `cloud_mode`).
 
 > [!NOTE] 
 > You can find the full version string in _Admin -> Support -> System Information_.

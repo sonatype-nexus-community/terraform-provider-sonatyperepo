@@ -21,14 +21,13 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"terraform-provider-sonatyperepo/internal/provider/common"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	tfschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
-
-	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 
 	"github.com/sonatype-nexus-community/terraform-provider-shared/schema"
 )
@@ -138,17 +137,32 @@ func BreadAndRunActions() []string {
 	return actions
 }
 
+// getPrivilege reads the privilege named privilegeName for DoReadRequest and DoImportRequest. A failed call returns
+// no privilege, and may return no HTTP response either (for example after a transport error), so neither is
+// dereferenced: the error and whatever response there is are handed back for the caller to report. A call that
+// succeeds without a privilege fails rather than return one.
+func getPrivilege(ctx context.Context, apiClient common.PrivilegeService, privilegeName string) (any, *http.Response, error) {
+	apiResponse, httpResponse, err := apiClient.GetPrivilege(ctx, privilegeName)
+	if err != nil {
+		return nil, httpResponse, err
+	}
+	if apiResponse == nil {
+		return nil, httpResponse, fmt.Errorf("no privilege %q was returned", privilegeName)
+	}
+	return *apiResponse, httpResponse, nil
+}
+
 // BasePrivilegeType that all Privilege Types build from
 // --------------------------------------------
 type BasePrivilegeType struct{}
 
-func (f *BasePrivilegeType) DoDeleteRequest(privilegeName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (f *BasePrivilegeType) DoDeleteRequest(privilegeName string, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Call API to Delete
-	return apiClient.SecurityManagementPrivilegesAPI.DeletePrivilege(ctx, privilegeName).Execute()
+	return apiClient.DeletePrivilege(ctx, privilegeName)
 }
 
 // DoImportRequest provides a base implementation for privilege import
-func (f *BasePrivilegeType) DoImportRequest(privilegeName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (f *BasePrivilegeType) DoImportRequest(privilegeName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// For base implementation, we can't determine the specific privilege type
 	// This should be overridden by each format implementation
 	return nil, nil, fmt.Errorf("import not implemented for this Privilege Type")
@@ -169,11 +183,11 @@ func (f *BasePrivilegeType) IsDeprecated() bool {
 // PrivilegeType that all Privilege Types must implement
 // --------------------------------------------
 type PrivilegeType interface {
-	DoCreateRequest(plan any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error)
-	DoUpdateRequest(plan any, state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error)
-	DoDeleteRequest(repositoryName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error)
-	DoReadRequest(state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error)
-	DoImportRequest(privilegeName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error)
+	DoCreateRequest(plan any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error)
+	DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error)
+	DoDeleteRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error)
+	DoReadRequest(state any, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error)
+	DoImportRequest(privilegeName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error)
 	IsDeprecated() bool
 	ApiCreateSuccessResponseCodes() []int
 	PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute

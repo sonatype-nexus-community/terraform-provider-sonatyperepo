@@ -41,7 +41,7 @@ type repositoryStorageModelHosted struct {
 }
 
 func (m *repositoryStorageModelHosted) MapFromApi(api *sonatyperepo.HostedStorageAttributes) {
-	m.BlobStoreName = types.StringValue(api.BlobStoreName)
+	m.BlobStoreName = blobStoreNameFromApi(api.BlobStoreName)
 	m.StrictContentTypeValidation = types.BoolValue(api.StrictContentTypeValidation)
 	m.WritePolicy = types.StringValue(api.WritePolicy)
 }

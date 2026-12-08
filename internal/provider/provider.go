@@ -47,6 +47,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 
+	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
@@ -76,7 +77,9 @@ type SonatypeRepoProviderModel struct {
 	Url                         types.String `tfsdk:"url"`
 	Username                    types.String `tfsdk:"username"`
 	Password                    types.String `tfsdk:"password"`
+	BearerToken                 types.String `tfsdk:"bearer_token"`
 	ApiBasePath                 types.String `tfsdk:"api_base_path"`
+	CloudMode                   types.String `tfsdk:"cloud_mode"`
 	ClusterStabilisationDelayMs types.Int32  `tfsdk:"cluster_stabilisation_delay_ms"`
 	VersionHint                 types.String `tfsdk:"version_hint"`
 }
@@ -90,26 +93,57 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"url": schema.StringAttribute{
-				MarkdownDescription: "Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable.",
-				Optional:            true,
+				MarkdownDescription: "Sonatype Nexus Repository Server URL. Can also be set using the `NXRM_SERVER_URL` environment variable. " +
+					"A `bearer_token` is only sent to the host of this URL, on any port: a request redirected to another host, " +
+					"a subdomain of it included, or from `https` to `http`, is sent without it.",
+				Optional: true,
 			},
 			"username": schema.StringAttribute{
-				MarkdownDescription: "Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable.",
-				Optional:            true,
+				MarkdownDescription: "Username for Sonatype Nexus Repository Server, requires role/permissions scoped to the resources you wish to manage. Can also be set using the `NXRM_SERVER_USERNAME` environment variable. Cannot be used together with `bearer_token`. " +
+					"To authenticate with a Service Account Token, set this to the service account name and `password` to the token.",
+				Optional: true,
 			},
 			"password": schema.StringAttribute{
-				MarkdownDescription: "Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable.",
+				MarkdownDescription: "Password for your user for Sonatype Nexus Repository Server. Can also be set using the `NXRM_SERVER_PASSWORD` environment variable. Cannot be used together with `bearer_token`.",
 				Optional:            true,
 				Sensitive:           true,
+			},
+			"bearer_token": schema.StringAttribute{
+				MarkdownDescription: "Bearer token to authenticate with instead of `username` and `password`, for example a Service Account Token. " +
+					"It is sent as `Authorization: Bearer <token>`, only with requests to the host of `url` - see `url` for redirects. " +
+					"Supply only the token itself, without the `Bearer ` prefix. " +
+					"Can also be set using the `NXRM_SERVER_BEARER_TOKEN` environment variable. Cannot be used together with `username` or `password`.\n\n" +
+					"> [!NOTE]\n" +
+					"> Bearer-token rate limits apply to requests that authenticate with a bearer token - see [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html).",
+				Optional:  true,
+				Sensitive: true,
 			},
 			"api_base_path": schema.StringAttribute{
 				Optional:            true,
 				MarkdownDescription: "Base Path at which the API is present - defaults to `/service/rest`. This only needs to be set if you run Sonatype Nexus Repository at a Base Path that is not `/`.",
 			},
+			"cloud_mode": schema.StringAttribute{
+				MarkdownDescription: "Whether the provider is connecting to Sonatype Nexus Repository Cloud. One of `auto`, `on` or `off` - defaults to `auto`. Can also be set using the `NXRM_CLOUD_MODE` environment variable.\n\n" +
+					"Cloud mode is decided by the first of these rules that applies:\n\n" +
+					"1. `cloud_mode` in the provider configuration, if set to `on` or `off`.\n" +
+					"2. Otherwise the `NXRM_CLOUD_MODE` environment variable, if set to `on` or `off`.\n" +
+					"3. Otherwise automatic detection: Cloud mode is on if the host of `url` matches `*.repo.sonatype.app`.\n" +
+					"4. Otherwise Cloud mode is off.\n\n" +
+					"`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.\n\n" +
+					"In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status. " +
+					"Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide. " +
+					"Cloud support is early access in v1.23.0.\n\n" +
+					"> [!NOTE]\n" +
+					"> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.",
+				Optional: true,
+				Validators: []validator.String{
+					stringvalidator.OneOf(common.AllCloudModes()...),
+				},
+			},
 			"cluster_stabilisation_delay_ms": schema.Int32Attribute{
 				Optional: true,
-				MarkdownDescription: fmt.Sprintf(`Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node.
-				
+				MarkdownDescription: fmt.Sprintf(`Delay after write requests to allow for multi-node Cluster events to be processed by all Nodes before read requests. Only applies when running against a cluster with >1 active node. Has no effect in Cloud mode (see `+"`cloud_mode`"+`), which assumes a single node.
+
 > [!NOTE]
 > Only set this if you are experiencing issues - the default value (%d) should suffice for most scenarios.`, common.DEFAULT_CLUSTER_STABILISATION_MS),
 				Validators: []validator.Int32{
@@ -118,6 +152,8 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 			},
 			"version_hint": schema.StringAttribute{
 				MarkdownDescription: `You can set this to the full version string (e.g. "3.85.0-03 (PRO)" or "3.80.0-06 (OSS)") of Sonatype Nexus Repository that you are connecting to.
+
+Ignored in Cloud mode (see ` + "`cloud_mode`" + `).
 
 > [!NOTE] 
 > You can find the full version string in _Admin -> Support -> System Information_.
@@ -153,44 +189,68 @@ func (p *SonatypeRepoProvider) Configure(ctx context.Context, req provider.Confi
 		return
 	}
 
-	nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs, versionHint := p.parseConfig(&config)
+	nxrmUrl, apiBasePath, clusterStabilisationDelayMs, versionHint := p.parseConfig(&config)
+	credentials := resolveCredentials(credentialsFromConfig(&config), credentialsFromEnvironment())
 
-	p.validateConfig(resp, nxrmUrl, username, password, &config)
+	p.validateConfig(resp, nxrmUrl, credentials, &config)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	ds := p.createBootstrapClient(nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs)
+	cloudMode := p.resolveCloudMode(ctx, resp, &config, nxrmUrl)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	// Do Checks
-	p.checkVersion(ctx, &ds, resp, versionHint)
-	ds.ClusterNodeCount(ctx, &resp.Diagnostics)
+	// Every client generation, the bootstrap client included, sends its requests through this
+	// transport, which carries the bearer token when one is configured, only to the host of the
+	// server URL, also when a request is redirected
+	transport := authenticatingTransport(http.DefaultTransport, nxrmUrl, credentials.bearerToken)
 
-	// Upate to real Client
-	p.createRealClient(nxrmUrl, apiBasePath, &ds)
+	ds := p.createBootstrapClient(nxrmUrl, credentials.username, credentials.password, apiBasePath, clusterStabilisationDelayMs, transport)
+	ds.CloudMode = cloudMode
+
+	if cloudMode {
+		p.configureCloud(ctx, resp, nxrmUrl, apiBasePath, transport, &ds, versionHint)
+	} else {
+		// Do Checks
+		p.checkVersion(ctx, &ds, resp, versionHint)
+		ds.ClusterNodeCount(ctx, &resp.Diagnostics)
+
+		// Upate to real Client
+		p.createRealClient(nxrmUrl, apiBasePath, transport, &ds)
+	}
 
 	resp.DataSourceData = ds
 	resp.ResourceData = ds
 }
 
-func (p *SonatypeRepoProvider) parseConfig(config *SonatypeRepoProviderModel) (string, string, string, string, int32, *string) {
+// configureCloud finishes Configure in Cloud mode. Sonatype Nexus Repository Cloud has its own API client, so the
+// version is not read from the Server header or version_hint and does not choose the client, and the cluster status
+// check is skipped. The writable check is sent through the Cloud status service.
+func (p *SonatypeRepoProvider) configureCloud(ctx context.Context, resp *provider.ConfigureResponse, nxrmUrl, apiBasePath string, transport http.RoundTripper, ds *common.SonatypeDataSourceData, versionHint *string) {
+	if versionHint != nil {
+		resp.Diagnostics.AddAttributeWarning(
+			path.Root("version_hint"),
+			"version_hint is ignored in Cloud mode",
+			"Sonatype Nexus Repository Cloud has its own API, so the provider does not use `version_hint` in Cloud mode. Remove `version_hint` from the provider configuration.",
+		)
+	}
+
+	ds.ClusterNodeCount(ctx, &resp.Diagnostics)
+	p.createCloudClient(nxrmUrl, apiBasePath, transport, ds)
+	ds.CheckWritableCloud(ctx, &resp.Diagnostics)
+}
+
+// parseConfig resolves every setting except the credentials, which resolveCredentials resolves.
+func (p *SonatypeRepoProvider) parseConfig(config *SonatypeRepoProviderModel) (string, string, int32, *string) {
 	nxrmUrl := os.Getenv("NXRM_SERVER_URL")
-	username := os.Getenv("NXRM_SERVER_USERNAME")
-	password := os.Getenv("NXRM_SERVER_PASSWORD")
 	apiBasePath := "/service/rest"
 	var clusterStabilisationDelayMs = common.DEFAULT_CLUSTER_STABILISATION_MS
 	var versionHint *string
 
 	if !config.Url.IsNull() && len(config.Url.ValueString()) > 0 {
 		nxrmUrl = config.Url.ValueString()
-	}
-
-	if !config.Username.IsNull() && len(config.Username.ValueString()) > 0 {
-		username = config.Username.ValueString()
-	}
-
-	if !config.Password.IsNull() && len(config.Password.ValueString()) > 0 {
-		password = config.Password.ValueString()
 	}
 
 	if !config.ApiBasePath.IsNull() && len(config.ApiBasePath.ValueString()) > 0 {
@@ -206,10 +266,10 @@ func (p *SonatypeRepoProvider) parseConfig(config *SonatypeRepoProviderModel) (s
 		versionHint = &v
 	}
 
-	return nxrmUrl, username, password, apiBasePath, clusterStabilisationDelayMs, versionHint
+	return nxrmUrl, apiBasePath, clusterStabilisationDelayMs, versionHint
 }
 
-func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, nxrmUrl, username, password string, config *SonatypeRepoProviderModel) {
+func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, nxrmUrl string, credentials providerCredentials, config *SonatypeRepoProviderModel) {
 	// Check for unknown values first - these indicate values that will be resolved later
 	// (e.g., from Terraform variables or resource outputs) and we should wait for them
 	if config.Url.IsUnknown() {
@@ -236,6 +296,22 @@ func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, 
 		)
 	}
 
+	if config.BearerToken.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("bearer_token"),
+			"Bearer token is unknown",
+			"The provider cannot work with an unknown bearer token. Supply a concrete value in the provider block or via the NXRM_SERVER_BEARER_TOKEN environment variable.",
+		)
+	}
+
+	if config.CloudMode.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("cloud_mode"),
+			"Cloud mode is unknown",
+			"The provider cannot work with an unknown cloud_mode. Supply a concrete value in the provider block or via the NXRM_CLOUD_MODE environment variable.",
+		)
+	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -255,21 +331,20 @@ func (p *SonatypeRepoProvider) validateConfig(resp *provider.ConfigureResponse, 
 		)
 	}
 
-	if len(username) == 0 {
-		resp.Diagnostics.AddAttributeError(
-			path.Root("username"),
-			"Username not supplied",
-			"The provider cannot be configured without a username. Set the `username` attribute in the provider block or set the `NXRM_SERVER_USERNAME` environment variable.",
-		)
+	resp.Diagnostics.Append(validateCredentials(credentials)...)
+}
+
+// resolveCloudMode decides whether the provider runs in Sonatype Nexus Repository Cloud mode and logs why
+// (see common.ResolveCloudMode for the precedence rules).
+func (p *SonatypeRepoProvider) resolveCloudMode(ctx context.Context, resp *provider.ConfigureResponse, config *SonatypeRepoProviderModel, nxrmUrl string) bool {
+	decision, diags := common.ResolveCloudMode(config.CloudMode.ValueString(), os.Getenv(common.CLOUD_MODE_ENV_VAR), nxrmUrl)
+	resp.Diagnostics.Append(diags...)
+	if diags.HasError() {
+		return false
 	}
 
-	if len(password) == 0 {
-		resp.Diagnostics.AddAttributeError(
-			path.Root("password"),
-			"Password not supplied",
-			"The provider cannot be configured without a password. Set the `password` attribute in the provider block or set the `NXRM_SERVER_PASSWORD` environment variable.",
-		)
-	}
+	tflog.Info(ctx, decision.String())
+	return decision.Enabled
 }
 
 func (p *SonatypeRepoProvider) apiClientConfiguration(nxrmUrl, apiBasePath string) *sonatyperepo.Configuration {
@@ -308,11 +383,28 @@ func (p *SonatypeRepoProvider) apiClientConfigurationV397(nxrmUrl, apiBasePath s
 	return configuration
 }
 
-func (p *SonatypeRepoProvider) createBootstrapClient(nxrmUrl, username, password, apiBasePath string, clusterStabilisationDelayMs int32) common.SonatypeDataSourceData {
+func (p *SonatypeRepoProvider) apiClientConfigurationCloud(nxrmUrl, apiBasePath string) *sonatyperepoCloud.Configuration {
+	configuration := sonatyperepoCloud.NewConfiguration()
+	configuration.UserAgent = userAgentPrefix + p.version
+	configuration.Servers = []sonatyperepoCloud.ServerConfiguration{
+		{
+			URL:         fmt.Sprintf("%s%s", strings.TrimRight(nxrmUrl, "/"), strings.TrimRight(apiBasePath, "/")),
+			Description: serverDescription,
+		},
+	}
+	return configuration
+}
+
+func (p *SonatypeRepoProvider) createBootstrapClient(nxrmUrl, username, password, apiBasePath string, clusterStabilisationDelayMs int32, transport http.RoundTripper) common.SonatypeDataSourceData {
 	configuration := p.apiClientConfiguration(nxrmUrl, apiBasePath)
+	configuration.HTTPClient = &http.Client{
+		Transport: transport,
+	}
 	client := sonatyperepo.NewAPIClient(configuration)
 
 	return common.SonatypeDataSourceData{
+		// Empty when a bearer token is configured: its transport replaces the Basic header the
+		// clients then add from the request context
 		Auth:                          sonatyperepo.BasicAuth{UserName: username, Password: password},
 		BaseUrl:                       strings.TrimRight(nxrmUrl, "/"),
 		Client:                        client,
@@ -320,10 +412,11 @@ func (p *SonatypeRepoProvider) createBootstrapClient(nxrmUrl, username, password
 	}
 }
 
-func (p *SonatypeRepoProvider) createRealClient(nxrmUrl, apiBasePath string, ds *common.SonatypeDataSourceData) {
-	// 1. Initialize the custom transport, shared by all client generations
+func (p *SonatypeRepoProvider) createRealClient(nxrmUrl, apiBasePath string, transport http.RoundTripper, ds *common.SonatypeDataSourceData) {
+	// 1. Initialize the custom transport, shared by all client generations, on top of the
+	// authenticating transport
 	customTransport := &MiddlewareTransport{
-		Base:                        http.DefaultTransport,
+		Base:                        transport,
 		ClusterStabilisationDelayMs: ds.ClusterSynchronisationDelayMs,
 		NodeCount:                   ds.NodeCount,
 	}
@@ -348,6 +441,28 @@ func (p *SonatypeRepoProvider) createRealClient(nxrmUrl, apiBasePath string, ds 
 
 	// 5. Resolve domain services to the client generation matching the connected server
 	ds.Services = common.NewServices(ds.NxrmVersion, ds.Client, clientV395, clientV397)
+}
+
+// createCloudClient is createRealClient for Cloud mode: the domain services use the Sonatype Nexus Repository Cloud
+// API client, whatever the version. Requests go through the same transport chain as on-prem, so credentials are
+// applied in the same way.
+func (p *SonatypeRepoProvider) createCloudClient(nxrmUrl, apiBasePath string, transport http.RoundTripper, ds *common.SonatypeDataSourceData) {
+	httpClient := &http.Client{
+		Transport: &MiddlewareTransport{
+			Base:                        transport,
+			ClusterStabilisationDelayMs: ds.ClusterSynchronisationDelayMs,
+			NodeCount:                   ds.NodeCount,
+		},
+	}
+
+	// The V382 client stays available to the resources that still call a client directly
+	configuration := p.apiClientConfiguration(nxrmUrl, apiBasePath)
+	configuration.HTTPClient = httpClient
+	ds.Client = sonatyperepo.NewAPIClient(configuration)
+
+	configurationCloud := p.apiClientConfigurationCloud(nxrmUrl, apiBasePath)
+	configurationCloud.HTTPClient = httpClient
+	ds.Services = common.NewServicesCloud(sonatyperepoCloud.NewAPIClient(configurationCloud))
 }
 
 // MiddlewareTransport wraps an existing RoundTripper to inject custom logic
@@ -513,6 +628,7 @@ func (p *SonatypeRepoProvider) Resources(ctx context.Context) []func() resource.
 		task.NewTaskRepositoryDockerUploadPurgeResource,
 		task.NewTaskRepositoryMavenRemoveSnapshotsResource,
 		task.NewTaskRepositoryPurgeUnusedResource,
+		user.NewCloudUserRolesResource,
 		user.NewUserResource,
 	}
 }
@@ -535,6 +651,8 @@ func (p *SonatypeRepoProvider) DataSources(ctx context.Context) []func() datasou
 		system.SecurityUserTokenDataSource,
 		task.TaskDataSource,
 		task.TasksDataSource,
+		user.CloudUserDataSource,
+		user.CloudUsersDataSource,
 		user.UsersDataSource,
 	}
 }

@@ -19,6 +19,7 @@ package privilege_type
 import (
 	"context"
 	"net/http"
+	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/model"
 	"time"
 
@@ -38,24 +39,23 @@ type ScriptPrivilegeType struct {
 	BasePrivilegeType
 }
 
-func (pt *ScriptPrivilegeType) DoCreateRequest(plan any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *ScriptPrivilegeType) DoCreateRequest(plan any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeScriptModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.CreateScriptPrivilege(ctx).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.CreateScriptPrivilege(ctx, planModel.ToApiCreateModel())
 }
 
-func (pt *ScriptPrivilegeType) DoReadRequest(state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (pt *ScriptPrivilegeType) DoReadRequest(state any, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Cast to correct State Model Type
 	stateModel := (state).(model.PrivilegeScriptModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, stateModel.Name.ValueString()).Execute()
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
-func (pt *ScriptPrivilegeType) DoUpdateRequest(plan any, state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *ScriptPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeScriptModel)
 
@@ -63,7 +63,7 @@ func (pt *ScriptPrivilegeType) DoUpdateRequest(plan any, state any, apiClient *s
 	stateModel := (state).(model.PrivilegeScriptModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.UpdateScriptPrivilege(ctx, stateModel.Name.ValueString()).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.UpdateScriptPrivilege(ctx, stateModel.Name.ValueString(), planModel.ToApiCreateModel())
 }
 
 func (pt *ScriptPrivilegeType) PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute {

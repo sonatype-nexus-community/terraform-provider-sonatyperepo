@@ -19,6 +19,7 @@ package privilege_type
 import (
 	"context"
 	"net/http"
+	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/model"
 	"time"
 
@@ -35,24 +36,23 @@ type RepositoryContentSelectorPrivilegeType struct {
 	BasePrivilegeType
 }
 
-func (pt *RepositoryContentSelectorPrivilegeType) DoCreateRequest(plan any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *RepositoryContentSelectorPrivilegeType) DoCreateRequest(plan any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeRepositoryContentSelectorModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.CreateRepositoryContentSelectorPrivilege(ctx).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.CreateRepositoryContentSelectorPrivilege(ctx, planModel.ToApiCreateModel())
 }
 
-func (pt *RepositoryContentSelectorPrivilegeType) DoReadRequest(state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (pt *RepositoryContentSelectorPrivilegeType) DoReadRequest(state any, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Cast to correct State Model Type
 	stateModel := (state).(model.PrivilegeRepositoryContentSelectorModel)
 
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, stateModel.Name.ValueString()).Execute()
-	return *apiResponse, httpResponse, err
+	return getPrivilege(ctx, apiClient, stateModel.Name.ValueString())
 }
 
-func (pt *RepositoryContentSelectorPrivilegeType) DoUpdateRequest(plan any, state any, apiClient *sonatyperepo.APIClient, ctx context.Context) (*http.Response, error) {
+func (pt *RepositoryContentSelectorPrivilegeType) DoUpdateRequest(plan any, state any, apiClient common.PrivilegeService, ctx context.Context) (*http.Response, error) {
 	// Cast to correct Plan Model Type
 	planModel := (plan).(model.PrivilegeRepositoryContentSelectorModel)
 
@@ -60,17 +60,13 @@ func (pt *RepositoryContentSelectorPrivilegeType) DoUpdateRequest(plan any, stat
 	stateModel := (state).(model.PrivilegeRepositoryContentSelectorModel)
 
 	// Call API to Create
-	return apiClient.SecurityManagementPrivilegesAPI.UpdateRepositoryContentSelectorPrivilege(ctx, stateModel.Name.ValueString()).Body(planModel.ToApiCreateModel()).Execute()
+	return apiClient.UpdateRepositoryContentSelectorPrivilege(ctx, stateModel.Name.ValueString(), planModel.ToApiCreateModel())
 }
 
 // DoImportRequest implements the import functionality for APT Hosted repositories
-func (f *RepositoryContentSelectorPrivilegeType) DoImportRequest(repositoryName string, apiClient *sonatyperepo.APIClient, ctx context.Context) (any, *http.Response, error) {
+func (f *RepositoryContentSelectorPrivilegeType) DoImportRequest(repositoryName string, apiClient common.PrivilegeService, ctx context.Context) (any, *http.Response, error) {
 	// Call to API to Read
-	apiResponse, httpResponse, err := apiClient.SecurityManagementPrivilegesAPI.GetPrivilege(ctx, repositoryName).Execute()
-	if err != nil {
-		return nil, httpResponse, err
-	}
-	return *apiResponse, httpResponse, nil
+	return getPrivilege(ctx, apiClient, repositoryName)
 }
 
 func (pt *RepositoryContentSelectorPrivilegeType) PrivilegeTypeSchemaAttributes() map[string]tfschema.Attribute {
