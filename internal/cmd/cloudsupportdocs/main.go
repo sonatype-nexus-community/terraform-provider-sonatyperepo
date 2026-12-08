@@ -14,9 +14,9 @@
  * limitations under the License.
  */
 
-// Command cloudsupportdocs writes the tfplugindocs templates that add the "Not available on Nexus Repository
-// Cloud" note to the documentation page of every resource and data source that the Nexus Repository Cloud
-// support registry (internal/provider/common/cloud_support.go) marks Not Supported.
+// Command cloudsupportdocs writes the tfplugindocs templates that add the "Not supported for Sonatype Nexus
+// Repository Cloud" note to the documentation page of every resource and data source that the Nexus Repository
+// Cloud support registry (internal/provider/common/cloud_support.go) marks Not Supported.
 //
 // It removes the templates it wrote earlier for types that are now Supported, and never overwrites a template
 // written by hand.

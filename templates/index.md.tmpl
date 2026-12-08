@@ -23,7 +23,10 @@ See [Sonatype Nexus Repository 3 Versions Status](https://help.sonatype.com/en/s
 
 The provider also works with Sonatype Nexus Repository Cloud. It runs in Cloud mode automatically when the host of `url` matches `*.repo.sonatype.app`, and `cloud_mode` (or `NXRM_CLOUD_MODE`) forces Cloud mode on or off. In Cloud mode, some resources and data sources are not supported and fail with a clear error, Terraform does not create users, and `storage.blob_store_name` is ignored.
 
-See the **Sonatype Nexus Repository Cloud** guide for what is supported, authentication with Service Account Tokens, and troubleshooting. Nexus Repository Cloud is not covered by the provider's CI acceptance tests.
+> [!IMPORTANT]
+> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
+
+See the **Sonatype Nexus Repository Cloud** guide for what is supported, authentication with Service Account Tokens, and troubleshooting.
 
 ## Example Usage
 
@@ -162,7 +165,7 @@ terraform plan
 ```
 
 > [!NOTE]
-> These steps are for self-hosted Sonatype Nexus Repository. On Sonatype Nexus Repository Cloud, users cannot be created with Terraform or through the REST API, `nx-metrics-all` is not needed, and Terraform authenticates with a Service Account Token (see [Authentication](#authentication)).
+> These steps are for self-hosted Sonatype Nexus Repository. On Sonatype Nexus Repository Cloud, users cannot be created with Terraform, `nx-metrics-all` is not needed, and Terraform authenticates with a Service Account Token (see [Authentication](#authentication)).
 
 ### Troubleshooting Permission Issues
 

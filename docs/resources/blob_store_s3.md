@@ -11,7 +11,7 @@ description: |-
 Use this resource to create a S3 Blob Store
 
 > [!IMPORTANT]
-> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
+> **Not supported for Sonatype Nexus Repository Cloud.** In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.
 
 ## Example Usage
 

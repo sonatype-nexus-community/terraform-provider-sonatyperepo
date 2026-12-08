@@ -271,11 +271,16 @@ func TestGuideQuotesMessages(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join(repositoryRoot, "templates", filepath.FromSlash(guideTemplate)))
 	require.NoError(t, err)
 
+	userSupport, ok := common.CloudSupportForResource("user")
+	require.True(t, ok)
+
 	for _, quoted := range []string{
 		common.CLOUD_NOT_SUPPORTED_SUMMARY,
 		common.CLOUD_ONLY_SUMMARY,
 		common.CLOUD_SUPPORT_DOC_NOTE_TITLE,
-		"`" + common.CloudSupport{Reason: "<reason>"}.NotSupportedMessage("<type>") + "`",
+		"> [!IMPORTANT]\n> " + common.CLOUD_EARLY_ACCESS_NOTE + "\n",
+		"`" + common.CloudSupport{}.NotSupportedMessage("<type>") + "`",
+		"``" + userSupport.NotSupportedMessage("user") + "``",
 		"``" + common.CloudOnlyMessage("<type>") + "``",
 		"`" + common.CloudModeDecision{Enabled: true, Source: common.CLOUD_MODE_SOURCE_URL}.String() + "`",
 		"`" + common.CLOUD_HOST_SUFFIX[1:] + "`",
@@ -286,8 +291,30 @@ func TestGuideQuotesMessages(t *testing.T) {
 	}
 }
 
+// TestDocsCarryCloudEarlyAccessNote fails when a document that introduces Sonatype Nexus Repository Cloud support no
+// longer quotes the early access note as it is: update the document, then run "cd tools && go generate".
+func TestDocsCarryCloudEarlyAccessNote(t *testing.T) {
+	for _, document := range []string{
+		"README.md",
+		"CHANGELOG.md",
+		filepath.Join("templates", "index.md.tmpl"),
+		filepath.Join("templates", filepath.FromSlash(guideTemplate)),
+		filepath.Join("docs", "index.md"),
+		filepath.Join("docs", "guides", strings.TrimSuffix(path.Base(guideTemplate), ".tmpl")),
+		filepath.Join("docs", "resources", "cloud_user_roles.md"),
+		filepath.Join("docs", "data-sources", "cloud_user.md"),
+		filepath.Join("docs", "data-sources", "cloud_users.md"),
+	} {
+		t.Run(document, func(t *testing.T) {
+			content, err := os.ReadFile(filepath.Join(repositoryRoot, document))
+			require.NoError(t, err)
+			assert.Contains(t, string(content), common.CLOUD_EARLY_ACCESS_NOTE)
+		})
+	}
+}
+
 // TestDocsCarryCloudSupportNote fails when the documentation page of a Not Supported resource or data source lacks
-// the "Not available on Nexus Repository Cloud" note, or a Supported one carries it.
+// the "Not supported for Sonatype Nexus Repository Cloud" note, or a Supported one carries it.
 func TestDocsCarryCloudSupportNote(t *testing.T) {
 	type docPage struct {
 		support    common.CloudSupport

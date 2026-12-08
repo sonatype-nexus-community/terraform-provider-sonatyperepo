@@ -5,6 +5,7 @@ subcategory: ""
 description: |-
   Manage the roles, and optionally the status, of an existing Nexus Repository Cloud user.
   Only supported on Nexus Repository Cloud. Outside Cloud mode (see cloud_mode in the provider configuration) it fails with an error.
+  ~> Early Access: support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
   Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, creating or reading this resource fails with an error saying so.
   ~> Authoritative. roles is the complete set of roles of the user. Creating or updating this resource replaces every role the user has, including roles assigned outside Terraform, for example in the Nexus Repository Cloud UI. Manage each user with no more than one sonatyperepo_cloud_user_roles.
   ~> Destroying this resource removes every role from the user, but does not delete the user. It leaves the status of the user unchanged.
@@ -16,6 +17,8 @@ description: |-
 Manage the roles, and optionally the status, of an existing Nexus Repository Cloud user.
 
 **Only supported on Nexus Repository Cloud.** Outside Cloud mode (see `cloud_mode` in the provider configuration) it fails with an error.
+
+~> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
 
 Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, creating or reading this resource fails with an error saying so.
 

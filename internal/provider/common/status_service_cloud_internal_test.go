@@ -77,7 +77,7 @@ func TestStatusServiceCloudClusterNodeCount(t *testing.T) {
 
 			require.ErrorIs(t, err, errCloudClusterStatusUnsupported)
 			assert.ErrorIs(t, err, errCloudUnsupported)
-			assert.EqualError(t, err, "the cluster status checks API is not supported on Nexus Repository Cloud")
+			assert.EqualError(t, err, "cluster status checks are not supported for Sonatype Nexus Repository Cloud")
 			assert.Zero(t, count)
 			assertCloudUnsupportedResponse(t, httpResponse)
 			assert.Empty(t, fake.received(), "there is no endpoint to call")

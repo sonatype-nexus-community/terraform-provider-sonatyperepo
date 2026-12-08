@@ -59,6 +59,7 @@ func (d *cloudUsersDataSource) Schema(_ context.Context, req datasource.SchemaRe
 	resp.Schema = tfschema.Schema{
 		MarkdownDescription: "Use this data source to list the users of Nexus Repository Cloud.\n\n" +
 			cloudOnlyNote + "\n\n" +
+			cloudEarlyAccessNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, they are not listed.",
 		Attributes: map[string]tfschema.Attribute{
 			"users": schema.DataSourceComputedListNestedAttribute(

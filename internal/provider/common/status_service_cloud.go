@@ -28,7 +28,7 @@ import (
 // Repository Cloud API has no cluster status checks endpoint, so there is no node count to read.
 // Provider bootstrap does not ask for one in Cloud mode and assumes a single node (see
 // SonatypeDataSourceData.ClusterNodeCount).
-var errCloudClusterStatusUnsupported = fmt.Errorf("the cluster status checks API is %w", errCloudUnsupported)
+var errCloudClusterStatusUnsupported = fmt.Errorf("cluster status checks are %w", errCloudUnsupported)
 
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ StatusService = (*statusServiceCloud)(nil)

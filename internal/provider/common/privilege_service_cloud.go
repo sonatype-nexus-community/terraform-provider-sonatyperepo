@@ -52,7 +52,7 @@ type privilegeServiceCloud struct {
 
 func newPrivilegeServiceCloud(client *sonatyperepoCloud.APIClient) *privilegeServiceCloud {
 	return &privilegeServiceCloud{
-		cloudUnsupportedService: newCloudUnsupportedService("script privileges are", cloudNotSupportedScriptPrivilege),
+		cloudUnsupportedService: newCloudUnsupportedService("script privileges are"),
 		client:                  client,
 	}
 }

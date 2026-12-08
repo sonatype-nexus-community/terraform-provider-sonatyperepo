@@ -25,7 +25,10 @@ Some resources and features depend on the version of Sonatype Nexus Repository y
 
 The provider also works with Sonatype Nexus Repository Cloud. It runs in Cloud mode automatically when the host of `url` matches `*.repo.sonatype.app`, and `cloud_mode` (or `NXRM_CLOUD_MODE`) forces Cloud mode on or off. In Cloud mode, some resources and data sources are not supported and fail with a clear error, Terraform does not create users, and `storage.blob_store_name` is ignored.
 
-See the **Sonatype Nexus Repository Cloud** guide for what is supported, authentication with Service Account Tokens, and troubleshooting. Nexus Repository Cloud is not covered by the provider's CI acceptance tests.
+> [!IMPORTANT]
+> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
+
+See the **Sonatype Nexus Repository Cloud** guide for what is supported, authentication with Service Account Tokens, and troubleshooting.
 
 ## Example Usage
 
@@ -219,7 +222,7 @@ terraform plan
 ```
 
 > [!NOTE]
-> These steps are for self-hosted Sonatype Nexus Repository. On Sonatype Nexus Repository Cloud, users cannot be created with Terraform or through the REST API, `nx-metrics-all` is not needed, and Terraform authenticates with a Service Account Token (see [Authentication](#authentication)).
+> These steps are for self-hosted Sonatype Nexus Repository. On Sonatype Nexus Repository Cloud, users cannot be created with Terraform, `nx-metrics-all` is not needed, and Terraform authenticates with a Service Account Token (see [Authentication](#authentication)).
 
 ### Troubleshooting Permission Issues
 
@@ -326,7 +329,7 @@ Cloud mode is decided by the first of these rules that applies:
 
 `off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.
 
-In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status. Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide.
+In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status. Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide. Cloud support is early access in v1.23.0.
 
 > [!NOTE]
 > Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.

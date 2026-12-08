@@ -30,7 +30,14 @@ const (
 	CLOUD_SUPPORT_DOC_TEMPLATE_HEADER string = `{{/* Generated from the Nexus Repository Cloud support registry in internal/provider/common/cloud_support.go by "cd tools && go generate". DO NOT EDIT. */ -}}`
 	// CLOUD_SUPPORT_DOC_NOTE_TITLE starts the note on the documentation page of every resource and data source
 	// that Sonatype Nexus Repository Cloud does not support.
-	CLOUD_SUPPORT_DOC_NOTE_TITLE string = "Not available on Nexus Repository Cloud"
+	CLOUD_SUPPORT_DOC_NOTE_TITLE string = CLOUD_NOT_SUPPORTED_SUMMARY
+	// CLOUD_EARLY_ACCESS_NOTE says that support for Sonatype Nexus Repository Cloud is early access. The Nexus
+	// Repository Cloud guide, the provider documentation, the README and the descriptions of the Cloud-only
+	// resources and data sources quote it, each in a callout of its own kind of document.
+	CLOUD_EARLY_ACCESS_NOTE string = "**Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. " +
+		"The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests " +
+		"against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we " +
+		"gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues."
 )
 
 // The default tfplugindocs resource and data source template (terraform-plugin-docs v0.21.0, see tools/go.mod), with
@@ -72,8 +79,8 @@ Import is supported using the following syntax:
 // data source (dataSource true) that Sonatype Nexus Repository Cloud does not support.
 func (cs CloudSupport) DocNote(dataSource bool) string {
 	return fmt.Sprintf(
-		"> [!IMPORTANT]\n> **%s:** %s. In Cloud mode (see `cloud_mode` in the provider configuration), %s.",
-		CLOUD_SUPPORT_DOC_NOTE_TITLE, cs.Reason, cs.cloudModeConsequence(dataSource),
+		"> [!IMPORTANT]\n> %s In Cloud mode (see `cloud_mode` in the provider configuration), %s.",
+		cs.withHint("**"+CLOUD_SUPPORT_DOC_NOTE_TITLE+".**"), cs.cloudModeConsequence(dataSource),
 	)
 }
 
@@ -92,7 +99,7 @@ func (cs CloudSupport) cloudModeConsequence(dataSource bool) string {
 
 // CloudSupportGuide returns the Markdown that the Nexus Repository Cloud guide (templates/guides/nexus-repository-cloud.md.tmpl)
 // shows for the classification of every resource, data source and Task type: a table of the resources, a table of
-// the data sources and a list of the Task types that Sonatype Nexus Repository Cloud does not offer.
+// the data sources and a list of the Task types that Sonatype Nexus Repository Cloud does not support.
 func CloudSupportGuide() string {
 	var b strings.Builder
 
@@ -103,8 +110,8 @@ func CloudSupportGuide() string {
 	writeCloudSupportGuideTable(&b, "Data Source", cloudSupportDataSources, true)
 
 	b.WriteString("\n### Task Types\n\n")
-	b.WriteString("Nexus Repository Cloud does not offer the Task types below. A Task resource has the classification of the " +
-		"Task type it manages (see [Resources](#resources)).\n\n")
+	b.WriteString("The Task types below are not supported for Sonatype Nexus Repository Cloud. A Task resource has the " +
+		"classification of the Task type it manages (see [Resources](#resources)).\n\n")
 	for _, taskType := range slices.Sorted(maps.Keys(cloudSupportTaskTypes)) {
 		if !cloudSupportTaskTypes[taskType].Supported {
 			fmt.Fprintf(&b, "- `%s`\n", taskType)
@@ -149,16 +156,8 @@ func (cs CloudSupport) guideDetails(dataSource bool) string {
 	case cs.Supported:
 		return ""
 	default:
-		return fmt.Sprintf("%s. In Cloud mode, %s.", upperFirst(cs.Reason), cs.cloudModeConsequence(dataSource))
+		return cs.withHint(CLOUD_NOT_SUPPORTED_SUMMARY + ".")
 	}
-}
-
-// upperFirst returns s with its first byte in upper case. Reasons start with an ASCII letter.
-func upperFirst(s string) string {
-	if s == "" {
-		return s
-	}
-	return strings.ToUpper(s[:1]) + s[1:]
 }
 
 // CloudSupportDocTemplates returns the tfplugindocs template for the documentation page of every resource and

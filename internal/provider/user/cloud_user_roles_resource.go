@@ -85,6 +85,7 @@ func (r *cloudUserRolesResource) Schema(_ context.Context, _ resource.SchemaRequ
 	resp.Schema = tfschema.Schema{
 		MarkdownDescription: "Manage the roles, and optionally the status, of an existing Nexus Repository Cloud user.\n\n" +
 			cloudOnlyNote + "\n\n" +
+			cloudEarlyAccessNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, creating or reading this resource fails with an error saying so.\n\n" +
 			"~> **Authoritative.** `roles` is the complete set of roles of the user. Creating or updating this resource " +
 			"replaces every role the user has, including roles assigned outside Terraform, for example in the Nexus " +

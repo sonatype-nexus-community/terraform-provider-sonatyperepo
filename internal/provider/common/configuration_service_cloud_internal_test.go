@@ -338,8 +338,8 @@ func TestConfigurationServiceCloudVerifyIqConnectionErrors(t *testing.T) {
 // the Nexus Repository Cloud API has neither.
 func TestConfigurationServiceCloudEmailAndLdapUnsupported(t *testing.T) {
 	const (
-		emailUnsupported = "the email configuration API is not supported on Nexus Repository Cloud"
-		ldapUnsupported  = "the LDAP configuration API is not supported on Nexus Repository Cloud"
+		emailUnsupported = "email server configuration is not supported for Sonatype Nexus Repository Cloud"
+		ldapUnsupported  = "LDAP configuration is not supported for Sonatype Nexus Repository Cloud"
 	)
 	ctx := context.Background()
 

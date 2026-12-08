@@ -633,7 +633,7 @@ func TestPrivilegeServiceCloudScriptPrivilegesUnsupported(t *testing.T) {
 
 			require.Error(t, err)
 			assert.True(t, errors.Is(err, errCloudUnsupported))
-			assert.EqualError(t, err, "script privileges are not supported on Nexus Repository Cloud: "+cloudNotSupportedScriptPrivilege.Reason)
+			assert.EqualError(t, err, "script privileges are not supported for Sonatype Nexus Repository Cloud")
 			assertCloudUnsupportedResponse(t, httpResponse)
 			assert.Empty(t, fake.received(), "no request is sent")
 		})
