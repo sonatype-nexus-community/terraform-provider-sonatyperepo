@@ -10,6 +10,21 @@ body:
 
         Thank you for opening an issue. Please be aware that this is a Community Project from Sonatype, and is not officially supported by Sonatype.
 
+        Support for **Sonatype Nexus Repository Cloud** is **Early Access**. Before reporting a problem on Sonatype Nexus Repository Cloud, please check the
+        [Sonatype Nexus Repository Cloud guide](https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/blob/main/docs/guides/nexus-repository-cloud.md)
+        for what is and is not supported.
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment
+      description: What are you running Terraform against?
+      options:
+        - Self-hosted Sonatype Nexus Repository
+        - Sonatype Nexus Repository Cloud (Early Access)
+    validations:
+      required: true
+
   - type: input
     id: terraform-version
     attributes:
@@ -30,7 +45,7 @@ body:
     id: nxrm-version
     attributes:
       label: Sonatype Nexus Repository Manager version
-      description: Version of the Sonatype Nexus Repository Manager you are running Terraform against
+      description: Version of Sonatype Nexus Repository you are running Terraform against. For Sonatype Nexus Repository Cloud enter `Cloud`.
     validations:
       required: true
 
@@ -38,12 +53,24 @@ body:
     id: nxrm-ha
     attributes:
       label: High Availability enabled?
-      description: Is Sonatype Nexus Repository Manager High Availability (HA) enabled?
+      description: Is Sonatype Nexus Repository High Availability (HA) enabled? Choose "Not applicable" for Sonatype Nexus Repository Cloud.
       options:
         - No - Single node only (Default)
         - Yes - HA is enabled
+        - Not applicable - Sonatype Nexus Repository Cloud
     validations:
       required: true
+
+  - type: input
+    id: cloud-mode-auth
+    attributes:
+      label: Sonatype Nexus Repository Cloud only - Cloud mode and authentication
+      description: |
+        How was Cloud mode selected (detected from the URL host, `cloud_mode`, or `NXRM_CLOUD_MODE`), and how do you authenticate (basic with a service account, or `bearer_token`)?
+        Do not paste tokens or passwords.
+      placeholder: "Auto-detected from host; bearer_token"
+    validations:
+      required: false
 
   - type: textarea
     id: description
@@ -84,6 +111,8 @@ body:
         Please copy and paste any relevant logs. This will be automatically formatted into code, so no need for backticks.
 
         _Tip:_ Run terraform with `TF_LOG=DEBUG` set to get debug logs - e.g. `TF_LOG=DEBUG terraform apply`.
+
+        _Tip for Sonatype Nexus Repository Cloud:_ `TF_LOG_PROVIDER=INFO` logs whether Cloud mode is on and why.
 
         Please check your logs before submission to ensure sensitive information is redacted.
       render: shell
