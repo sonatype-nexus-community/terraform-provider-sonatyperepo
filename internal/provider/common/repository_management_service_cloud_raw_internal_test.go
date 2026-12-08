@@ -37,7 +37,7 @@ const (
 	cloudRawProxyPath      = "/service/rest/v1/repositories/raw/proxy"
 	cloudRawProxyRepoPath  = cloudRawProxyPath + "/example-proxy"
 
-	// Raw repositories as Nexus Repository Cloud returns them: no storage.blobStoreName and an
+	// Raw repositories as Sonatype Nexus Repository Cloud returns them: no storage.blobStoreName and an
 	// empty raw object. The raw object is optional in Cloud's API: see the "without raw" cases.
 	cloudRawGroupBody = `{
 	  "name" : "example-group", "format" : "raw", "type" : "group",
@@ -89,7 +89,7 @@ const (
 		"raw": {"contentDisposition": "ATTACHMENT", "forwardQueryParameters": true, "excludedQueryParameters": ["token"]}
 	}`
 
-	// What the provider sends to Nexus Repository Cloud for the requests above: an empty raw
+	// What the provider sends to Sonatype Nexus Repository Cloud for the requests above: an empty raw
 	// object, and no blob store name, preemptive or routingRule.
 	cloudRawGroupRequestBody = `{
 		"name": "example-group", "online": true,

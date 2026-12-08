@@ -49,15 +49,15 @@ import (
 
 const (
 	cloudIqTestPath = "/service/rest/v1/iq"
-	// cloudIqTestReportedUrl is the IQ Server address that the fake Nexus Repository Cloud server reports
+	// cloudIqTestReportedUrl is the IQ Server address that the fake Sonatype Nexus Repository Cloud server reports
 	cloudIqTestReportedUrl = "https://firewall.example.com"
 )
 
-// cloudIqConnectionInputFields are the fields that the Nexus Repository Cloud IQ Connection API takes on a write
+// cloudIqConnectionInputFields are the fields that the Sonatype Nexus Repository Cloud IQ Connection API takes on a write
 // (MTIQTenantConnectionInput).
 var cloudIqConnectionInputFields = []string{"enabled", "password", "showLink", "username"}
 
-// cloudIqConnectionServer is a fake Nexus Repository Cloud server for the IQ Connection API. It rejects a write
+// cloudIqConnectionServer is a fake Sonatype Nexus Repository Cloud server for the IQ Connection API. It rejects a write
 // with a field that the Cloud API does not take, and answers a read with what was last written, without the
 // password, plus the fields that only a Cloud read returns: the IQ Server address, hasFirewall and
 // licensedSolutions. A read therefore has none of authenticationType, useTrustStoreForUrl, timeoutSeconds,
@@ -231,7 +231,7 @@ func iqConnectionModifyPlan(t *testing.T, r *systemConfigIqConnectionResource, c
 	return resp.Diagnostics
 }
 
-// cloudAppliedValues sets every attribute that Nexus Repository Cloud applies.
+// cloudAppliedValues sets every attribute that Sonatype Nexus Repository Cloud applies.
 var cloudAppliedValues = map[string]attr.Value{
 	"enabled":             types.BoolValue(true),
 	"username":            types.StringValue("example-user"),
@@ -246,7 +246,7 @@ func withCloudApplied(values map[string]attr.Value) map[string]attr.Value {
 }
 
 // TestIqConnectionOnCloudNoDrift creates, reads, plans, updates and imports the IQ Connection in Cloud mode, against
-// a fake Nexus Repository Cloud server that only takes and returns the fields of the Cloud IQ Connection API. State
+// a fake Sonatype Nexus Repository Cloud server that only takes and returns the fields of the Cloud IQ Connection API. State
 // after apply must equal the plan, a read must not change it, and planning the same configuration again must show
 // no changes, whether or not the configuration sets the attributes that Cloud ignores. An import leaves those
 // attributes null (or at their schema default), so a configuration without them plans no changes after import.
@@ -386,7 +386,7 @@ func TestIqConnectionOnCloudNoDrift(t *testing.T) {
 }
 
 // TestIqConnectionModifyPlan checks, in and out of Cloud mode, the error for an attribute that self-hosted
-// Sonatype Nexus Repository requires and the warning for a configured attribute that Nexus Repository Cloud
+// Sonatype Nexus Repository requires and the warning for a configured attribute that Sonatype Nexus Repository Cloud
 // ignores.
 func TestIqConnectionModifyPlan(t *testing.T) {
 	selfHosted := withCloudApplied(map[string]attr.Value{
@@ -470,13 +470,13 @@ func TestIqConnectionModifyPlan(t *testing.T) {
 
 			assert.Equal(t, tc.wantWarnings, warningAttributes(t, diags), "%v", diags)
 			for _, d := range diags.Warnings() {
-				assert.Contains(t, d.Detail(), "on Nexus Repository Cloud and is ignored")
+				assert.Contains(t, d.Detail(), "on Sonatype Nexus Repository Cloud and is ignored")
 			}
 		})
 	}
 }
 
-// TestIqConnectionSchemaCloudIgnoredAttributes checks that the attributes Nexus Repository Cloud ignores are
+// TestIqConnectionSchemaCloudIgnoredAttributes checks that the attributes Sonatype Nexus Repository Cloud ignores are
 // optional and say so in their description, that the attributes Cloud applies stay required, and that every
 // attribute is one or the other.
 func TestIqConnectionSchemaCloudIgnoredAttributes(t *testing.T) {

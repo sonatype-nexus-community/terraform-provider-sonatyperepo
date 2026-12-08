@@ -36,7 +36,7 @@ const (
 	cloudPypiProxyPath      = "/service/rest/v1/repositories/pypi/proxy"
 	cloudPypiProxyRepoPath  = cloudPypiProxyPath + "/example-pypi-proxy"
 
-	// cloudPypiGroupBody is a PyPI group repository as Nexus Repository Cloud returns it: storage
+	// cloudPypiGroupBody is a PyPI group repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName and no writePolicy.
 	cloudPypiGroupBody = `{
 	  "name" : "example-pypi-group",
@@ -53,7 +53,7 @@ const (
 	  }
 	}`
 
-	// cloudPypiHostedBody is a PyPI hosted repository as Nexus Repository Cloud returns it: storage
+	// cloudPypiHostedBody is a PyPI hosted repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName.
 	cloudPypiHostedBody = `{
 	  "name" : "example-pypi-hosted",
@@ -73,7 +73,7 @@ const (
 	  }
 	}`
 
-	// cloudPypiProxyBody is a PyPI proxy repository as Nexus Repository Cloud returns it: storage
+	// cloudPypiProxyBody is a PyPI proxy repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName, httpClient.authentication has no preemptive, pypi has the deprecated
 	// removeQuarantinedVersions and a suffix but no indexPath, and the inline firewall mode is PCCS.
 	cloudPypiProxyBody = `{
@@ -134,7 +134,7 @@ const (
 	  "httpClient" : { "blocked" : false, "autoBlock" : true }
 	}`
 
-	// cloudPypiGroupRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudPypiGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudPypiGroupFromState: no blobStoreName, no writePolicy.
 	cloudPypiGroupRequestBody = `{
 		"name": "example-pypi-group",
@@ -143,7 +143,7 @@ const (
 		"group": {"memberNames": ["example-pypi-hosted", "example-pypi-proxy"], "writableMember": "example-pypi-hosted"}
 	}`
 
-	// cloudPypiHostedRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudPypiHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudPypiHostedFromState: no blobStoreName.
 	cloudPypiHostedRequestBody = `{
 		"name": "example-pypi-hosted",
@@ -153,7 +153,7 @@ const (
 		"component": {"proprietaryComponents": true}
 	}`
 
-	// cloudPypiProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudPypiProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudPypiProxyFromState with the PCCS firewall mode: no blobStoreName, writePolicy,
 	// pypi.removeQuarantined or pypi.indexPath, routingRule sent as routingRuleName, and
 	// preemptive kept, as the Cloud PyPI proxy request accepts it.

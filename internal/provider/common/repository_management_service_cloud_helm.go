@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Helm group, hosted and proxy repositories on Nexus Repository Cloud, following
+// Helm group, hosted and proxy repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go. As on the V397 adapter, a proxy request's
 // routingRule is sent as routingRuleName. A read has no blob store name (see
 // IsAbsentBlobStoreName). Fields the Cloud API does not have, dropped on write and left empty

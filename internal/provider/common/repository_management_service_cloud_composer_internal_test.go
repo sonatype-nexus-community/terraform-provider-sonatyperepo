@@ -33,7 +33,7 @@ const (
 	cloudComposerProxyPath     = "/service/rest/v1/repositories/composer/proxy"
 	cloudComposerProxyRepoPath = cloudComposerProxyPath + "/example-proxy"
 
-	// cloudComposerProxyBody is a Composer proxy repository shaped like a Nexus Repository Cloud
+	// cloudComposerProxyBody is a Composer proxy repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName, and authentication has no preemptive.
 	cloudComposerProxyBody = `{
 	  "name" : "example-proxy",
@@ -73,7 +73,7 @@ const (
 	  }
 	}`
 
-	// cloudComposerProxyRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudComposerProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Composer proxy repository in cloudComposerProxyBody: the routing rule as routingRuleName,
 	// the firewall mode as firewall.mode, and no blobStoreName, writePolicy or preemptive.
 	cloudComposerProxyRequestBody = `{

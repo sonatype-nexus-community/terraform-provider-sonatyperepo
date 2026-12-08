@@ -33,7 +33,7 @@ const (
 	cloudCondaProxyPath     = "/service/rest/v1/repositories/conda/proxy"
 	cloudCondaProxyRepoPath = cloudCondaProxyPath + "/example-proxy"
 
-	// cloudCondaProxyBody is a Conda proxy repository shaped like a Nexus Repository Cloud
+	// cloudCondaProxyBody is a Conda proxy repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName. Unlike most proxy formats, Conda authentication
 	// keeps preemptive on Cloud.
 	cloudCondaProxyBody = `{
@@ -75,7 +75,7 @@ const (
 	  }
 	}`
 
-	// cloudCondaProxyRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudCondaProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Conda proxy repository in cloudCondaProxyBody: the routing rule as routingRuleName, the
 	// firewall mode as firewall.mode, preemptive, and no blobStoreName or writePolicy.
 	cloudCondaProxyRequestBody = `{

@@ -51,7 +51,7 @@ type Services struct {
 	// ServiceAccountTokens only exists from NXRM 3.97.0; older servers get an adapter that returns an error.
 	ServiceAccountTokens ServiceAccountTokenService
 
-	// CloudUsers only exists on Nexus Repository Cloud, and only NewServicesCloud sets it. It is nil outside Cloud
+	// CloudUsers only exists on Sonatype Nexus Repository Cloud, and only NewServicesCloud sets it. It is nil outside Cloud
 	// mode, so only Cloud-only resources and data sources may use it, after checking it with
 	// FailIfCloudServiceUnavailable.
 	CloudUsers CloudUserService
@@ -148,7 +148,7 @@ func NewServices(version SystemVersion, clientV382 *sonatyperepoV382.APIClient, 
 	}
 }
 
-// NewServicesCloud resolves domain services for Nexus Repository Cloud, which has its own API
+// NewServicesCloud resolves domain services for Sonatype Nexus Repository Cloud, which has its own API
 // client instead of one of the on-premise generations above, and so is never chosen by version.
 // The provider uses it whenever it runs in Cloud mode.
 //

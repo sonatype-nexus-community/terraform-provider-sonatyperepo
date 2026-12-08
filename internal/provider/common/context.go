@@ -41,7 +41,7 @@ func WithAuthContext(ctx context.Context, authCtx *AuthContext) context.Context 
 }
 
 // WithAuth adds authentication directly from BasicAuth. The generated V382, V395 and V397
-// clients, and the Nexus Repository Cloud client, each define their own private contextKey
+// clients, and the Sonatype Nexus Repository Cloud client, each define their own private contextKey
 // type with the same underlying value ("basic"), but context.Value lookups compare dynamic
 // type as well as value, so a key from one client's package never matches a value stored
 // under another's. Every key is set here so a single context works with whichever client's

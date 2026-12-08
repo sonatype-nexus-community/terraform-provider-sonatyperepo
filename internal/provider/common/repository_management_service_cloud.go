@@ -32,7 +32,7 @@ import (
 
 const (
 	// CLOUD_ABSENT_BLOB_STORE_NAME is the BlobStoreName of every V382 storage attribute read from
-	// Nexus Repository Cloud. The Cloud API has no blob store API, and its repositories have no
+	// Sonatype Nexus Repository Cloud. The Cloud API has no blob store API, and its repositories have no
 	// storage.blobStoreName at all; see cloudReadBridge. The empty string is used because it can
 	// never be mistaken for a real blob store (Nexus Repository always reports the blob store a
 	// repository uses, and a blob store name cannot be empty), and because it is what a null
@@ -46,11 +46,11 @@ const (
 
 // errCloudNotYetImplemented is wrapped by every RepositoryManagementService method the Cloud
 // adapter does not implement yet, so callers and tests can recognise it with errors.Is.
-var errCloudNotYetImplemented = errors.New("not yet implemented for Nexus Repository Cloud")
+var errCloudNotYetImplemented = errors.New("not yet implemented for Sonatype Nexus Repository Cloud")
 
 // errCloudNoRepositoryInResponse is the error of a Get method of the Cloud adapter whose request
 // succeeded with a response that has no body (see cloudRepositoryRead).
-var errCloudNoRepositoryInResponse = errors.New("the response from Nexus Repository Cloud has no repository in its body")
+var errCloudNoRepositoryInResponse = errors.New("the response from Sonatype Nexus Repository Cloud has no repository in its body")
 
 // cloudRepositoryRead passes through what a Cloud client repository Get call returned, except that
 // a call that succeeded without a repository fails with errCloudNoRepositoryInResponse. The Cloud
@@ -69,7 +69,7 @@ func cloudRepositoryRead[T any](apiCloud *T, httpResponse *http.Response, err er
 // format, which are deleted as each format is implemented.
 var _ RepositoryManagementService = (*repositoryManagementServiceCloud)(nil)
 
-// repositoryManagementServiceCloud implements RepositoryManagementService against the Nexus
+// repositoryManagementServiceCloud implements RepositoryManagementService against the Sonatype Nexus
 // Repository Cloud API client. Like the V395 and V397 adapters, it bridges to and from V382
 // shapes via JSON, because the internal/provider/model package's mapping methods are written in
 // terms of V382 types. Cloud differs from every on-premise generation in two ways that matter
@@ -103,14 +103,14 @@ func (s *repositoryManagementServiceCloud) ListRepositories(ctx context.Context)
 
 // cloudNotYetImplemented returns the error for a repository format and type the Cloud adapter
 // does not implement yet, for example "Alpine group repositories are not yet implemented for
-// Nexus Repository Cloud".
+// Sonatype Nexus Repository Cloud".
 func cloudNotYetImplemented(format string, repositoryType string) error {
 	return fmt.Errorf("%s %s repositories are %w", format, repositoryType, errCloudNotYetImplemented)
 }
 
 // IsAbsentBlobStoreName reports whether blobStoreName, as found on a V382 storage attribute
 // returned by RepositoryManagementService, means the repository has no blob store name: it
-// was read from Nexus Repository Cloud, whose API has no blob stores. The model layer should map
+// was read from Sonatype Nexus Repository Cloud, whose API has no blob stores. The model layer should map
 // such a value to a null blob_store_name rather than store it. On-premise reads never match,
 // because Nexus Repository always reports the blob store a repository uses.
 func IsAbsentBlobStoreName(blobStoreName string) bool {

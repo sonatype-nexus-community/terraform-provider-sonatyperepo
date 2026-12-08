@@ -50,7 +50,7 @@ func (r *blobStoreGroupResource) Metadata(_ context.Context, req resource.Metada
 	resp.TypeName = req.ProviderTypeName + "_blob_store_group"
 }
 
-// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
 func (r *blobStoreGroupResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotSupportedOnCloud("blob_store_group", req, resp)
 }

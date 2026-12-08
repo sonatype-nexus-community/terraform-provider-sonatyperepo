@@ -64,7 +64,7 @@ func TestStatusServiceCloudIsWritable(t *testing.T) {
 	}
 }
 
-// Nexus Repository Cloud has no cluster status checks endpoint, so ClusterNodeCount fails without
+// Sonatype Nexus Repository Cloud has no cluster status checks endpoint, so ClusterNodeCount fails without
 // calling the API, whatever the server would answer.
 func TestStatusServiceCloudClusterNodeCount(t *testing.T) {
 	for _, status := range []int{http.StatusOK, http.StatusNotFound} {

@@ -20,7 +20,7 @@ description: |-
   - [Bearer Token Authentication](#bearer-token-authentication)
 - [Repositories](#repositories)
   - [Blob Store Name](#blob-store-name)
-  - [Attributes Ignored on Nexus Repository Cloud](#attributes-ignored-on-nexus-repository-cloud)
+  - [Attributes Ignored on Sonatype Nexus Repository Cloud](#attributes-ignored-on-sonatype-nexus-repository-cloud)
 - [Users](#users)
   - [Managing the Roles of a User](#managing-the-roles-of-a-user)
   - [Reading Users](#reading-users)
@@ -28,10 +28,10 @@ description: |-
 - [Troubleshooting](#troubleshooting)
   - [The Provider Is Not in Cloud Mode](#the-provider-is-not-in-cloud-mode)
   - [Not Supported for Sonatype Nexus Repository Cloud](#not-supported-for-sonatype-nexus-repository-cloud)
-  - [Only Supported on Nexus Repository Cloud](#only-supported-on-nexus-repository-cloud)
-  - [Ignored on Nexus Repository Cloud](#ignored-on-nexus-repository-cloud)
+  - [Only Supported on Sonatype Nexus Repository Cloud](#only-supported-on-sonatype-nexus-repository-cloud)
+  - [Ignored on Sonatype Nexus Repository Cloud](#ignored-on-sonatype-nexus-repository-cloud)
   - [Missing Blob Store Name](#missing-blob-store-name)
-  - [Nexus Repository Cloud User Not Found](#nexus-repository-cloud-user-not-found)
+  - [Sonatype Nexus Repository Cloud User Not Found](#sonatype-nexus-repository-cloud-user-not-found)
   - [Other Messages](#other-messages)
 {{- /* cloudsupportdocs:end contents */}}
 
@@ -40,10 +40,10 @@ description: |-
 
 ## Overview
 
-The `sonatyperepo` provider works with Sonatype Nexus Repository Cloud as well as with self-hosted Sonatype Nexus Repository. When it connects to Nexus Repository Cloud, the provider runs in **Cloud mode**. In Cloud mode:
+The `sonatyperepo` provider works with Sonatype Nexus Repository Cloud as well as with self-hosted Sonatype Nexus Repository. When it connects to Sonatype Nexus Repository Cloud, the provider runs in **Cloud mode**. In Cloud mode:
 
-- The provider uses the Nexus Repository Cloud REST API, through its own Nexus Repository Cloud API client.
-- Resources and data sources that Nexus Repository Cloud does not support fail with a clear error (see [Supported and Not Supported](#supported-and-not-supported)).
+- The provider uses the Sonatype Nexus Repository Cloud REST API, through its own API client.
+- Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with a clear error (see [Supported and Not Supported](#supported-and-not-supported)).
 - Every repository format and type is supported. `storage.blob_store_name` and a few format-specific attributes are ignored, with a warning (see [Repositories](#repositories)).
 - Terraform does not create users. It manages the roles of users who already exist (see [Users](#users)).
 - The provider does not detect the version of Nexus Repository and does not check the cluster status (see [Version Handling](#version-handling)).
@@ -52,10 +52,10 @@ The provider turns Cloud mode on automatically when the host of `url` matches `*
 
 ## Supported and Not Supported
 
-The tables below list every resource and data source of the provider. They are generated from the Nexus Repository Cloud support registry in the provider, which also produces the errors described here.
+The tables below list every resource and data source of the provider. They are generated from the Sonatype Nexus Repository Cloud support registry in the provider, which also produces the errors described here.
 
-- **Supported**: in Cloud mode, the provider manages it through the Nexus Repository Cloud REST API.
-- **Supported (only on Nexus Repository Cloud)**: available only in Cloud mode. Outside Cloud mode it fails with the error _Only supported on Nexus Repository Cloud_.
+- **Supported**: in Cloud mode, the provider manages it through the Sonatype Nexus Repository Cloud REST API.
+- **Supported (only on Sonatype Nexus Repository Cloud)**: available only in Cloud mode. Outside Cloud mode it fails with the error _Only supported on Sonatype Nexus Repository Cloud_.
 - **Not supported**: in Cloud mode it fails with the error _Not supported for Sonatype Nexus Repository Cloud_, which names the type. A resource fails when Terraform plans it, before anything is applied, and a plan that destroys it is not refused. A data source fails when it is read, before any request is sent.
 - **Not supported (create and update)**: in Cloud mode, a plan that creates or updates the resource fails. A plan that leaves an existing resource unchanged, or destroys it, is not refused.
 
@@ -64,7 +64,7 @@ The documentation page of each Not supported resource and data source also carri
 {{/* cloudsupportdocs:begin support */ -}}
 ### Resources
 
-| Resource | Nexus Repository Cloud | Details |
+| Resource | Sonatype Nexus Repository Cloud | Details |
 |---|---|---|
 | `sonatyperepo_blob_store_acs` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_blob_store_file` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
@@ -85,7 +85,7 @@ The documentation page of each Not supported resource and data source also carri
 | `sonatyperepo_capability_webhook_global` | Supported |  |
 | `sonatyperepo_capability_webhook_repository` | Supported |  |
 | `sonatyperepo_cleanup_policy` | Supported |  |
-| `sonatyperepo_cloud_user_roles` | Supported (only on Nexus Repository Cloud) | Outside Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_cloud_user_roles` | Supported (only on Sonatype Nexus Repository Cloud) | Outside Cloud mode, a plan with this resource in the configuration fails. |
 | `sonatyperepo_content_selector` | Supported |  |
 | `sonatyperepo_privilege_application` | Supported |  |
 | `sonatyperepo_privilege_repository_admin` | Supported |  |
@@ -190,7 +190,7 @@ The documentation page of each Not supported resource and data source also carri
 
 ### Data Sources
 
-| Data Source | Nexus Repository Cloud | Details |
+| Data Source | Sonatype Nexus Repository Cloud | Details |
 |---|---|---|
 | `sonatyperepo_blob_store_acs` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_blob_store_file` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
@@ -198,8 +198,8 @@ The documentation page of each Not supported resource and data source also carri
 | `sonatyperepo_blob_store_s3` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_blob_stores` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_capabilities` | Supported |  |
-| `sonatyperepo_cloud_user` | Supported (only on Nexus Repository Cloud) | Outside Cloud mode, reading this data source fails. |
-| `sonatyperepo_cloud_users` | Supported (only on Nexus Repository Cloud) | Outside Cloud mode, reading this data source fails. |
+| `sonatyperepo_cloud_user` | Supported (only on Sonatype Nexus Repository Cloud) | Outside Cloud mode, reading this data source fails. |
+| `sonatyperepo_cloud_users` | Supported (only on Sonatype Nexus Repository Cloud) | Outside Cloud mode, reading this data source fails. |
 | `sonatyperepo_content_selector` | Supported |  |
 | `sonatyperepo_content_selectors` | Supported |  |
 | `sonatyperepo_privileges` | Supported |  |
@@ -258,7 +258,7 @@ provider "sonatyperepo" {
 
 ### Forcing Cloud Mode On or Off
 
-Set `cloud_mode` to `on` when you reach Nexus Repository Cloud through a host name that does not match `*.repo.sonatype.app`, for example a custom domain or a reverse proxy that you run:
+Set `cloud_mode` to `on` when you reach Sonatype Nexus Repository Cloud through a host name that does not match `*.repo.sonatype.app`, for example a custom domain or a reverse proxy that you run:
 
 ```terraform
 provider "sonatyperepo" {
@@ -291,7 +291,7 @@ provider "sonatyperepo" {
 
 ## Authentication
 
-Nexus Repository Cloud authenticates API clients, such as Terraform, with Service Account Tokens. See [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html) in the Sonatype documentation for how to create one. The provider can send a token in two ways, to Nexus Repository Cloud or to self-hosted Sonatype Nexus Repository.
+Sonatype Nexus Repository Cloud authenticates API clients, such as Terraform, with Service Account Tokens. See [Service Account Tokens](https://help.sonatype.com/en/service-account-tokens.html) in the Sonatype documentation for how to create one. The provider can send a token in two ways, to Sonatype Nexus Repository Cloud or to self-hosted Sonatype Nexus Repository.
 
 The service account needs the privileges for what Terraform manages (see _Required Privileges_ in the provider documentation). In Cloud mode it does not need `nx-metrics-all`, because the provider does not check the cluster status.
 
@@ -337,20 +337,20 @@ A bearer token cannot be combined with a username and password:
 
 ## Repositories
 
-Every repository format and type (hosted, proxy and group) is supported in Cloud mode, and the same configuration can be applied to self-hosted Sonatype Nexus Repository and to Nexus Repository Cloud. The differences are described below.
+Every repository format and type (hosted, proxy and group) is supported in Cloud mode, and the same configuration can be applied to self-hosted Sonatype Nexus Repository and to Sonatype Nexus Repository Cloud. The differences are described below.
 
 ### Blob Store Name
 
 `storage.blob_store_name` is optional in the schema of every repository resource:
 
 - **Self-hosted Sonatype Nexus Repository:** it is required. A plan for a repository whose `storage` block has no `blob_store_name` fails with the error *Missing blob_store_name*. This is checked when Terraform plans, so `terraform validate` does not report it.
-- **Nexus Repository Cloud:** there are no blob stores, so `blob_store_name` is ignored. A configured value is not sent, and the plan shows the warning _Ignored on Nexus Repository Cloud_ (`Blob stores do not exist on Nexus Repository Cloud; the value of storage.blob_store_name is ignored.`). Terraform state keeps the configured value, so the apply succeeds and the next plan shows no changes. If you leave `blob_store_name` out, or set it to `null`, there is no warning and state holds `null`. After `terraform import`, it is `null`.
+- **Sonatype Nexus Repository Cloud:** there are no blob stores, so `blob_store_name` is ignored. A configured value is not sent, and the plan shows the warning _Ignored on Sonatype Nexus Repository Cloud_ (`Blob stores do not exist on Sonatype Nexus Repository Cloud; the value of storage.blob_store_name is ignored.`). Terraform state keeps the configured value, so the apply succeeds and the next plan shows no changes. If you leave `blob_store_name` out, or set it to `null`, there is no warning and state holds `null`. After `terraform import`, it is `null`.
 
-To apply one configuration to both without the warning, set `blob_store_name` to `null` for Nexus Repository Cloud:
+To apply one configuration to both without the warning, set `blob_store_name` to `null` for Sonatype Nexus Repository Cloud:
 
 ```terraform
 variable "nexus_repository_cloud" {
-  description = "Whether this configuration is applied to Nexus Repository Cloud"
+  description = "Whether this configuration is applied to Sonatype Nexus Repository Cloud"
   type        = bool
   default     = false
 }
@@ -360,7 +360,7 @@ resource "sonatyperepo_repository_maven2_hosted" "releases" {
   online = true
 
   storage = {
-    # Required for self-hosted Sonatype Nexus Repository, ignored on Nexus Repository Cloud
+    # Required for self-hosted Sonatype Nexus Repository, ignored on Sonatype Nexus Repository Cloud
     blob_store_name                = var.nexus_repository_cloud ? null : "default"
     strict_content_type_validation = true
     write_policy                   = "ALLOW_ONCE"
@@ -373,7 +373,7 @@ resource "sonatyperepo_repository_maven2_hosted" "releases" {
 }
 ```
 
-### Attributes Ignored on Nexus Repository Cloud
+### Attributes Ignored on Sonatype Nexus Repository Cloud
 
 Sonatype Nexus Repository Cloud does not support the repository attributes below, or does not return them. In Cloud mode:
 
@@ -384,30 +384,30 @@ Sonatype Nexus Repository Cloud does not support the repository attributes below
 | `maven.content_disposition` | `sonatyperepo_repository_maven2_hosted`, `sonatyperepo_repository_maven2_proxy`, and the deprecated `sonatyperepo_repository_maven_hosted` and `sonatyperepo_repository_maven_proxy` | Ignored. Warning when set to a value other than the default, `ATTACHMENT`. |
 | `raw.content_disposition` | `sonatyperepo_repository_raw_hosted`, `sonatyperepo_repository_raw_proxy`, `sonatyperepo_repository_raw_group` | Ignored. The attribute is required and has no default, so a Raw repository always gets the warning. |
 | `http_client.authentication.preemptive` | Every proxy repository resource except Conda, Maven, PyPI and Terraform | Ignored. Warning when set to `true`. |
-| `http_client.authentication.preemptive` | `sonatyperepo_repository_pypi_proxy` | Sent to Nexus Repository Cloud, which does not return it. No warning. |
+| `http_client.authentication.preemptive` | `sonatyperepo_repository_pypi_proxy` | Sent to Sonatype Nexus Repository Cloud, which does not return it. No warning. |
 
 For the Maven and Terraform proxy repositories, `http_client.authentication.preemptive` works as on self-hosted Sonatype Nexus Repository.
 
-The warning has the summary _Ignored on Nexus Repository Cloud_, and says that the attribute is not supported on Nexus Repository Cloud and is ignored, and that its value is kept in Terraform state but has no effect on the repository.
+The warning has the summary _Ignored on Sonatype Nexus Repository Cloud_, and says that the attribute is not supported on Sonatype Nexus Repository Cloud and is ignored, and that its value is kept in Terraform state but has no effect on the repository.
 
-For `sonatyperepo_repository_conda_proxy`, `http_client.authentication.preemptive` behaves differently in the two modes. On self-hosted Sonatype Nexus Repository the attribute is deprecated and has no effect. In Cloud mode the value is sent to Nexus Repository Cloud and takes effect, and there is no _Ignored on Nexus Repository Cloud_ warning. When you set the attribute, Terraform still shows its deprecation warning in Cloud mode, which says that the attribute has no effect: that statement applies only to self-hosted Sonatype Nexus Repository.
+For `sonatyperepo_repository_conda_proxy`, `http_client.authentication.preemptive` behaves differently in the two modes. On self-hosted Sonatype Nexus Repository the attribute is deprecated and has no effect. In Cloud mode the value is sent to Sonatype Nexus Repository Cloud and takes effect, and there is no _Ignored on Sonatype Nexus Repository Cloud_ warning. When you set the attribute, Terraform still shows its deprecation warning in Cloud mode, which says that the attribute has no effect: that statement applies only to self-hosted Sonatype Nexus Repository.
 
-**Why state keeps the configured value:** Nexus Repository Cloud does not return these attributes. If the provider stored what it reads back, every apply that sets one would fail with _Provider produced inconsistent result after apply_, and every later plan would show a change. Instead, in Cloud mode, state holds the planned value after a create or update, and keeps its value when Terraform refreshes. A configuration that sets these attributes therefore applies, and then plans with no changes. Changing one of the values plans an update that has no effect on the repository.
+**Why state keeps the configured value:** Sonatype Nexus Repository Cloud does not return these attributes. If the provider stored what it reads back, every apply that sets one would fail with _Provider produced inconsistent result after apply_, and every later plan would show a change. Instead, in Cloud mode, state holds the planned value after a create or update, and keeps its value when Terraform refreshes. A configuration that sets these attributes therefore applies, and then plans with no changes. Changing one of the values plans an update that has no effect on the repository.
 
 **After `terraform import`:** `blob_store_name` is `null`, and `maven.content_disposition` and `http_client.authentication.preemptive` take their defaults. `docker.force_basic_auth` and `raw.content_disposition` have no default, so the first plan after an import can show a change to the value in your configuration. Applying it changes nothing on the repository.
 
 ## Users
 
-Nexus Repository Cloud users cannot be created with Terraform. Users are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must sign in at least once before Terraform can find them or manage their roles.
+Sonatype Nexus Repository Cloud users cannot be created with Terraform. Users are invited outside Terraform, through the Sonatype Nexus Repository Cloud UI or API, and must sign in at least once before Terraform can find them or manage their roles.
 
 - `sonatyperepo_user` creates and updates users of self-hosted Sonatype Nexus Repository. In Cloud mode, a plan that creates or updates it fails with _Not supported for Sonatype Nexus Repository Cloud_. A plan that leaves an existing `sonatyperepo_user` unchanged, or destroys it, is not refused.
 - The `sonatyperepo_users` data source lists users in Cloud mode, as on self-hosted Sonatype Nexus Repository.
-- `sonatyperepo_cloud_user_roles`, `sonatyperepo_cloud_user` and `sonatyperepo_cloud_users` are only for Nexus Repository Cloud. Outside Cloud mode they fail with _Only supported on Nexus Repository Cloud_.
+- `sonatyperepo_cloud_user_roles`, `sonatyperepo_cloud_user` and `sonatyperepo_cloud_users` are only for Sonatype Nexus Repository Cloud. Outside Cloud mode they fail with _Only supported on Sonatype Nexus Repository Cloud_.
 
 ### Managing the Roles of a User
 
-1. Invite the user through the Nexus Repository Cloud UI or API.
-2. The user signs in to Nexus Repository Cloud once.
+1. Invite the user through the Sonatype Nexus Repository Cloud UI or API.
+2. The user signs in to Sonatype Nexus Repository Cloud once.
 3. Manage the roles of the user with `sonatyperepo_cloud_user_roles`.
 
 ```terraform
@@ -418,16 +418,16 @@ resource "sonatyperepo_cloud_user_roles" "jane" {
 }
 ```
 
-- `realm` is `OAuth2Realm`. `user_id` is the user ID exactly as Nexus Repository Cloud reports it (see the `sonatyperepo_cloud_users` data source). Changing either manages a different user, so the resource is replaced.
-- `roles` is authoritative: it is the complete set of roles of the user. Applying it replaces every role the user has, including roles assigned outside Terraform, for example in the Nexus Repository Cloud UI. An empty set removes every role. Manage each user with no more than one `sonatyperepo_cloud_user_roles`.
+- `realm` is `OAuth2Realm`. `user_id` is the user ID exactly as Sonatype Nexus Repository Cloud reports it (see the `sonatyperepo_cloud_users` data source). Changing either manages a different user, so the resource is replaced.
+- `roles` is authoritative: it is the complete set of roles of the user. Applying it replaces every role the user has, including roles assigned outside Terraform, for example in the Sonatype Nexus Repository Cloud UI. An empty set removes every role. Manage each user with no more than one `sonatyperepo_cloud_user_roles`.
 - `status` is optional: `active`, `locked` or `disabled`. When set, Terraform sets the status of the user and reports a change made outside Terraform as drift. When not set, Terraform leaves the status unchanged and does not track it.
 - Destroying the resource removes every role from the user, but does not delete the user, and leaves their status unchanged.
 - Import it with the identifier `<realm>/<user_id>`, for example `terraform import sonatyperepo_cloud_user_roles.jane OAuth2Realm/jane.doe@example.com`. The status is not imported: set `status` in the configuration to manage it from the next apply.
-- Until the user has signed in, creating or reading the resource fails with _Nexus Repository Cloud user not found_. If the user is later deleted from Nexus Repository Cloud, reading the resource fails in the same way: remove it from the configuration and from the Terraform state (for example with `terraform state rm`).
+- Until the user has signed in, creating or reading the resource fails with _Sonatype Nexus Repository Cloud user not found_. If the user is later deleted from Sonatype Nexus Repository Cloud, reading the resource fails in the same way: remove it from the configuration and from the Terraform state (for example with `terraform state rm`).
 
 ### Reading Users
 
-- `sonatyperepo_cloud_user` reads one user by `realm` and `user_id`: their email address, first and last name, source, status, read-only flag, roles and external roles. It fails with _Nexus Repository Cloud user not found_ until the user has signed in.
+- `sonatyperepo_cloud_user` reads one user by `realm` and `user_id`: their email address, first and last name, source, status, read-only flag, roles and external roles. It fails with _Sonatype Nexus Repository Cloud user not found_ until the user has signed in.
 - `sonatyperepo_cloud_users` lists every user, with the same attributes. A user who has not signed in yet is not listed.
 
 ```terraform
@@ -443,23 +443,23 @@ output "cloud_user_ids" {
 With self-hosted Sonatype Nexus Repository, the provider reads the version from the _Server_ HTTP response header, or from `version_hint`, and uses the API client that matches that version. In Cloud mode:
 
 - The _Server_ header is not used, and `version_hint` is ignored. Setting `version_hint` gives the warning *version_hint is ignored in Cloud mode*: remove it from the provider configuration.
-- The provider always uses its Nexus Repository Cloud API client. Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its API can differ from that of any released self-hosted version.
+- The provider always uses its Sonatype Nexus Repository Cloud API client. Sonatype Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its API can differ from that of any released self-hosted version.
 - Provider features that depend on the version of self-hosted Sonatype Nexus Repository behave as for the newest self-hosted Pro version that the provider supports.
 - The cluster status check is skipped and a single node is assumed. `cluster_stabilisation_delay_ms` has no effect, and the `nx-metrics-all` privilege is not needed.
 - The writable status check (`GET /service/rest/v1/status/writable`) still runs when the provider is configured.
 
-Nexus Repository Cloud is not covered by the provider's CI acceptance tests, which run against released versions of self-hosted Sonatype Nexus Repository.
+Sonatype Nexus Repository Cloud is not covered by the provider's CI acceptance tests, which run against released versions of self-hosted Sonatype Nexus Repository.
 
 ## Troubleshooting
 
 ### The Provider Is Not in Cloud Mode
 
-If the provider connects to Nexus Repository Cloud with Cloud mode off, for example because you reach it through a host name that does not match `*.repo.sonatype.app`, it treats the server as self-hosted Sonatype Nexus Repository and fails. For example:
+If the provider connects to Sonatype Nexus Repository Cloud with Cloud mode off, for example because you reach it through a host name that does not match `*.repo.sonatype.app`, it treats the server as self-hosted Sonatype Nexus Repository and fails. For example:
 
 - _Unable to check Sonatype Nexus Repository Cluster Node Count_ when the provider is configured.
 - _Plan is not supported for Sonatype Nexus Repository Manager: 0.0.0-0 (PRO=false)_, because no version can be read from the _Server_ header.
 
-Check `url`, or force Cloud mode on with `cloud_mode = "on"` or `NXRM_CLOUD_MODE=on` (see [Forcing Cloud Mode On or Off](#forcing-cloud-mode-on-or-off)). Do not set `version_hint` for Nexus Repository Cloud. The `INFO` log line that starts with `Cloud mode is` says which mode the provider chose and why.
+Check `url`, or force Cloud mode on with `cloud_mode = "on"` or `NXRM_CLOUD_MODE=on` (see [Forcing Cloud Mode On or Off](#forcing-cloud-mode-on-or-off)). Do not set `version_hint` for Sonatype Nexus Repository Cloud. The `INFO` log line that starts with `Cloud mode is` says which mode the provider chose and why.
 
 ### Not Supported for Sonatype Nexus Repository Cloud
 
@@ -470,24 +470,24 @@ The error _Not supported for Sonatype Nexus Repository Cloud_ reads `sonatyperep
 - For `sonatyperepo_user`, only plans that create or update the user fail, and the error reads ``sonatyperepo_user is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration. Users cannot be created or updated with Terraform on Sonatype Nexus Repository Cloud. Use `sonatyperepo_cloud_user_roles` to manage the roles of existing users.`` (see [Users](#users)).
 - A Task resource is not supported when its Task type is not supported (see [Task Types](#task-types)).
 
-### Only Supported on Nexus Repository Cloud
+### Only Supported on Sonatype Nexus Repository Cloud
 
-The error _Only supported on Nexus Repository Cloud_ reads ``sonatyperepo_<type> is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration.`` It is reported for `sonatyperepo_cloud_user_roles`, `sonatyperepo_cloud_user` and `sonatyperepo_cloud_users` when Cloud mode is off. If the server is Nexus Repository Cloud, see [The Provider Is Not in Cloud Mode](#the-provider-is-not-in-cloud-mode).
+The error _Only supported on Sonatype Nexus Repository Cloud_ reads ``sonatyperepo_<type> is only supported on Sonatype Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration.`` It is reported for `sonatyperepo_cloud_user_roles`, `sonatyperepo_cloud_user` and `sonatyperepo_cloud_users` when Cloud mode is off. If the server is Sonatype Nexus Repository Cloud, see [The Provider Is Not in Cloud Mode](#the-provider-is-not-in-cloud-mode).
 
-### Ignored on Nexus Repository Cloud
+### Ignored on Sonatype Nexus Repository Cloud
 
-The warning _Ignored on Nexus Repository Cloud_ is reported in Cloud mode for a configured attribute that Nexus Repository Cloud does not support (see [Attributes Ignored on Nexus Repository Cloud](#attributes-ignored-on-nexus-repository-cloud)). It does not stop the plan or the apply, and is expected when one configuration is applied to both self-hosted Sonatype Nexus Repository and Nexus Repository Cloud. For `storage.blob_store_name`, set it to `null` on Nexus Repository Cloud to avoid the warning (see [Blob Store Name](#blob-store-name)).
+The warning _Ignored on Sonatype Nexus Repository Cloud_ is reported in Cloud mode for a configured attribute that Sonatype Nexus Repository Cloud does not support (see [Attributes Ignored on Sonatype Nexus Repository Cloud](#attributes-ignored-on-sonatype-nexus-repository-cloud)). It does not stop the plan or the apply, and is expected when one configuration is applied to both self-hosted Sonatype Nexus Repository and Sonatype Nexus Repository Cloud. For `storage.blob_store_name`, set it to `null` on Sonatype Nexus Repository Cloud to avoid the warning (see [Blob Store Name](#blob-store-name)).
 
 ### Missing Blob Store Name
 
-The error *Missing blob_store_name* reads `storage.blob_store_name is required for self-hosted Sonatype Nexus Repository: set it to the name of the Blob Store this Repository uses. It is optional only on Nexus Repository Cloud.` Cloud mode is off, and a repository has no `blob_store_name`. Set it, or, if the server is Nexus Repository Cloud, see [The Provider Is Not in Cloud Mode](#the-provider-is-not-in-cloud-mode).
+The error *Missing blob_store_name* reads `storage.blob_store_name is required for self-hosted Sonatype Nexus Repository: set it to the name of the Blob Store this Repository uses. It is optional only on Sonatype Nexus Repository Cloud.` Cloud mode is off, and a repository has no `blob_store_name`. Set it, or, if the server is Sonatype Nexus Repository Cloud, see [The Provider Is Not in Cloud Mode](#the-provider-is-not-in-cloud-mode).
 
-### Nexus Repository Cloud User Not Found
+### Sonatype Nexus Repository Cloud User Not Found
 
-The error _Nexus Repository Cloud user not found_ reads `No user "<user_id>" was found in realm "<realm>". ...`. Nexus Repository Cloud does not report that user:
+The error _Sonatype Nexus Repository Cloud user not found_ reads `No user "<user_id>" was found in realm "<realm>". ...`. Sonatype Nexus Repository Cloud does not report that user:
 
-- The user has not been invited, or has not signed in yet. Users are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must sign in at least once.
-- `realm` or `user_id` does not match what Nexus Repository Cloud reports. List the users with the `sonatyperepo_cloud_users` data source.
+- The user has not been invited, or has not signed in yet. Users are invited outside Terraform, through the Sonatype Nexus Repository Cloud UI or API, and must sign in at least once.
+- `realm` or `user_id` does not match what Sonatype Nexus Repository Cloud reports. List the users with the `sonatyperepo_cloud_users` data source.
 - The user has been deleted. Remove the `sonatyperepo_cloud_user_roles` resource from the configuration and from the Terraform state (for example with `terraform state rm`).
 
 ### Other Messages

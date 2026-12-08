@@ -38,7 +38,7 @@ const (
 	cloudOciProxyRepoPath  = cloudOciProxyPath + "/example-oci-proxy"
 )
 
-// OCI repositories shaped like Nexus Repository Cloud responses: storage has no blobStoreName
+// OCI repositories shaped like Sonatype Nexus Repository Cloud responses: storage has no blobStoreName
 // (and, for group and proxy, no writePolicy). Unlike Docker, oci keeps forceBasicAuth.
 const (
 	cloudOciGroupBody = `{
@@ -149,7 +149,7 @@ const (
 }`
 )
 
-// What the provider sends to Nexus Repository Cloud, both for the requests the oci*FromState
+// What the provider sends to Sonatype Nexus Repository Cloud, both for the requests the oci*FromState
 // functions build and for the bodies above read back: no blobStoreName, no group or proxy
 // writePolicy and no preemptive, with the routing rule as both routingRule and routingRuleName.
 const (

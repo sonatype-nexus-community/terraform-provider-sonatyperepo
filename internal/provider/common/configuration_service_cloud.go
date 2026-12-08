@@ -25,14 +25,14 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// The ConfigurationService methods whose API the Nexus Repository Cloud API does not have fail with
+// The ConfigurationService methods whose API the Sonatype Nexus Repository Cloud API does not have fail with
 // these errors, which wrap errCloudUnsupported.
 var (
 	errCloudEmailUnsupported = fmt.Errorf("email server configuration is %w", errCloudUnsupported)
 	errCloudLdapUnsupported  = fmt.Errorf("LDAP configuration is %w", errCloudUnsupported)
 )
 
-// configurationServiceCloud implements ConfigurationService against the Nexus Repository Cloud
+// configurationServiceCloud implements ConfigurationService against the Sonatype Nexus Repository Cloud
 // API client. Of the three APIs ConfigurationService covers, Cloud only has the IQ Connection
 // (Sonatype Repository Firewall) one:
 //   - Email and LDAP: the Cloud API has neither, so their methods return errCloudEmailUnsupported
@@ -51,7 +51,7 @@ type configurationServiceCloud struct {
 	client *sonatyperepoCloud.APIClient
 }
 
-// Email API - not available on Nexus Repository Cloud
+// Email API - not available on Sonatype Nexus Repository Cloud
 
 func (s *configurationServiceCloud) SetEmailConfiguration(_ context.Context, _ sonatyperepoV382.ApiEmailConfiguration) (*http.Response, error) {
 	return cloudUnsupportedResponse(), errCloudEmailUnsupported
@@ -65,7 +65,7 @@ func (s *configurationServiceCloud) DeleteEmailConfiguration(_ context.Context) 
 	return cloudUnsupportedResponse(), errCloudEmailUnsupported
 }
 
-// LDAP API - not available on Nexus Repository Cloud
+// LDAP API - not available on Sonatype Nexus Repository Cloud
 
 func (s *configurationServiceCloud) CreateLdapServer(_ context.Context, _ sonatyperepoV382.CreateLdapServerXo) (*http.Response, error) {
 	return cloudUnsupportedResponse(), errCloudLdapUnsupported

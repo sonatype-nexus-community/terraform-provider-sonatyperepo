@@ -26,13 +26,13 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// cloudGuideTemplate is the template of the Nexus Repository Cloud guide, relative to this package.
+// cloudGuideTemplate is the template of the Sonatype Nexus Repository Cloud guide, relative to this package.
 var cloudGuideTemplate = filepath.Join("..", "..", "..", "templates", "guides", "nexus-repository-cloud.md.tmpl")
 
 // cloudGuideIgnoredAttributesHeading starts the section of the guide that lists cloudIgnoredAttributes.
-const cloudGuideIgnoredAttributesHeading = "### Attributes Ignored on Nexus Repository Cloud\n"
+const cloudGuideIgnoredAttributesHeading = "### Attributes Ignored on Sonatype Nexus Repository Cloud\n"
 
-// TestCloudGuideListsCloudIgnoredAttributes fails when the table of attributes ignored on Nexus Repository Cloud in
+// TestCloudGuideListsCloudIgnoredAttributes fails when the table of attributes ignored on Sonatype Nexus Repository Cloud in
 // the guide does not have one row for each entry of cloudIgnoredAttributes, or when the guide does not quote the
 // blob_store_name messages as they are: update templates/guides/nexus-repository-cloud.md.tmpl.
 func TestCloudGuideListsCloudIgnoredAttributes(t *testing.T) {

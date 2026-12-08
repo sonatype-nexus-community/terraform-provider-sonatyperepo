@@ -57,7 +57,7 @@ func (d *cloudUsersDataSource) Schema(_ context.Context, req datasource.SchemaRe
 	attributes["user_id"] = schema.DataSourceComputedString("The user ID of the user.")
 
 	resp.Schema = tfschema.Schema{
-		MarkdownDescription: "Use this data source to list the users of Nexus Repository Cloud.\n\n" +
+		MarkdownDescription: "Use this data source to list the users of Sonatype Nexus Repository Cloud.\n\n" +
 			cloudOnlyNote + "\n\n" +
 			cloudEarlyAccessNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, they are not listed.",
@@ -83,7 +83,7 @@ func (d *cloudUsersDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	users, httpResponse, err := d.Services.CloudUsers.ListUsers(ctx)
 	if err != nil {
 		errors.HandleAPIError(
-			"Unable to list Nexus Repository Cloud users",
+			"Unable to list Sonatype Nexus Repository Cloud users",
 			&err,
 			httpResponse,
 			&resp.Diagnostics,

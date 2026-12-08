@@ -35,7 +35,7 @@ const (
 	cloudAlpineProxyPath  = "/service/rest/v1/repositories/alpine/proxy"
 
 	// cloudAlpineGroupBody, cloudAlpineHostedBody and cloudAlpineProxyBody are Alpine repositories
-	// shaped like Nexus Repository Cloud responses: storage has no blobStoreName, group and proxy
+	// shaped like Sonatype Nexus Repository Cloud responses: storage has no blobStoreName, group and proxy
 	// storage has no writePolicy, and the proxy's httpClient.authentication has no preemptive.
 	cloudAlpineGroupBody = `{
 	  "name" : "alpine-group",
@@ -117,7 +117,7 @@ const (
 	  "alpineSigning" : { "keypair" : "example-keypair" }
 	}`
 
-	// cloudAlpineGroupSent is what the provider sends to Nexus Repository Cloud for the Alpine group
+	// cloudAlpineGroupSent is what the provider sends to Sonatype Nexus Repository Cloud for the Alpine group
 	// repository in cloudAlpineGroupBody: no blobStoreName and no writePolicy.
 	cloudAlpineGroupSent = `{
 		"name": "alpine-group",

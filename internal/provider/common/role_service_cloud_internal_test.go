@@ -31,7 +31,7 @@ const (
 	cloudRolesPath = "/service/rest/v1/security/roles"
 	cloudRolePath  = cloudRolesPath + "/example-role"
 
-	// cloudRoleBody is a role shaped like a Nexus Repository Cloud response.
+	// cloudRoleBody is a role shaped like a Sonatype Nexus Repository Cloud response.
 	cloudRoleBody = `{
   "id" : "example-role",
   "source" : "default",
@@ -42,7 +42,7 @@ const (
   "roles" : [ "nx-anonymous" ]
 }`
 
-	// cloudRoleListBody is a role list shaped like a Nexus Repository Cloud response.
+	// cloudRoleListBody is a role list shaped like a Sonatype Nexus Repository Cloud response.
 	cloudRoleListBody = `[ {
   "id" : "nx-admin",
   "source" : "default",

@@ -187,7 +187,7 @@ func (r *systemConfigIqConnectionResource) Read(ctx context.Context, req resourc
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Keep the prior value of attributes Nexus Repository Cloud cannot set
+	// Keep the prior value of attributes Sonatype Nexus Repository Cloud cannot set
 	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.State, &resp.State)...)
 }
 
@@ -293,7 +293,7 @@ func (r *systemConfigIqConnectionResource) ImportState(ctx context.Context, req 
 
 	// Set the ID to a fixed value since this is a singleton resource
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("last_updated"), types.StringValue(time.Now().Format(time.RFC850)))...)
-	// Attributes Nexus Repository Cloud cannot set take their default, as a configuration without them plans. The
+	// Attributes Sonatype Nexus Repository Cloud cannot set take their default, as a configuration without them plans. The
 	// Read that follows the import keeps them.
 	resp.Diagnostics.Append(r.setCloudIgnoredAttributeDefaults(ctx, &resp.State)...)
 

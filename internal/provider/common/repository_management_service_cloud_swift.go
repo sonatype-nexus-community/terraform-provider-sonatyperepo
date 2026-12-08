@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Swift repositories on Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
+// Swift repositories on Sonatype Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
 // describes. RepositoryManagementService declares no Swift hosted methods, so Cloud's Swift hosted
 // API is not used. Gaps on Swift proxy:
 //   - The interface takes and returns no firewall mode for Swift proxy, as for the V397 adapter, so

@@ -31,7 +31,7 @@ const (
 	cloudContentSelectorsPath = "/service/rest/v1/security/content-selectors"
 	cloudContentSelectorPath  = cloudContentSelectorsPath + "/example-selector"
 
-	// cloudContentSelectorBody is a content selector shaped like a Nexus Repository Cloud response.
+	// cloudContentSelectorBody is a content selector shaped like a Sonatype Nexus Repository Cloud response.
 	cloudContentSelectorBody = `{
   "name" : "example-selector",
   "type" : "csel",

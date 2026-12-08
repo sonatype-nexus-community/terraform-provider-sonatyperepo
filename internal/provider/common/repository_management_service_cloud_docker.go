@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Docker group, hosted and proxy repositories on Nexus Repository Cloud, following
+// Docker group, hosted and proxy repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go: requests go through cloudWriteBridge, responses
 // through cloudReadBridge. Where Cloud's Docker API differs from the V382 types:
 //   - storage.blobStoreName is never sent, and a read has no blob store name (see

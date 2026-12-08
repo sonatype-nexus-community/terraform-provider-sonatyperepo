@@ -32,7 +32,7 @@ import (
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 )
 
-// TestNewServicesCloud guards which Nexus Repository Cloud adapter each service has. Every
+// TestNewServicesCloud guards which Sonatype Nexus Repository Cloud adapter each service has. Every
 // Services field must be listed here, so a service added to Services fails this test until it
 // is classified for Cloud. No field may be nil: a service whose API Cloud does not have still
 // gets an adapter (see services_cloud_unsupported.go).
@@ -73,11 +73,11 @@ func TestNewServicesCloud(t *testing.T) {
 	}
 	for i := 0; i < servicesType.NumField(); i++ {
 		name := servicesType.Field(i).Name
-		require.True(t, classified[name], "Services.%s is not classified for Nexus Repository Cloud", name)
+		require.True(t, classified[name], "Services.%s is not classified for Sonatype Nexus Repository Cloud", name)
 		delete(classified, name)
 
 		field := services.Field(i)
-		require.False(t, field.IsNil(), "Services.%s must not be nil for Nexus Repository Cloud", name)
+		require.False(t, field.IsNil(), "Services.%s must not be nil for Sonatype Nexus Repository Cloud", name)
 		assert.IsType(t, expected[name], field.Interface(), "Services.%s", name)
 	}
 	assert.Empty(t, classified, "classified services that Services does not have")
@@ -113,7 +113,7 @@ func callCloudServiceMethod(service reflect.Value, method string, args []reflect
 }
 
 // callCloudServiceMethods calls every method of every NewServicesCloud service, each against
-// its own fake Nexus Repository Cloud server that answers 404, with zero arguments (see
+// its own fake Sonatype Nexus Repository Cloud server that answers 404, with zero arguments (see
 // cloudTestArgument). The result is keyed by service, then method name.
 func callCloudServiceMethods(t *testing.T) map[string]map[string]cloudServiceMethodCall {
 	t.Helper()
@@ -147,7 +147,7 @@ func callCloudServiceMethods(t *testing.T) map[string]map[string]cloudServiceMet
 	return calls
 }
 
-// TestCloudUnsupportedMethods checks every service method that Nexus Repository Cloud has no API
+// TestCloudUnsupportedMethods checks every service method that Sonatype Nexus Repository Cloud has no API
 // for, whichever adapter it is on: it fails with an error wrapping errCloudUnsupported, sends no
 // request, and returns a non-nil *http.Response, so a caller that reads the status code of the
 // failed call cannot dereference nil. It also pins which methods are unsupported, so a service
@@ -192,7 +192,7 @@ func TestCloudUnsupportedMethods(t *testing.T) {
 		}
 		sort.Strings(unsupported)
 		sort.Strings(partly[service])
-		assert.Equal(t, partly[service], unsupported, "the methods of Services.%s that are unsupported on Nexus Repository Cloud", service)
+		assert.Equal(t, partly[service], unsupported, "the methods of Services.%s that are unsupported on Sonatype Nexus Repository Cloud", service)
 	}
 }
 
@@ -287,12 +287,12 @@ func cloudServicesUsedByDataSource(typeName string) []string {
 	}[typeName]
 }
 
-// cloudServiceExemptions are the resources supported on Nexus Repository Cloud that do not use
+// cloudServiceExemptions are the resources supported on Sonatype Nexus Repository Cloud that do not use
 // a service, with the reason. Every such resource uses one at present.
 var cloudServiceExemptions = map[string]string{}
 
 // TestCloudSupportedTypesHaveCloudServices checks, for every resource and data source that the
-// Nexus Repository Cloud support registry lets run on Cloud (Supported, or OnlyCreateAndUpdate,
+// Sonatype Nexus Repository Cloud support registry lets run on Cloud (Supported, or OnlyCreateAndUpdate,
 // which still reads and deletes), that each service it uses has a Cloud adapter with at least
 // one method that calls the Cloud API. A type that uses no service must be exempted with a
 // reason in cloudServiceExemptions.
@@ -309,7 +309,7 @@ func TestCloudSupportedTypesHaveCloudServices(t *testing.T) {
 
 	check := func(t *testing.T, typeName string, support CloudSupport, services []string) {
 		if !support.Supported && !support.OnlyCreateAndUpdate {
-			assert.NotContains(t, cloudServiceExemptions, typeName, "only a type that runs on Nexus Repository Cloud needs an exemption")
+			assert.NotContains(t, cloudServiceExemptions, typeName, "only a type that runs on Sonatype Nexus Repository Cloud needs an exemption")
 			return
 		}
 		if reason, ok := cloudServiceExemptions[typeName]; ok {
@@ -320,7 +320,7 @@ func TestCloudSupportedTypesHaveCloudServices(t *testing.T) {
 		require.NotEmpty(t, services, "list the services sonatyperepo_%s uses, or exempt it with a reason", typeName)
 		for _, service := range services {
 			require.Contains(t, calls, service, "Services.%s does not exist", service)
-			assert.True(t, usesCloudAPI(service), "sonatyperepo_%s runs on Nexus Repository Cloud but Services.%s has no Cloud API", typeName, service)
+			assert.True(t, usesCloudAPI(service), "sonatyperepo_%s runs on Sonatype Nexus Repository Cloud but Services.%s has no Cloud API", typeName, service)
 		}
 	}
 
@@ -336,6 +336,6 @@ func TestCloudSupportedTypesHaveCloudServices(t *testing.T) {
 	}
 	for typeName := range cloudServiceExemptions {
 		_, ok := CloudSupportForResource(typeName)
-		assert.True(t, ok, "exempted resource %s is not in the Nexus Repository Cloud support registry", typeName)
+		assert.True(t, ok, "exempted resource %s is not in the Sonatype Nexus Repository Cloud support registry", typeName)
 	}
 }

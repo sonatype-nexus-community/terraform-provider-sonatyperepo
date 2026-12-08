@@ -143,7 +143,7 @@ func TestRepositoryModifyPlanBlobStoreName(t *testing.T) {
 				if tt.wantWarning {
 					require.Equal(t, 1, diags.WarningsCount(), "%v", diags)
 					assert.Equal(t, CLOUD_IGNORED_SUMMARY, diags.Warnings()[0].Summary())
-					assert.Contains(t, diags.Warnings()[0].Detail(), "Blob stores do not exist on Nexus Repository Cloud")
+					assert.Contains(t, diags.Warnings()[0].Detail(), "Blob stores do not exist on Sonatype Nexus Repository Cloud")
 					assertDiagnosticPath(t, diags.Warnings()[0], pathBlobStoreName)
 				} else {
 					assert.Zero(t, diags.WarningsCount(), "%v", diags)
@@ -153,7 +153,7 @@ func TestRepositoryModifyPlanBlobStoreName(t *testing.T) {
 	}
 }
 
-// TestRepositoryModifyPlanCloudIgnoredAttributes checks the warning for a configured attribute that Nexus
+// TestRepositoryModifyPlanCloudIgnoredAttributes checks the warning for a configured attribute that Sonatype Nexus
 // Repository Cloud ignores: only in Cloud mode, and only for a value other than the default.
 func TestRepositoryModifyPlanCloudIgnoredAttributes(t *testing.T) {
 	tests := []struct {
@@ -249,7 +249,7 @@ func TestRepositoryModifyPlanCloudIgnoredAttributes(t *testing.T) {
 				}
 				require.Equal(t, 1, diags.WarningsCount(), "%v", diags)
 				assert.Equal(t, CLOUD_IGNORED_SUMMARY, diags.Warnings()[0].Summary())
-				assert.Contains(t, diags.Warnings()[0].Detail(), "is not supported on Nexus Repository Cloud and is ignored")
+				assert.Contains(t, diags.Warnings()[0].Detail(), "is not supported on Sonatype Nexus Repository Cloud and is ignored")
 				assertDiagnosticPath(t, diags.Warnings()[0], tt.wantWarning)
 			})
 		}

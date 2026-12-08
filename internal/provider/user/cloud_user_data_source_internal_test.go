@@ -36,7 +36,7 @@ import (
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// fullCloudUser is a user with every field that Nexus Repository Cloud reports.
+// fullCloudUser is a user with every field that Sonatype Nexus Repository Cloud reports.
 func fullCloudUser() *sonatyperepo.ApiUser {
 	user := existingCloudUser()
 	firstName, lastName, emailAddress, readOnly := "Jane", "Doe", testCloudUserId, false
@@ -95,14 +95,14 @@ func TestCloudUserDataSourceRead(t *testing.T) {
 			expectCalls:   []string{"GetUser OAuth2Realm jane.doe@example.com"},
 			expectSummary: cloudUserNotFoundSummary,
 			expectDetail: `No user "jane.doe@example.com" was found in realm "OAuth2Realm". Users are invited outside Terraform, through the ` +
-				"Nexus Repository Cloud UI or API, and the user must have signed in at least once before Terraform can read them.",
+				"Sonatype Nexus Repository Cloud UI or API, and the user must have signed in at least once before Terraform can read them.",
 		},
 		{
 			name:          "the users API fails",
 			cloud:         true,
 			service:       &fakeCloudUserService{userErr: errors.New("boom")},
 			expectCalls:   []string{"GetUser OAuth2Realm jane.doe@example.com"},
-			expectSummary: "Unable to read Nexus Repository Cloud user",
+			expectSummary: "Unable to read Sonatype Nexus Repository Cloud user",
 		},
 		{
 			name:          "outside Cloud mode",
@@ -224,7 +224,7 @@ func TestCloudUsersDataSourceRead(t *testing.T) {
 			cloud:         true,
 			service:       &fakeCloudUserService{userErr: errors.New("boom")},
 			expectCalls:   []string{"ListUsers"},
-			expectSummary: "Unable to list Nexus Repository Cloud users",
+			expectSummary: "Unable to list Sonatype Nexus Repository Cloud users",
 		},
 		{
 			name:          "outside Cloud mode",

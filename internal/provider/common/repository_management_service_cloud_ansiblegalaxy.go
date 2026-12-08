@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Ansible Galaxy repositories on Nexus Repository Cloud, following
+// Ansible Galaxy repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go. Where the Cloud API differs from the V382 shapes:
 //   - Reads have no blob store name (see IsAbsentBlobStoreName).
 //   - Group and proxy storage has no writePolicy, and proxy httpClient.authentication has no

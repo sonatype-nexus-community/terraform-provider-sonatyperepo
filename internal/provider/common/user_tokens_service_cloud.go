@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// userTokensServiceCloud implements UserTokensService against the Nexus Repository Cloud API
+// userTokensServiceCloud implements UserTokensService against the Sonatype Nexus Repository Cloud API
 // client. Requests/responses are bridged to/from V382 shapes via JSON, as the V395 and V397
 // adapters do. Cloud's UserTokensApiModel has the same fields as V382's.
 type userTokensServiceCloud struct {
@@ -67,7 +67,7 @@ func (s *userTokensServiceCloud) SetServiceStatus(ctx context.Context, body sona
 	return &v382Response, httpResponse, nil
 }
 
-// NewUserTokensServiceCloud creates a Nexus Repository Cloud UserTokensService adapter.
+// NewUserTokensServiceCloud creates a Sonatype Nexus Repository Cloud UserTokensService adapter.
 func NewUserTokensServiceCloud(client *sonatyperepoCloud.APIClient) UserTokensService {
 	return &userTokensServiceCloud{client: client}
 }

@@ -36,7 +36,7 @@ const (
 	// cloudTaskStartDate is 2026-12-06T01:00:00Z, the startDate of cloudTaskBody, in Unix seconds.
 	cloudTaskStartDate int64 = 1796518800
 
-	// cloudTaskBody is a task shaped like a Nexus Repository Cloud Tasks API response, including
+	// cloudTaskBody is a task shaped like a Sonatype Nexus Repository Cloud Tasks API response, including
 	// the read-only fields (typeName, message, currentState, lastRun, lastRunResult, nextRun) the
 	// provider does not use.
 	cloudTaskBody = `{
@@ -62,7 +62,7 @@ const (
   }
 }`
 
-	// cloudTaskListBody is a task list as the Nexus Repository Cloud Tasks API returns it: a page
+	// cloudTaskListBody is a task list as the Sonatype Nexus Repository Cloud Tasks API returns it: a page
 	// with items and no continuation token. The second task uses a cron schedule.
 	cloudTaskListBody = `{
   "items" : [ ` + cloudTaskBody + `, {
@@ -104,7 +104,7 @@ const (
 	}`
 )
 
-// newCloudTaskTestService returns a Cloud task adapter pointed at the fake Nexus Repository Cloud
+// newCloudTaskTestService returns a Cloud task adapter pointed at the fake Sonatype Nexus Repository Cloud
 // server of newCloudRepositoryTestService.
 func newCloudTaskTestService(t *testing.T, respond func(r cloudRequest) (int, string)) (*taskServiceCloud, *cloudTestServer) {
 	t.Helper()

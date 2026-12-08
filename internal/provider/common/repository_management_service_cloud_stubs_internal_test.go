@@ -35,9 +35,9 @@ func TestCloudNotYetImplemented(t *testing.T) {
 		repositoryType string
 		expected       string
 	}{
-		{"Alpine", "group", "Alpine group repositories are not yet implemented for Nexus Repository Cloud"},
-		{"Maven", "proxy", "Maven proxy repositories are not yet implemented for Nexus Repository Cloud"},
-		{"Git LFS", "hosted", "Git LFS hosted repositories are not yet implemented for Nexus Repository Cloud"},
+		{"Alpine", "group", "Alpine group repositories are not yet implemented for Sonatype Nexus Repository Cloud"},
+		{"Maven", "proxy", "Maven proxy repositories are not yet implemented for Sonatype Nexus Repository Cloud"},
+		{"Git LFS", "hosted", "Git LFS hosted repositories are not yet implemented for Sonatype Nexus Repository Cloud"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.expected, func(t *testing.T) {
@@ -62,7 +62,7 @@ func TestRepositoryManagementServiceCloudMethods(t *testing.T) {
 	}
 
 	// implementedFormats are the formats whose every group, hosted and proxy method is
-	// implemented for Nexus Repository Cloud, named as in the RepositoryManagementService methods.
+	// implemented for Sonatype Nexus Repository Cloud, named as in the RepositoryManagementService methods.
 	implementedFormats := []string{
 		"Alpine", "Ansiblegalaxy", "Apt", "Cargo", "Cocoapods",
 		"Composer", "Conan", "Conda", "Docker", "Gitlfs", "Go", "Helm", "Huggingface", "Maven",

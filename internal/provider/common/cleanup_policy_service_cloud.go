@@ -28,7 +28,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// cleanupPolicyServiceCloud implements CleanupPolicyService against the Nexus Repository Cloud
+// cleanupPolicyServiceCloud implements CleanupPolicyService against the Sonatype Nexus Repository Cloud
 // API client. The Cloud cleanup policies API has the same operations and fields as V397's,
 // including the 'repositories' field V382 does not have, so this adapter works like the V397
 // one: requests are bridged into the Cloud shape, which never sends 'repositories' (on update,

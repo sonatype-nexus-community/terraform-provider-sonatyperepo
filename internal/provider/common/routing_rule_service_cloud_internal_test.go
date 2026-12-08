@@ -32,7 +32,7 @@ const (
 	cloudRoutingRulesPath = "/service/rest/v1/routing-rules"
 	cloudRoutingRulePath  = cloudRoutingRulesPath + "/example-rule"
 
-	// cloudRoutingRuleBody is a routing rule as Nexus Repository Cloud returns it, including
+	// cloudRoutingRuleBody is a routing rule as Sonatype Nexus Repository Cloud returns it, including
 	// includeQueryParameters, which V382 does not have.
 	cloudRoutingRuleBody = `{
   "name" : "example-rule",
@@ -42,7 +42,7 @@ const (
   "includeQueryParameters" : false
 }`
 
-	// cloudRoutingRuleListBody is a routing rule list as Nexus Repository Cloud returns it.
+	// cloudRoutingRuleListBody is a routing rule list as Sonatype Nexus Repository Cloud returns it.
 	cloudRoutingRuleListBody = `[ ` + cloudRoutingRuleBody + `, {
   "name" : "example-block",
   "description" : "",
@@ -51,7 +51,7 @@ const (
   "includeQueryParameters" : true
 } ]`
 
-	// cloudRoutingRuleRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudRoutingRuleRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// routing rule in cloudRoutingRuleBody: no includeQueryParameters.
 	cloudRoutingRuleRequestBody = `{
 		"name": "example-rule",
@@ -61,7 +61,7 @@ const (
 	}`
 )
 
-// newCloudRoutingRuleTestService returns a Cloud routing rule adapter pointed at a fake Nexus
+// newCloudRoutingRuleTestService returns a Cloud routing rule adapter pointed at a fake Sonatype Nexus
 // Repository Cloud server, set up as newCloudRepositoryTestService sets one up.
 func newCloudRoutingRuleTestService(t *testing.T, respond func(r cloudRequest) (int, string)) (*routingRuleServiceCloud, *cloudTestServer) {
 	t.Helper()

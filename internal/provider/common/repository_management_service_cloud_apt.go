@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// APT repositories on Nexus Repository Cloud, following repository_management_service_cloud_maven.go.
+// APT repositories on Sonatype Nexus Repository Cloud, following repository_management_service_cloud_maven.go.
 // APT has no group type, on Cloud or in RepositoryManagementService. Where the Cloud API differs
 // from the V382 shapes:
 //   - Reads have no blob store name (see IsAbsentBlobStoreName).

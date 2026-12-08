@@ -31,7 +31,7 @@ const (
 	cloudP2ProxyPath     = "/service/rest/v1/repositories/p2/proxy"
 	cloudP2ProxyRepoPath = cloudP2ProxyPath + "/example-p2-proxy"
 
-	// cloudP2ProxyBody is a P2 proxy repository as Nexus Repository Cloud returns it: storage has
+	// cloudP2ProxyBody is a P2 proxy repository as Sonatype Nexus Repository Cloud returns it: storage has
 	// no blobStoreName, httpClient.authentication has no preemptive, and it has an inline firewall
 	// mode, which RepositoryManagementService does not return for P2.
 	cloudP2ProxyBody = `{
@@ -90,7 +90,7 @@ const (
 	  "httpClient" : { "blocked" : false, "autoBlock" : true }
 	}`
 
-	// cloudP2ProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudP2ProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudP2ProxyFromState: no blobStoreName, writePolicy, preemptive or firewall, and
 	// routingRule sent as routingRuleName.
 	cloudP2ProxyRequestBody = `{

@@ -3,21 +3,21 @@
 page_title: "sonatyperepo_cloud_users Data Source - sonatyperepo"
 subcategory: ""
 description: |-
-  Use this data source to list the users of Nexus Repository Cloud.
-  Only supported on Nexus Repository Cloud. Outside Cloud mode (see cloud_mode in the provider configuration) it fails with an error.
+  Use this data source to list the users of Sonatype Nexus Repository Cloud.
+  Only supported on Sonatype Nexus Repository Cloud. Outside Cloud mode (see cloud_mode in the provider configuration) it fails with an error.
   ~> Early Access: support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
-  Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
+  Terraform does not create Sonatype Nexus Repository Cloud users. They are invited outside Terraform, through the Sonatype Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
 ---
 
 # sonatyperepo_cloud_users (Data Source)
 
-Use this data source to list the users of Nexus Repository Cloud.
+Use this data source to list the users of Sonatype Nexus Repository Cloud.
 
-**Only supported on Nexus Repository Cloud.** Outside Cloud mode (see `cloud_mode` in the provider configuration) it fails with an error.
+**Only supported on Sonatype Nexus Repository Cloud.** Outside Cloud mode (see `cloud_mode` in the provider configuration) it fails with an error.
 
 ~> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
 
-Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
+Terraform does not create Sonatype Nexus Repository Cloud users. They are invited outside Terraform, through the Sonatype Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find them or manage their roles. Until then, they are not listed.
 
 ## Example Usage
 
@@ -42,11 +42,11 @@ output "users" {
 Read-Only:
 
 - `email_address` (String) The email address of the user.
-- `external_roles` (Set of String) The roles the user has from an external source. These cannot be changed in Nexus Repository Cloud.
+- `external_roles` (Set of String) The roles the user has from an external source. These cannot be changed in Sonatype Nexus Repository Cloud.
 - `first_name` (String) The first name of the user.
 - `last_name` (String) The last name of the user.
-- `read_only` (Boolean) Whether Nexus Repository Cloud reports the user as read-only.
-- `roles` (Set of String) The roles assigned to the user in Nexus Repository Cloud. Manage them with the `sonatyperepo_cloud_user_roles` resource.
-- `source` (String) The user source that Nexus Repository Cloud reports for the user, for example `OAuth2` for users in the `OAuth2Realm` realm.
+- `read_only` (Boolean) Whether Sonatype Nexus Repository Cloud reports the user as read-only.
+- `roles` (Set of String) The roles assigned to the user in Sonatype Nexus Repository Cloud. Manage them with the `sonatyperepo_cloud_user_roles` resource.
+- `source` (String) The user source that Sonatype Nexus Repository Cloud reports for the user, for example `OAuth2` for users in the `OAuth2Realm` realm.
 - `status` (String) The status of the user: one of `active`, `locked`, `disabled`, `changepassword`. Manage it with the `status` attribute of the `sonatyperepo_cloud_user_roles` resource.
 - `user_id` (String) The user ID of the user.

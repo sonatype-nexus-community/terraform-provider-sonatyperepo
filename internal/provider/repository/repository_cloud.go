@@ -43,11 +43,11 @@ const (
 	BLOB_STORE_NAME_REQUIRED_SUMMARY = "Missing blob_store_name"
 	// BLOB_STORE_NAME_REQUIRED_DETAIL is the detail of that error.
 	BLOB_STORE_NAME_REQUIRED_DETAIL = "storage.blob_store_name is required for self-hosted Sonatype Nexus Repository: " +
-		"set it to the name of the Blob Store this Repository uses. It is optional only on Nexus Repository Cloud."
+		"set it to the name of the Blob Store this Repository uses. It is optional only on Sonatype Nexus Repository Cloud."
 
-	// CLOUD_IGNORED_SUMMARY is the summary of the warning for a configured attribute that Nexus Repository Cloud
+	// CLOUD_IGNORED_SUMMARY is the summary of the warning for a configured attribute that Sonatype Nexus Repository Cloud
 	// ignores.
-	CLOUD_IGNORED_SUMMARY = "Ignored on Nexus Repository Cloud"
+	CLOUD_IGNORED_SUMMARY = "Ignored on Sonatype Nexus Repository Cloud"
 )
 
 // cloudIgnoredAttribute is a repository resource attribute that the Sonatype Nexus Repository Cloud REST API has
@@ -76,9 +76,9 @@ func (a cloudIgnoredAttribute) appliesTo(formatKey string, repositoryType format
 		(len(a.types) == 0 || slices.Contains(a.types, repositoryType))
 }
 
-// cloudIgnoredWarning is the plan warning detail for an attribute that Nexus Repository Cloud does not support.
+// cloudIgnoredWarning is the plan warning detail for an attribute that Sonatype Nexus Repository Cloud does not support.
 func cloudIgnoredWarning(attributePath string) string {
-	return fmt.Sprintf("%s is not supported on Nexus Repository Cloud and is ignored. "+
+	return fmt.Sprintf("%s is not supported on Sonatype Nexus Repository Cloud and is ignored. "+
 		"Its value is kept in Terraform state, but has no effect on the Repository.", attributePath)
 }
 
@@ -87,15 +87,15 @@ var (
 	pathPreemptive    = path.Root("http_client").AtName("authentication").AtName("preemptive")
 )
 
-// cloudIgnoredAttributes lists every repository attribute the Nexus Repository Cloud REST API has no field for
+// cloudIgnoredAttributes lists every repository attribute the Sonatype Nexus Repository Cloud REST API has no field for
 // or does not return. TestRepositoryResourcesOnCloud (internal/provider) fails for an attribute that is missing
 // here: it applies a configuration that sets every attribute against a fake Cloud server that only knows the
-// fields of the Nexus Repository Cloud API client.
+// fields of the Sonatype Nexus Repository Cloud API client.
 var cloudIgnoredAttributes = []cloudIgnoredAttribute{
 	{
-		// Nexus Repository Cloud has no blob stores
+		// Sonatype Nexus Repository Cloud has no blob stores
 		path:    pathBlobStoreName,
-		warning: "Blob stores do not exist on Nexus Repository Cloud; the value of storage.blob_store_name is ignored.",
+		warning: "Blob stores do not exist on Sonatype Nexus Repository Cloud; the value of storage.blob_store_name is ignored.",
 	},
 	{
 		path:    path.Root("docker").AtName("force_basic_auth"),
@@ -130,7 +130,7 @@ var cloudIgnoredAttributes = []cloudIgnoredAttribute{
 	},
 }
 
-// CloudIgnoredAttributes returns the attributes of this resource that Nexus Repository Cloud does not return
+// CloudIgnoredAttributes returns the attributes of this resource that Sonatype Nexus Repository Cloud does not return
 // (see cloudIgnoredAttributes).
 func (r *repositoryResource) CloudIgnoredAttributes() []path.Path {
 	var paths []path.Path
@@ -151,7 +151,7 @@ func (r *repositoryResource) cloudIgnoredAttributes() []cloudIgnoredAttribute {
 }
 
 // ModifyPlan checks storage.blob_store_name, which the schema leaves optional so that the same configuration
-// works on self-hosted Sonatype Nexus Repository and on Nexus Repository Cloud. Outside Cloud mode it is
+// works on self-hosted Sonatype Nexus Repository and on Sonatype Nexus Repository Cloud. Outside Cloud mode it is
 // required. In Cloud mode a configured value, and any other configured attribute that Cloud ignores, gives a
 // warning. It never changes the plan.
 func (r *repositoryResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
@@ -206,7 +206,7 @@ type attributeGetter interface {
 	GetAttribute(ctx context.Context, p path.Path, target any) diag.Diagnostics
 }
 
-// restoreCloudIgnoredAttributes sets every attribute of state that Nexus Repository Cloud does not return to its
+// restoreCloudIgnoredAttributes sets every attribute of state that Sonatype Nexus Repository Cloud does not return to its
 // value in prior: the plan after a create or update, the prior state after a refresh. It does nothing outside
 // Cloud mode. An attribute under a nested object that is null in state is left alone.
 func (r *repositoryResource) restoreCloudIgnoredAttributes(ctx context.Context, prior attributeGetter, state *tfsdk.State) diag.Diagnostics {
@@ -225,7 +225,7 @@ func (r *repositoryResource) restoreCloudIgnoredAttributes(ctx context.Context, 
 	return diags
 }
 
-// setCloudIgnoredAttributeDefaults sets every attribute of an imported state that Nexus Repository Cloud does
+// setCloudIgnoredAttributeDefaults sets every attribute of an imported state that Sonatype Nexus Repository Cloud does
 // not return to its schema default, which is the value a configuration that leaves it out plans. An attribute
 // without a default is left as read. It does nothing outside Cloud mode.
 func (r *repositoryResource) setCloudIgnoredAttributeDefaults(ctx context.Context, state *tfsdk.State) diag.Diagnostics {

@@ -27,7 +27,7 @@ import (
 )
 
 // TestModelRepositoryStorageBlobStoreNameFromApi checks that the blob store name of a repository read from
-// Nexus Repository Cloud, which has none, maps to a null blob_store_name, for every storage model, and that a
+// Sonatype Nexus Repository Cloud, which has none, maps to a null blob_store_name, for every storage model, and that a
 // blob store name read from self-hosted Sonatype Nexus Repository maps unchanged.
 func TestModelRepositoryStorageBlobStoreNameFromApi(t *testing.T) {
 	tests := []struct {

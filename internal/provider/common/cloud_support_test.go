@@ -51,8 +51,8 @@ const (
 	notSupportedDataSourceErr = "sonatyperepo_blob_stores is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration."
 	notSupportedTaskError     = "sonatyperepo_task_blobstore_compact is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration."
 	userHint                  = "Users cannot be created or updated with Terraform on Sonatype Nexus Repository Cloud. Use `sonatyperepo_cloud_user_roles` to manage the roles of existing users."
-	cloudOnlyResourceError    = "sonatyperepo_cloud_user_roles is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
-	cloudOnlyDataSourceError  = "sonatyperepo_cloud_users is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
+	cloudOnlyResourceError    = "sonatyperepo_cloud_user_roles is only supported on Sonatype Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
+	cloudOnlyDataSourceError  = "sonatyperepo_cloud_users is only supported on Sonatype Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
 )
 
 // taskTypeConstants returns the value of every TaskType constant declared in task.go, so that a Task type added
@@ -98,7 +98,7 @@ func TestCloudSupportClassifiesEveryTaskType(t *testing.T) {
 	assert.Len(t, common.CloudSupportTaskTypes(), len(taskTypes), "the registry classifies Task types that task.go does not declare")
 }
 
-// TestCloudSupportNotSupportedTaskTypes pins the Task types that Nexus Repository Cloud does not support.
+// TestCloudSupportNotSupportedTaskTypes pins the Task types that Sonatype Nexus Repository Cloud does not support.
 func TestCloudSupportNotSupportedTaskTypes(t *testing.T) {
 	expected := []common.TaskType{
 		common.TASK_TYPE_BLOBSTORE_COMPACT,
@@ -447,12 +447,12 @@ func TestCloudSupportDocTemplates(t *testing.T) {
 }
 
 // TestCloudSupportGuide checks that the guide tables list every resource and data source exactly once, with its
-// classification, and that the guide lists exactly the Task types that Nexus Repository Cloud does not support.
+// classification, and that the guide lists exactly the Task types that Sonatype Nexus Repository Cloud does not support.
 func TestCloudSupportGuide(t *testing.T) {
 	guide := common.CloudSupportGuide()
 
-	resourcesAt := strings.Index(guide, "### Resources\n\n| Resource | Nexus Repository Cloud | Details |\n|---|---|---|\n")
-	dataSourcesAt := strings.Index(guide, "\n### Data Sources\n\n| Data Source | Nexus Repository Cloud | Details |\n|---|---|---|\n")
+	resourcesAt := strings.Index(guide, "### Resources\n\n| Resource | Sonatype Nexus Repository Cloud | Details |\n|---|---|---|\n")
+	dataSourcesAt := strings.Index(guide, "\n### Data Sources\n\n| Data Source | Sonatype Nexus Repository Cloud | Details |\n|---|---|---|\n")
 	taskTypesAt := strings.Index(guide, "\n### Task Types\n\n")
 	require.Equal(t, 0, resourcesAt, "the guide must start with the resources table:\n%s", guide)
 	require.Greater(t, dataSourcesAt, resourcesAt, "the data sources table must follow the resources table")
@@ -474,12 +474,12 @@ func TestCloudSupportGuide(t *testing.T) {
 			"Not supported for Sonatype Nexus Repository Cloud. |\n"},
 		"create and update only resource": {"resources", "| `sonatyperepo_user` | **Not supported** (create and update) | " +
 			"Not supported for Sonatype Nexus Repository Cloud. " + userHint + " |\n"},
-		"cloud-only resource": {"resources", "| `sonatyperepo_cloud_user_roles` | Supported (only on Nexus Repository Cloud) | " +
+		"cloud-only resource": {"resources", "| `sonatyperepo_cloud_user_roles` | Supported (only on Sonatype Nexus Repository Cloud) | " +
 			"Outside Cloud mode, a plan with this resource in the configuration fails. |\n"},
 		"supported data source": {"data sources", "| `sonatyperepo_repositories` | Supported |  |\n"},
 		"not supported data source": {"data sources", "| `sonatyperepo_blob_stores` | **Not supported** | " +
 			"Not supported for Sonatype Nexus Repository Cloud. |\n"},
-		"cloud-only data source": {"data sources", "| `sonatyperepo_cloud_users` | Supported (only on Nexus Repository Cloud) | " +
+		"cloud-only data source": {"data sources", "| `sonatyperepo_cloud_users` | Supported (only on Sonatype Nexus Repository Cloud) | " +
 			"Outside Cloud mode, reading this data source fails. |\n"},
 	}
 	for name, tc := range pinnedRows {

@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// cloudUserServiceCloud implements CloudUserService against the Nexus Repository Cloud API client. Users are
+// cloudUserServiceCloud implements CloudUserService against the Sonatype Nexus Repository Cloud API client. Users are
 // bridged to V382 shapes via JSON, as the other Cloud adapters do.
 //
 // Field differences:
@@ -34,7 +34,7 @@ type cloudUserServiceCloud struct {
 	client *sonatyperepoCloud.APIClient
 }
 
-// NewCloudUserServiceCloud creates a Nexus Repository Cloud CloudUserService adapter.
+// NewCloudUserServiceCloud creates a Sonatype Nexus Repository Cloud CloudUserService adapter.
 func NewCloudUserServiceCloud(client *sonatyperepoCloud.APIClient) CloudUserService {
 	return &cloudUserServiceCloud{client: client}
 }

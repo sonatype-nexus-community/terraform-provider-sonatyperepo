@@ -33,7 +33,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// cloudMavenHostedBody is a Maven hosted repository shaped like the Nexus Repository Cloud
+// cloudMavenHostedBody is a Maven hosted repository shaped like the Sonatype Nexus Repository Cloud
 // response in issue #551: storage has no blobStoreName, and maven has only versionPolicy and
 // layoutPolicy (no contentDisposition).
 const cloudMavenHostedBody = `{
@@ -56,7 +56,7 @@ const cloudMavenHostedBody = `{
   }
 }`
 
-// cloudRepositoryListBody is a repository list as Nexus Repository Cloud returns it; "online"
+// cloudRepositoryListBody is a repository list as Sonatype Nexus Repository Cloud returns it; "online"
 // has no V382 equivalent and must be dropped by the bridge.
 const cloudRepositoryListBody = `[ {
   "name" : "example-hosted",
@@ -74,14 +74,14 @@ const cloudRepositoryListBody = `[ {
   "attributes" : { }
 } ]`
 
-// cloudRequest is one request received by the fake Nexus Repository Cloud server.
+// cloudRequest is one request received by the fake Sonatype Nexus Repository Cloud server.
 type cloudRequest struct {
 	Method string
 	Path   string
 	Body   string
 }
 
-// cloudTestServer is a fake Nexus Repository Cloud server that records every request and
+// cloudTestServer is a fake Sonatype Nexus Repository Cloud server that records every request and
 // answers it with respond.
 type cloudTestServer struct {
 	mu       sync.Mutex
@@ -95,7 +95,7 @@ func (s *cloudTestServer) received() []cloudRequest {
 	return append([]cloudRequest(nil), s.requests...)
 }
 
-// newCloudRepositoryTestService returns a Cloud repository adapter pointed at a fake Nexus
+// newCloudRepositoryTestService returns a Cloud repository adapter pointed at a fake Sonatype Nexus
 // Repository Cloud server. The adapter's base path is /service/rest, as the provider configures it.
 func newCloudRepositoryTestService(t *testing.T, respond func(r cloudRequest) (int, string)) (*repositoryManagementServiceCloud, *cloudTestServer) {
 	t.Helper()

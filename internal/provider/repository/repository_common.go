@@ -122,7 +122,7 @@ func (r *repositoryResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// Save to state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
-	// Keep the planned value of attributes Nexus Repository Cloud does not return
+	// Keep the planned value of attributes Sonatype Nexus Repository Cloud does not return
 	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.Plan, &resp.State)...)
 }
 
@@ -459,7 +459,7 @@ func (r *repositoryResource) Read(ctx context.Context, req resource.ReadRequest,
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	// Keep the prior value of attributes Nexus Repository Cloud does not return
+	// Keep the prior value of attributes Sonatype Nexus Repository Cloud does not return
 	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.State, &resp.State)...)
 }
 
@@ -526,7 +526,7 @@ func (r *repositoryResource) Update(ctx context.Context, req resource.UpdateRequ
 
 	// Save to state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
-	// Keep the planned value of attributes Nexus Repository Cloud does not return
+	// Keep the planned value of attributes Sonatype Nexus Repository Cloud does not return
 	resp.Diagnostics.Append(r.restoreCloudIgnoredAttributes(ctx, req.Plan, &resp.State)...)
 }
 
@@ -719,7 +719,7 @@ func (r *repositoryResource) ImportState(ctx context.Context, req resource.Impor
 
 	// Set the state
 	resp.Diagnostics.Append(resp.State.Set(ctx, stateModel)...)
-	// Attributes Nexus Repository Cloud does not return take their default, as a configuration without them plans
+	// Attributes Sonatype Nexus Repository Cloud does not return take their default, as a configuration without them plans
 	resp.Diagnostics.Append(r.setCloudIgnoredAttributeDefaults(ctx, &resp.State)...)
 }
 

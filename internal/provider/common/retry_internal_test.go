@@ -163,7 +163,7 @@ func capabilityServices(url string) map[string]CapabilityService {
 	}
 }
 
-// TestCapabilityListRetriesServerErrors covers #537 for every client generation, and Nexus
+// TestCapabilityListRetriesServerErrors covers #537 for every client generation, and Sonatype Nexus
 // Repository Cloud: a 500 from the capability list (what Nexus returns, intermittently, while
 // repositories are being deleted) is retried and the capability is found, instead of surfacing as
 // an error.

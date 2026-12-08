@@ -55,7 +55,7 @@ func CloudUserSourceForRealm(realm string) (string, bool) {
 
 // unknownCloudUserRealmError is the error for a realm that CloudUserSourceForRealm does not know.
 func unknownCloudUserRealmError(realm string) error {
-	return fmt.Errorf("unknown Nexus Repository Cloud user realm %q: expected one of %q", realm, AllCloudUserRealms())
+	return fmt.Errorf("unknown Sonatype Nexus Repository Cloud user realm %q: expected one of %q", realm, AllCloudUserRealms())
 }
 
 // AllCloudUserSettableStatuses returns every status that CloudUserService.UpdateStatus can set. The users API can
@@ -69,7 +69,7 @@ func AllCloudUserSettableStatuses() []string {
 }
 
 // CloudUserService manages the existing users of Sonatype Nexus Repository Cloud: their roles and their status. It
-// has no on-premise adapter: on-premise users are managed through UserService. Terraform does not create Nexus
+// has no on-premise adapter: on-premise users are managed through UserService. Terraform does not create Sonatype Nexus
 // Repository Cloud users, so there is no method to create one: inviting users, and creating user records before a
 // user first signs in, are out of scope, as are user tokens. Users are expressed in the V382 ApiUser shape, as
 // UserService's are, so that the model package's user mapping applies.

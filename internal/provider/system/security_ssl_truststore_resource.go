@@ -62,7 +62,7 @@ func (r *securitySslTruststoreResource) Metadata(_ context.Context, req resource
 	resp.TypeName = req.ProviderTypeName + "_security_ssl_truststore"
 }
 
-// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
 func (r *securitySslTruststoreResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotSupportedOnCloud("security_ssl_truststore", req, resp)
 }

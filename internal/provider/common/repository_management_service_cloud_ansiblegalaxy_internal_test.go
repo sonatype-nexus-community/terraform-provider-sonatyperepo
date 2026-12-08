@@ -35,7 +35,7 @@ const (
 	cloudAnsibleGalaxyProxyPath  = "/service/rest/v1/repositories/ansiblegalaxy/proxy"
 
 	// cloudAnsibleGalaxyGroupBody, cloudAnsibleGalaxyHostedBody and cloudAnsibleGalaxyProxyBody are
-	// Ansible Galaxy repositories shaped like Nexus Repository Cloud responses: storage has no
+	// Ansible Galaxy repositories shaped like Sonatype Nexus Repository Cloud responses: storage has no
 	// blobStoreName, group and proxy storage has no writePolicy, and the proxy's
 	// httpClient.authentication has no preemptive. The proxy's firewall is not read.
 	cloudAnsibleGalaxyGroupBody = `{

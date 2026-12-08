@@ -36,7 +36,7 @@ const (
 	cloudNpmProxyPath      = "/service/rest/v1/repositories/npm/proxy"
 	cloudNpmProxyRepoPath  = cloudNpmProxyPath + "/example-npm-proxy"
 
-	// cloudNpmGroupBody is an npm group repository as Nexus Repository Cloud returns it: storage
+	// cloudNpmGroupBody is an npm group repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName and no writePolicy.
 	cloudNpmGroupBody = `{
 	  "name" : "example-npm-group",
@@ -53,7 +53,7 @@ const (
 	  }
 	}`
 
-	// cloudNpmHostedBody is an npm hosted repository as Nexus Repository Cloud returns it: storage
+	// cloudNpmHostedBody is an npm hosted repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName.
 	cloudNpmHostedBody = `{
 	  "name" : "example-npm-hosted",
@@ -73,7 +73,7 @@ const (
 	  }
 	}`
 
-	// cloudNpmProxyBody is an npm proxy repository as Nexus Repository Cloud returns it: storage
+	// cloudNpmProxyBody is an npm proxy repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName, httpClient.authentication has no preemptive, npm has only the
 	// deprecated removeQuarantinedVersions, and the inline firewall mode is PCCS.
 	cloudNpmProxyBody = `{
@@ -136,7 +136,7 @@ const (
 	  "httpClient" : { "blocked" : false, "autoBlock" : true }
 	}`
 
-	// cloudNpmGroupRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudNpmGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudNpmGroupFromState: no blobStoreName, no writePolicy.
 	cloudNpmGroupRequestBody = `{
 		"name": "example-npm-group",
@@ -145,7 +145,7 @@ const (
 		"group": {"memberNames": ["example-npm-hosted", "example-npm-proxy"], "writableMember": "example-npm-hosted"}
 	}`
 
-	// cloudNpmHostedRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudNpmHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudNpmHostedFromState: no blobStoreName.
 	cloudNpmHostedRequestBody = `{
 		"name": "example-npm-hosted",
@@ -155,7 +155,7 @@ const (
 		"component": {"proprietaryComponents": true}
 	}`
 
-	// cloudNpmProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudNpmProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudNpmProxyFromState with the PCCS firewall mode: no blobStoreName, writePolicy,
 	// preemptive or npm.removeQuarantined, and routingRule sent as routingRuleName.
 	cloudNpmProxyRequestBody = `{

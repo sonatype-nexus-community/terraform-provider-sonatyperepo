@@ -37,7 +37,7 @@ const (
 	cloudTerraformProxyPath      = "/service/rest/v1/repositories/terraform/proxy"
 	cloudTerraformProxyRepoPath  = cloudTerraformProxyPath + "/example-proxy"
 
-	// Terraform repositories as Nexus Repository Cloud returns them: no storage.blobStoreName and
+	// Terraform repositories as Sonatype Nexus Repository Cloud returns them: no storage.blobStoreName and
 	// no hosted component attributes. The proxy carries firewall.mode, which the interface has no
 	// equivalent for on Terraform proxy.
 	cloudTerraformGroupBody = `{
@@ -104,7 +104,7 @@ const (
 		"routingRule": "example-rule"
 	}`
 
-	// What the provider sends to Nexus Repository Cloud for the requests above: preemptive is
+	// What the provider sends to Sonatype Nexus Repository Cloud for the requests above: preemptive is
 	// kept, as Cloud's Terraform proxy supports it, and no firewall or terraform attributes are
 	// sent for a proxy.
 	cloudTerraformGroupRequestBody = `{

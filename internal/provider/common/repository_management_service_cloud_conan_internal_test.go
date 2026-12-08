@@ -37,7 +37,7 @@ const (
 	cloudConanProxyPath      = "/service/rest/v1/repositories/conan/proxy"
 	cloudConanProxyRepoPath  = cloudConanProxyPath + "/example-proxy"
 
-	// cloudConanGroupBody is a Conan group repository shaped like a Nexus Repository Cloud
+	// cloudConanGroupBody is a Conan group repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName and no writePolicy.
 	cloudConanGroupBody = `{
 	  "name" : "example-group",
@@ -54,7 +54,7 @@ const (
 	  }
 	}`
 
-	// cloudConanGroupRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudConanGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Conan group repository in cloudConanGroupBody: no blobStoreName or writePolicy.
 	cloudConanGroupRequestBody = `{
 		"name": "example-group",
@@ -63,7 +63,7 @@ const (
 		"group": {"memberNames": ["example-hosted", "example-proxy"], "writableMember": "example-hosted"}
 	}`
 
-	// cloudConanHostedBody is a Conan hosted repository shaped like a Nexus Repository Cloud
+	// cloudConanHostedBody is a Conan hosted repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName.
 	cloudConanHostedBody = `{
 	  "name" : "example-hosted",
@@ -83,7 +83,7 @@ const (
 	  }
 	}`
 
-	// cloudConanHostedRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudConanHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Conan hosted repository in cloudConanHostedBody: no blobStoreName.
 	cloudConanHostedRequestBody = `{
 		"name": "example-hosted",
@@ -93,7 +93,7 @@ const (
 		"component": {"proprietaryComponents": true}
 	}`
 
-	// cloudConanProxyBody is a Conan proxy repository shaped like a Nexus Repository Cloud
+	// cloudConanProxyBody is a Conan proxy repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName, and authentication has no preemptive.
 	cloudConanProxyBody = `{
 	  "name" : "example-proxy",
@@ -136,7 +136,7 @@ const (
 	  }
 	}`
 
-	// cloudConanProxyRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudConanProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Conan proxy repository in cloudConanProxyBody: the routing rule as routingRuleName, the
 	// firewall mode as firewall.mode, and no blobStoreName, writePolicy or preemptive.
 	cloudConanProxyRequestBody = `{

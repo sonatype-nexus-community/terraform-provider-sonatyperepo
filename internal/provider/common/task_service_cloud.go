@@ -60,7 +60,7 @@ func taskApiModelFromCloud(api *sonatyperepoCloud.TaskXO) *TaskApiModel {
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ TaskService = (*taskServiceCloud)(nil)
 
-// taskServiceCloud implements TaskService against the Nexus Repository Cloud API client. The Cloud
+// taskServiceCloud implements TaskService against the Sonatype Nexus Repository Cloud API client. The Cloud
 // Tasks API has the same operations and the same task, create and frequency fields as V397, so
 // this adapter maps fields directly, like taskServiceV397. Two differences matter here:
 //   - The update body has no type, so TaskUpdateApiModel.Type is never sent on Cloud. The model
