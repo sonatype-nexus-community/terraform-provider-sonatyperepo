@@ -42,6 +42,9 @@ const (
 	cloudOnlyNote = "**Only supported on Nexus Repository Cloud.** Outside Cloud mode (see `cloud_mode` in the provider " +
 		"configuration) it fails with an error."
 
+	// cloudEarlyAccessNote follows cloudOnlyNote in the description of every Cloud-only users resource and data source.
+	cloudEarlyAccessNote = "~> " + common.CLOUD_EARLY_ACCESS_NOTE
+
 	// cloudUserInvitedNote explains when a user can be found.
 	cloudUserInvitedNote = "Terraform does not create Nexus Repository Cloud users. They are invited outside Terraform, " +
 		"through the Nexus Repository Cloud UI or API, and must have signed in at least once before Terraform can find " +

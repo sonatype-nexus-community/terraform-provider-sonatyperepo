@@ -27,16 +27,14 @@ import (
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 )
 
-// errCloudUnsupported is wrapped by every service method whose API Nexus Repository Cloud does not have, so callers
+// errCloudUnsupported is wrapped by every service method that Nexus Repository Cloud does not support, so callers
 // and tests can recognise it with errors.Is.
-var errCloudUnsupported = errors.New("not supported on Nexus Repository Cloud")
+var errCloudUnsupported = errors.New("not supported for Sonatype Nexus Repository Cloud")
 
-// cloudUnsupportedError is the error of a service method whose API Nexus Repository Cloud does not have, for example
-// "blob stores are not supported on Nexus Repository Cloud: its REST API has no blob store endpoints". subject ends
-// with its verb. support is how the Nexus Repository Cloud support registry classifies the resources that use the
-// service, so the error gives the same reason as the plan check (see FailPlanIfNotSupportedOnCloud).
-func cloudUnsupportedError(subject string, support CloudSupport) error {
-	return fmt.Errorf("%s %w: %s", subject, errCloudUnsupported, support.Reason)
+// cloudUnsupportedError is the error of a service method that Nexus Repository Cloud does not support, for example
+// "blob stores are not supported for Sonatype Nexus Repository Cloud". subject ends with its verb.
+func cloudUnsupportedError(subject string) error {
+	return fmt.Errorf("%s %w", subject, errCloudUnsupported)
 }
 
 // cloudUnsupportedResponse is the HTTP response that a service method whose API Nexus Repository Cloud does not have
@@ -61,8 +59,8 @@ type cloudUnsupportedService struct {
 	err error
 }
 
-func newCloudUnsupportedService(subject string, support CloudSupport) cloudUnsupportedService {
-	return cloudUnsupportedService{err: cloudUnsupportedError(subject, support)}
+func newCloudUnsupportedService(subject string) cloudUnsupportedService {
+	return cloudUnsupportedService{err: cloudUnsupportedError(subject)}
 }
 
 func (s cloudUnsupportedService) fail() (*http.Response, error) {
@@ -94,7 +92,7 @@ type blobStoreServiceCloud struct {
 }
 
 func newBlobStoreServiceCloud() *blobStoreServiceCloud {
-	return &blobStoreServiceCloud{newCloudUnsupportedService("blob stores are", cloudNotSupportedBlobStores)}
+	return &blobStoreServiceCloud{newCloudUnsupportedService("blob stores are")}
 }
 
 func (s *blobStoreServiceCloud) CreateS3BlobStore(_ context.Context, _ sonatyperepoV382.S3BlobStoreApiModel) (*http.Response, error) {
@@ -173,7 +171,7 @@ type samlServiceCloud struct {
 }
 
 func newSamlServiceCloud() *samlServiceCloud {
-	return &samlServiceCloud{newCloudUnsupportedService("SAML configuration is", cloudNotSupportedSaml)}
+	return &samlServiceCloud{newCloudUnsupportedService("SAML configuration is")}
 }
 
 func (s *samlServiceCloud) GetSamlConfiguration(_ context.Context) (*sonatyperepoV382.SamlConfigurationXO, *http.Response, error) {
@@ -195,7 +193,7 @@ type realmsServiceCloud struct {
 }
 
 func newRealmsServiceCloud() *realmsServiceCloud {
-	return &realmsServiceCloud{newCloudUnsupportedService("security realms are", cloudNotSupportedRealms)}
+	return &realmsServiceCloud{newCloudUnsupportedService("security realms are")}
 }
 
 func (s *realmsServiceCloud) GetActiveRealms(_ context.Context) ([]string, *http.Response, error) {
@@ -214,7 +212,7 @@ type anonymousAccessServiceCloud struct {
 }
 
 func newAnonymousAccessServiceCloud() *anonymousAccessServiceCloud {
-	return &anonymousAccessServiceCloud{newCloudUnsupportedService("anonymous access settings are", cloudNotSupportedAnonymousAccess)}
+	return &anonymousAccessServiceCloud{newCloudUnsupportedService("anonymous access settings are")}
 }
 
 func (s *anonymousAccessServiceCloud) GetAnonymousAccessSettings(_ context.Context) (*sonatyperepoV382.AnonymousAccessSettingsXO, *http.Response, error) {
@@ -234,7 +232,7 @@ type ssrfProtectionServiceCloud struct {
 }
 
 func newSsrfProtectionServiceCloud() *ssrfProtectionServiceCloud {
-	return &ssrfProtectionServiceCloud{newCloudUnsupportedService("SSRF protection settings are", cloudNotSupportedSsrfProtection)}
+	return &ssrfProtectionServiceCloud{newCloudUnsupportedService("SSRF protection settings are")}
 }
 
 func (s *ssrfProtectionServiceCloud) GetSsrfProtectionConfiguration(_ context.Context) (*sonatyperepoV382.SsrfProtectionConfigurationXO, *http.Response, error) {
@@ -252,7 +250,7 @@ type certificatesServiceCloud struct {
 }
 
 func newCertificatesServiceCloud() *certificatesServiceCloud {
-	return &certificatesServiceCloud{newCloudUnsupportedService("SSL truststore certificates are", cloudNotSupportedSslTruststore)}
+	return &certificatesServiceCloud{newCloudUnsupportedService("SSL truststore certificates are")}
 }
 
 func (s *certificatesServiceCloud) AddCertificate(_ context.Context, _ string) (*sonatyperepoV382.ApiCertificate, *http.Response, error) {
@@ -275,7 +273,7 @@ type licenseServiceCloud struct {
 }
 
 func newLicenseServiceCloud() *licenseServiceCloud {
-	return &licenseServiceCloud{newCloudUnsupportedService("product licenses are", cloudNotSupportedProductLicense)}
+	return &licenseServiceCloud{newCloudUnsupportedService("product licenses are")}
 }
 
 func (s *licenseServiceCloud) GetLicenseStatus(_ context.Context) (*sonatyperepoV382.ApiLicenseDetailsXO, *http.Response, error) {
@@ -298,7 +296,7 @@ type httpSettingsServiceCloud struct {
 }
 
 func newHttpSettingsServiceCloud() *httpSettingsServiceCloud {
-	return &httpSettingsServiceCloud{newCloudUnsupportedService("HTTP settings are", cloudNotSupportedHttpSettings)}
+	return &httpSettingsServiceCloud{newCloudUnsupportedService("HTTP settings are")}
 }
 
 func (s *httpSettingsServiceCloud) GetHttpSettings(_ context.Context) (*sonatyperepoV382.HttpSettingsXo, *http.Response, error) {
@@ -320,7 +318,7 @@ type oauth2ServiceCloud struct {
 }
 
 func newOAuth2ServiceCloud() *oauth2ServiceCloud {
-	return &oauth2ServiceCloud{newCloudUnsupportedService("OAuth2 configuration is", cloudNotSupportedOAuth2)}
+	return &oauth2ServiceCloud{newCloudUnsupportedService("OAuth2 configuration is")}
 }
 
 func (s *oauth2ServiceCloud) GetOAuth2Configuration(_ context.Context) (*sonatyperepoV395.OAuth2OidcConfigurationXO, *http.Response, error) {

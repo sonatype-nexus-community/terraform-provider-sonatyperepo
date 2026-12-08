@@ -28,8 +28,8 @@ import (
 // The ConfigurationService methods whose API the Nexus Repository Cloud API does not have fail with
 // these errors, which wrap errCloudUnsupported.
 var (
-	errCloudEmailUnsupported = fmt.Errorf("the email configuration API is %w", errCloudUnsupported)
-	errCloudLdapUnsupported  = fmt.Errorf("the LDAP configuration API is %w", errCloudUnsupported)
+	errCloudEmailUnsupported = fmt.Errorf("email server configuration is %w", errCloudUnsupported)
+	errCloudLdapUnsupported  = fmt.Errorf("LDAP configuration is %w", errCloudUnsupported)
 )
 
 // configurationServiceCloud implements ConfigurationService against the Nexus Repository Cloud

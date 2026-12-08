@@ -131,7 +131,8 @@ func (p *SonatypeRepoProvider) Schema(ctx context.Context, req provider.SchemaRe
 					"4. Otherwise Cloud mode is off.\n\n" +
 					"`off` always wins over automatic detection. `auto`, or not setting a value, moves on to the next rule.\n\n" +
 					"In Cloud mode the provider uses the Sonatype Nexus Repository Cloud API. It does not read the version of Sonatype Nexus Repository from the _Server_ HTTP header, ignores `version_hint`, and does not check the cluster status. " +
-					"Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide.\n\n" +
+					"Resources and data sources that Sonatype Nexus Repository Cloud does not support fail with an error: see the Sonatype Nexus Repository Cloud guide. " +
+					"Cloud support is early access in v1.23.0.\n\n" +
 					"> [!NOTE]\n" +
 					"> Only set this to override automatic detection. Setting `on` for a host that does not match `*.repo.sonatype.app` produces a warning.",
 				Optional: true,

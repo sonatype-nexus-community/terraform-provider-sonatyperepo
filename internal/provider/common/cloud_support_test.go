@@ -46,9 +46,11 @@ const (
 	notSupportedDataSource    = "blob_stores"
 	supportedDataSource       = "repositories"
 	cloudOnlyDataSource       = "cloud_users"
-	notSupportedResourceError = "sonatyperepo_blob_store_file is not supported on Nexus Repository Cloud: its REST API has no blob store endpoints. Remove it from your configuration."
-	createUpdateOnlyError     = "sonatyperepo_user is not supported on Nexus Repository Cloud: its REST API cannot create or update users. Remove it from your configuration."
-	notSupportedDataSourceErr = "sonatyperepo_blob_stores is not supported on Nexus Repository Cloud: its REST API has no blob store endpoints. Remove it from your configuration."
+	notSupportedResourceError = "sonatyperepo_blob_store_file is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration."
+	createUpdateOnlyError     = "sonatyperepo_user is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration. " + userHint
+	notSupportedDataSourceErr = "sonatyperepo_blob_stores is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration."
+	notSupportedTaskError     = "sonatyperepo_task_blobstore_compact is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration."
+	userHint                  = "Users cannot be created or updated with Terraform on Sonatype Nexus Repository Cloud. Use `sonatyperepo_cloud_user_roles` to manage the roles of existing users."
 	cloudOnlyResourceError    = "sonatyperepo_cloud_user_roles is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
 	cloudOnlyDataSourceError  = "sonatyperepo_cloud_users is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
 )
@@ -96,7 +98,7 @@ func TestCloudSupportClassifiesEveryTaskType(t *testing.T) {
 	assert.Len(t, common.CloudSupportTaskTypes(), len(taskTypes), "the registry classifies Task types that task.go does not declare")
 }
 
-// TestCloudSupportNotSupportedTaskTypes pins the Task types that Nexus Repository Cloud does not offer.
+// TestCloudSupportNotSupportedTaskTypes pins the Task types that Nexus Repository Cloud does not support.
 func TestCloudSupportNotSupportedTaskTypes(t *testing.T) {
 	expected := []common.TaskType{
 		common.TASK_TYPE_BLOBSTORE_COMPACT,
@@ -118,15 +120,15 @@ func TestCloudSupportNotSupportedTaskTypes(t *testing.T) {
 	for taskType, support := range common.CloudSupportTaskTypes() {
 		if !support.Supported {
 			notSupported = append(notSupported, taskType)
-			assert.Equal(t, "its REST API does not offer the "+taskType.String()+" task type", support.Reason)
+			assert.Empty(t, support.Hint, "Task type %s", taskType)
 		}
 	}
 	assert.ElementsMatch(t, expected, notSupported)
 }
 
-// TestCloudSupportReasons checks that every Not Supported type has a reason that completes the diagnostic
-// sentence, and that no Supported type carries one.
-func TestCloudSupportReasons(t *testing.T) {
+// TestCloudSupportHints checks that only the user resource has a hint, which is made of full sentences that do not
+// mention the API, and that no Supported type carries one.
+func TestCloudSupportHints(t *testing.T) {
 	classifications := map[string]common.CloudSupport{}
 	for typeName, support := range common.CloudSupportResources() {
 		classifications["resource "+typeName] = support
@@ -141,14 +143,19 @@ func TestCloudSupportReasons(t *testing.T) {
 	for name, support := range classifications {
 		t.Run(name, func(t *testing.T) {
 			if support.Supported {
-				assert.Empty(t, support.Reason)
+				assert.Empty(t, support.Hint)
 				assert.False(t, support.OnlyCreateAndUpdate)
 				return
 			}
 			assert.False(t, support.CloudOnly, "a Cloud-only type is Supported")
-			assert.NotEmpty(t, support.Reason)
-			assert.False(t, strings.HasSuffix(support.Reason, "."), "the message adds the full stop")
-			assert.Equal(t, strings.ToLower(support.Reason[:1]), support.Reason[:1], "the reason follows a colon")
+			if name != "resource "+createUpdateOnlyResource {
+				assert.Empty(t, support.Hint)
+				return
+			}
+			assert.Equal(t, userHint, support.Hint)
+			assert.True(t, strings.HasSuffix(support.Hint, "."), "the hint is made of full sentences")
+			assert.Equal(t, strings.ToUpper(support.Hint[:1]), support.Hint[:1], "the hint is made of full sentences")
+			assert.NotContains(t, strings.ToLower(support.Hint), "api")
 		})
 	}
 }
@@ -163,7 +170,7 @@ func TestCloudSupportNotSupportedMessage(t *testing.T) {
 		"resource":                {func() (common.CloudSupport, bool) { return common.CloudSupportForResource(notSupportedResource) }, notSupportedResource, notSupportedResourceError},
 		"create and update only":  {func() (common.CloudSupport, bool) { return common.CloudSupportForResource(createUpdateOnlyResource) }, createUpdateOnlyResource, createUpdateOnlyError},
 		"data source":             {func() (common.CloudSupport, bool) { return common.CloudSupportForDataSource(notSupportedDataSource) }, notSupportedDataSource, notSupportedDataSourceErr},
-		"task resource of a type": {func() (common.CloudSupport, bool) { return common.CloudSupportForResource("task_blobstore_compact") }, "task_blobstore_compact", "sonatyperepo_task_blobstore_compact is not supported on Nexus Repository Cloud: its REST API does not offer the blobstore.compact task type. Remove it from your configuration."},
+		"task resource of a type": {func() (common.CloudSupport, bool) { return common.CloudSupportForResource("task_blobstore_compact") }, "task_blobstore_compact", notSupportedTaskError},
 	}
 
 	for name, tc := range testCases {
@@ -282,7 +289,7 @@ func TestFailDeleteIfNotSupportedOnCloud(t *testing.T) {
 		"Cloud, user":               {cloud: true, typeName: createUpdateOnlyResource},
 		"Cloud, unclassified":       {cloud: true, typeName: unclassifiedResource},
 		"Cloud, data-source name":   {cloud: true, typeName: notSupportedDataSource},
-		"Cloud, task not offered":   {cloud: true, typeName: "task_blobstore_compact", expectedError: "sonatyperepo_task_blobstore_compact is not supported on Nexus Repository Cloud: its REST API does not offer the blobstore.compact task type. Remove it from your configuration."},
+		"Cloud, task not supported": {cloud: true, typeName: "task_blobstore_compact", expectedError: notSupportedTaskError},
 	}
 
 	for name, tc := range testCases {
@@ -358,18 +365,18 @@ func TestCloudSupportDocNote(t *testing.T) {
 	}{
 		"resource": {
 			lookup: func() (common.CloudSupport, bool) { return common.CloudSupportForResource(notSupportedResource) },
-			expected: "> [!IMPORTANT]\n> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. " +
+			expected: "> [!IMPORTANT]\n> **Not supported for Sonatype Nexus Repository Cloud.** " +
 				"In Cloud mode (see `cloud_mode` in the provider configuration), a plan with this resource in the configuration fails.",
 		},
 		"create and update only": {
 			lookup: func() (common.CloudSupport, bool) { return common.CloudSupportForResource(createUpdateOnlyResource) },
-			expected: "> [!IMPORTANT]\n> **Not available on Nexus Repository Cloud:** its REST API cannot create or update users. " +
+			expected: "> [!IMPORTANT]\n> **Not supported for Sonatype Nexus Repository Cloud.** " + userHint + " " +
 				"In Cloud mode (see `cloud_mode` in the provider configuration), a plan that creates or updates this resource fails.",
 		},
 		"data source": {
 			lookup:     func() (common.CloudSupport, bool) { return common.CloudSupportForDataSource(notSupportedDataSource) },
 			dataSource: true,
-			expected: "> [!IMPORTANT]\n> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. " +
+			expected: "> [!IMPORTANT]\n> **Not supported for Sonatype Nexus Repository Cloud.** " +
 				"In Cloud mode (see `cloud_mode` in the provider configuration), reading this data source fails.",
 		},
 	}
@@ -440,7 +447,7 @@ func TestCloudSupportDocTemplates(t *testing.T) {
 }
 
 // TestCloudSupportGuide checks that the guide tables list every resource and data source exactly once, with its
-// classification, and that the guide lists exactly the Task types that Nexus Repository Cloud does not offer.
+// classification, and that the guide lists exactly the Task types that Nexus Repository Cloud does not support.
 func TestCloudSupportGuide(t *testing.T) {
 	guide := common.CloudSupportGuide()
 
@@ -461,15 +468,17 @@ func TestCloudSupportGuide(t *testing.T) {
 		section, row string
 	}{
 		"supported resource": {"resources", "| `sonatyperepo_repository_maven_hosted` | Supported |  |\n"},
-		"not supported resource": {"resources", "| `sonatyperepo_blob_store_file` | **Not supported** | Its REST API has no blob store endpoints. " +
-			"In Cloud mode, a plan with this resource in the configuration fails. |\n"},
+		"not supported resource": {"resources", "| `sonatyperepo_blob_store_file` | **Not supported** | " +
+			"Not supported for Sonatype Nexus Repository Cloud. |\n"},
+		"not supported task resource": {"resources", "| `sonatyperepo_task_blobstore_compact` | **Not supported** | " +
+			"Not supported for Sonatype Nexus Repository Cloud. |\n"},
 		"create and update only resource": {"resources", "| `sonatyperepo_user` | **Not supported** (create and update) | " +
-			"Its REST API cannot create or update users. In Cloud mode, a plan that creates or updates this resource fails. |\n"},
+			"Not supported for Sonatype Nexus Repository Cloud. " + userHint + " |\n"},
 		"cloud-only resource": {"resources", "| `sonatyperepo_cloud_user_roles` | Supported (only on Nexus Repository Cloud) | " +
 			"Outside Cloud mode, a plan with this resource in the configuration fails. |\n"},
 		"supported data source": {"data sources", "| `sonatyperepo_repositories` | Supported |  |\n"},
-		"not supported data source": {"data sources", "| `sonatyperepo_blob_stores` | **Not supported** | Its REST API has no blob store endpoints. " +
-			"In Cloud mode, reading this data source fails. |\n"},
+		"not supported data source": {"data sources", "| `sonatyperepo_blob_stores` | **Not supported** | " +
+			"Not supported for Sonatype Nexus Repository Cloud. |\n"},
 		"cloud-only data source": {"data sources", "| `sonatyperepo_cloud_users` | Supported (only on Nexus Repository Cloud) | " +
 			"Outside Cloud mode, reading this data source fails. |\n"},
 	}
@@ -495,15 +504,22 @@ func TestCloudSupportGuide(t *testing.T) {
 				assert.True(t, strings.HasPrefix(row, "Supported"), "%s %s must be shown Supported: %s", section, typeName, row)
 			} else {
 				assert.True(t, strings.HasPrefix(row, "**Not supported**"), "%s %s must be shown Not supported: %s", section, typeName, row)
-				assert.Contains(t, row, support.Reason[1:], "%s %s must give its reason", section, typeName)
+				assert.Contains(t, row, " | "+common.CLOUD_NOT_SUPPORTED_SUMMARY+".", "%s %s must say it is not supported", section, typeName)
+				assert.Contains(t, row, support.Hint, "%s %s must give its hint", section, typeName)
 			}
 		}
 	}
 
-	// Exactly the Task types that are not offered are listed
+	// Exactly the Task types that are not supported are listed
+	assert.Contains(t, sections["task types"], "The Task types below are not supported for Sonatype Nexus Repository Cloud.")
 	for taskType, support := range common.CloudSupportTaskTypes() {
 		assert.Equal(t, !support.Supported, strings.Contains(sections["task types"], "\n- `"+string(taskType)+"`\n"),
-			"Task type %s must be listed exactly when it is not offered", taskType)
+			"Task type %s must be listed exactly when it is not supported", taskType)
+	}
+
+	// Nothing that the guide generates explains a Not Supported type by the API
+	for _, phrase := range []string{"rest api", "endpoint"} {
+		assert.NotContains(t, strings.ToLower(guide), phrase)
 	}
 }
 

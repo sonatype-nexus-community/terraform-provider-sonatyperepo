@@ -66,6 +66,7 @@ func (d *cloudUserDataSource) Schema(_ context.Context, req datasource.SchemaReq
 	resp.Schema = tfschema.Schema{
 		MarkdownDescription: "Use this data source to read an existing Nexus Repository Cloud user, by realm and user ID.\n\n" +
 			cloudOnlyNote + "\n\n" +
+			cloudEarlyAccessNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, reading this data source fails with an error saying so.",
 		Attributes: attributes,
 	}

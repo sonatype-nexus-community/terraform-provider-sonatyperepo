@@ -27,13 +27,16 @@ description: |-
 - [Version Handling](#version-handling)
 - [Troubleshooting](#troubleshooting)
   - [The Provider Is Not in Cloud Mode](#the-provider-is-not-in-cloud-mode)
-  - [Not Supported on Nexus Repository Cloud](#not-supported-on-nexus-repository-cloud)
+  - [Not Supported for Sonatype Nexus Repository Cloud](#not-supported-for-sonatype-nexus-repository-cloud)
   - [Only Supported on Nexus Repository Cloud](#only-supported-on-nexus-repository-cloud)
   - [Ignored on Nexus Repository Cloud](#ignored-on-nexus-repository-cloud)
   - [Missing Blob Store Name](#missing-blob-store-name)
   - [Nexus Repository Cloud User Not Found](#nexus-repository-cloud-user-not-found)
   - [Other Messages](#other-messages)
 {{- /* cloudsupportdocs:end contents */}}
+
+> [!IMPORTANT]
+> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
 
 ## Overview
 
@@ -47,30 +50,27 @@ The `sonatyperepo` provider works with Sonatype Nexus Repository Cloud as well a
 
 The provider turns Cloud mode on automatically when the host of `url` matches `*.repo.sonatype.app`, and you can force it on or off (see [How Cloud Mode Is Chosen](#how-cloud-mode-is-chosen)).
 
-> [!IMPORTANT]
-> Nexus Repository Cloud is not covered by the provider's CI acceptance tests, which run against self-hosted Sonatype Nexus Repository. The classification below follows what the Nexus Repository Cloud REST API offers. If something behaves differently from this guide, please [raise an issue](https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues).
-
 ## Supported and Not Supported
 
 The tables below list every resource and data source of the provider. They are generated from the Nexus Repository Cloud support registry in the provider, which also produces the errors described here.
 
 - **Supported**: in Cloud mode, the provider manages it through the Nexus Repository Cloud REST API.
 - **Supported (only on Nexus Repository Cloud)**: available only in Cloud mode. Outside Cloud mode it fails with the error _Only supported on Nexus Repository Cloud_.
-- **Not supported**: in Cloud mode it fails with the error _Not supported on Nexus Repository Cloud_, which names the type and the reason. A resource fails when Terraform plans it, before anything is applied, and a plan that destroys it is not refused. A data source fails when it is read, before any request is sent.
+- **Not supported**: in Cloud mode it fails with the error _Not supported for Sonatype Nexus Repository Cloud_, which names the type. A resource fails when Terraform plans it, before anything is applied, and a plan that destroys it is not refused. A data source fails when it is read, before any request is sent.
 - **Not supported (create and update)**: in Cloud mode, a plan that creates or updates the resource fails. A plan that leaves an existing resource unchanged, or destroys it, is not refused.
 
-The documentation page of each Not supported resource and data source also carries a _Not available on Nexus Repository Cloud_ note. Outside Cloud mode, the classification has no effect: every resource and data source except the Cloud-only ones works as before.
+The documentation page of each Not supported resource and data source also carries a _Not supported for Sonatype Nexus Repository Cloud_ note. Outside Cloud mode, the classification has no effect: every resource and data source except the Cloud-only ones works as before.
 
 {{/* cloudsupportdocs:begin support */ -}}
 ### Resources
 
 | Resource | Nexus Repository Cloud | Details |
 |---|---|---|
-| `sonatyperepo_blob_store_acs` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_blob_store_file` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_blob_store_gcs` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_blob_store_group` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_blob_store_s3` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_blob_store_acs` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_file` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_gcs` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_group` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_s3` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_capability_audit` | Supported |  |
 | `sonatyperepo_capability_base_url` | Supported |  |
 | `sonatyperepo_capability_custom_s3_regions` | Supported |  |
@@ -91,7 +91,7 @@ The documentation page of each Not supported resource and data source also carri
 | `sonatyperepo_privilege_repository_admin` | Supported |  |
 | `sonatyperepo_privilege_repository_content_selector` | Supported |  |
 | `sonatyperepo_privilege_repository_view` | Supported |  |
-| `sonatyperepo_privilege_script` | **Not supported** | Its REST API has no script privilege endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_privilege_script` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_privilege_wildcard` | Supported |  |
 | `sonatyperepo_repository_alpine_group` | Supported |  |
 | `sonatyperepo_repository_alpine_hosted` | Supported |  |
@@ -165,38 +165,38 @@ The documentation page of each Not supported resource and data source also carri
 | `sonatyperepo_repository_yum_proxy` | Supported |  |
 | `sonatyperepo_role` | Supported |  |
 | `sonatyperepo_routing_rule` | Supported |  |
-| `sonatyperepo_security_oauth2` | **Not supported** | Its REST API has no OAuth2 configuration endpoint. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_security_realms` | **Not supported** | Its REST API has no security realm endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_security_saml` | **Not supported** | Its REST API has no SAML endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_security_oauth2` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_security_realms` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_security_saml` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_security_service_account_token` | Supported |  |
-| `sonatyperepo_security_ssl_truststore` | **Not supported** | Its REST API has no SSL truststore endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_security_ssrf_protection` | **Not supported** | Its REST API has no SSRF protection endpoint. In Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_security_ssl_truststore` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_security_ssrf_protection` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_security_user_tokens` | Supported |  |
-| `sonatyperepo_system_anonymous_access` | **Not supported** | Its REST API has no anonymous access endpoint. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_system_config_http` | **Not supported** | Its REST API has no HTTP settings endpoint. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_system_config_ldap_connection` | **Not supported** | Its REST API has no LDAP endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_system_config_mail` | **Not supported** | Its REST API has no email server endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_system_config_product_license` | **Not supported** | Its REST API has no product license endpoints. In Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_system_anonymous_access` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_system_config_http` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_system_config_ldap_connection` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_system_config_mail` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_system_config_product_license` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_system_iq_connection` | Supported |  |
-| `sonatyperepo_task_blobstore_compact` | **Not supported** | Its REST API does not offer the blobstore.compact task type. In Cloud mode, a plan with this resource in the configuration fails. |
-| `sonatyperepo_task_license_expiration_notification` | **Not supported** | Its REST API does not offer the license.expiration.notification task type. In Cloud mode, a plan with this resource in the configuration fails. |
+| `sonatyperepo_task_blobstore_compact` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_task_license_expiration_notification` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_task_malware_remediator` | Supported |  |
 | `sonatyperepo_task_repair_create_browse_nodes` | Supported |  |
 | `sonatyperepo_task_repository_docker_gc` | Supported |  |
 | `sonatyperepo_task_repository_docker_upload_purge` | Supported |  |
 | `sonatyperepo_task_repository_maven_remove_snapshots` | Supported |  |
 | `sonatyperepo_task_repository_purge_unused` | Supported |  |
-| `sonatyperepo_user` | **Not supported** (create and update) | Its REST API cannot create or update users. In Cloud mode, a plan that creates or updates this resource fails. |
+| `sonatyperepo_user` | **Not supported** (create and update) | Not supported for Sonatype Nexus Repository Cloud. Users cannot be created or updated with Terraform on Sonatype Nexus Repository Cloud. Use `sonatyperepo_cloud_user_roles` to manage the roles of existing users. |
 
 ### Data Sources
 
 | Data Source | Nexus Repository Cloud | Details |
 |---|---|---|
-| `sonatyperepo_blob_store_acs` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, reading this data source fails. |
-| `sonatyperepo_blob_store_file` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, reading this data source fails. |
-| `sonatyperepo_blob_store_group` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, reading this data source fails. |
-| `sonatyperepo_blob_store_s3` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, reading this data source fails. |
-| `sonatyperepo_blob_stores` | **Not supported** | Its REST API has no blob store endpoints. In Cloud mode, reading this data source fails. |
+| `sonatyperepo_blob_store_acs` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_file` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_group` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_store_s3` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
+| `sonatyperepo_blob_stores` | **Not supported** | Not supported for Sonatype Nexus Repository Cloud. |
 | `sonatyperepo_capabilities` | Supported |  |
 | `sonatyperepo_cloud_user` | Supported (only on Nexus Repository Cloud) | Outside Cloud mode, reading this data source fails. |
 | `sonatyperepo_cloud_users` | Supported (only on Nexus Repository Cloud) | Outside Cloud mode, reading this data source fails. |
@@ -214,7 +214,7 @@ The documentation page of each Not supported resource and data source also carri
 
 ### Task Types
 
-Nexus Repository Cloud does not offer the Task types below. A Task resource has the classification of the Task type it manages (see [Resources](#resources)).
+The Task types below are not supported for Sonatype Nexus Repository Cloud. A Task resource has the classification of the Task type it manages (see [Resources](#resources)).
 
 - `blobstore.compact`
 - `blobstore.delete-temp-files`
@@ -375,7 +375,7 @@ resource "sonatyperepo_repository_maven2_hosted" "releases" {
 
 ### Attributes Ignored on Nexus Repository Cloud
 
-The Nexus Repository Cloud REST API has no setting for the repository attributes below, or does not return them. In Cloud mode:
+Sonatype Nexus Repository Cloud does not support the repository attributes below, or does not return them. In Cloud mode:
 
 | Attribute | Resources | In Cloud mode |
 |---|---|---|
@@ -400,7 +400,7 @@ For `sonatyperepo_repository_conda_proxy`, `http_client.authentication.preemptiv
 
 Nexus Repository Cloud users cannot be created with Terraform. Users are invited outside Terraform, through the Nexus Repository Cloud UI or API, and must sign in at least once before Terraform can find them or manage their roles.
 
-- `sonatyperepo_user` creates and updates users of self-hosted Sonatype Nexus Repository. In Cloud mode, a plan that creates or updates it fails with _Not supported on Nexus Repository Cloud_. A plan that leaves an existing `sonatyperepo_user` unchanged, or destroys it, is not refused.
+- `sonatyperepo_user` creates and updates users of self-hosted Sonatype Nexus Repository. In Cloud mode, a plan that creates or updates it fails with _Not supported for Sonatype Nexus Repository Cloud_. A plan that leaves an existing `sonatyperepo_user` unchanged, or destroys it, is not refused.
 - The `sonatyperepo_users` data source lists users in Cloud mode, as on self-hosted Sonatype Nexus Repository.
 - `sonatyperepo_cloud_user_roles`, `sonatyperepo_cloud_user` and `sonatyperepo_cloud_users` are only for Nexus Repository Cloud. Outside Cloud mode they fail with _Only supported on Nexus Repository Cloud_.
 
@@ -443,7 +443,7 @@ output "cloud_user_ids" {
 With self-hosted Sonatype Nexus Repository, the provider reads the version from the _Server_ HTTP response header, or from `version_hint`, and uses the API client that matches that version. In Cloud mode:
 
 - The _Server_ header is not used, and `version_hint` is ignored. Setting `version_hint` gives the warning *version_hint is ignored in Cloud mode*: remove it from the provider configuration.
-- The provider always uses its Nexus Repository Cloud API client. Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its REST API can differ from the API of any released self-hosted version.
+- The provider always uses its Nexus Repository Cloud API client. Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its API can differ from that of any released self-hosted version.
 - Provider features that depend on the version of self-hosted Sonatype Nexus Repository behave as for the newest self-hosted Pro version that the provider supports.
 - The cluster status check is skipped and a single node is assumed. `cluster_stabilisation_delay_ms` has no effect, and the `nx-metrics-all` privilege is not needed.
 - The writable status check (`GET /service/rest/v1/status/writable`) still runs when the provider is configured.
@@ -461,14 +461,14 @@ If the provider connects to Nexus Repository Cloud with Cloud mode off, for exam
 
 Check `url`, or force Cloud mode on with `cloud_mode = "on"` or `NXRM_CLOUD_MODE=on` (see [Forcing Cloud Mode On or Off](#forcing-cloud-mode-on-or-off)). Do not set `version_hint` for Nexus Repository Cloud. The `INFO` log line that starts with `Cloud mode is` says which mode the provider chose and why.
 
-### Not Supported on Nexus Repository Cloud
+### Not Supported for Sonatype Nexus Repository Cloud
 
-The error _Not supported on Nexus Repository Cloud_ reads `sonatyperepo_<type> is not supported on Nexus Repository Cloud: <reason>. Remove it from your configuration.` The configuration uses a resource or data source that Nexus Repository Cloud does not support (see [Supported and Not Supported](#supported-and-not-supported)).
+The error _Not supported for Sonatype Nexus Repository Cloud_ reads `sonatyperepo_<type> is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration.` The configuration uses a resource or data source that is not supported for Sonatype Nexus Repository Cloud (see [Supported and Not Supported](#supported-and-not-supported)).
 
 - Remove it from your configuration.
-- If the resource is already in your Terraform state, for example because the configuration was written for self-hosted Sonatype Nexus Repository, also remove it from the state with `terraform state rm <address>`. Terraform cannot manage it through the Nexus Repository Cloud REST API.
-- For `sonatyperepo_user`, only plans that create or update the user fail. Manage the roles of Nexus Repository Cloud users with `sonatyperepo_cloud_user_roles` instead (see [Users](#users)).
-- For a Task resource, the reason names the Task type that Nexus Repository Cloud does not offer.
+- If the resource is already in your Terraform state, for example because the configuration was written for self-hosted Sonatype Nexus Repository, also remove it from the state with `terraform state rm <address>`. Terraform cannot manage it on Sonatype Nexus Repository Cloud.
+- For `sonatyperepo_user`, only plans that create or update the user fail, and the error reads ``sonatyperepo_user is not supported for Sonatype Nexus Repository Cloud. Remove it from your configuration. Users cannot be created or updated with Terraform on Sonatype Nexus Repository Cloud. Use `sonatyperepo_cloud_user_roles` to manage the roles of existing users.`` (see [Users](#users)).
+- A Task resource is not supported when its Task type is not supported (see [Task Types](#task-types)).
 
 ### Only Supported on Nexus Repository Cloud
 

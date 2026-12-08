@@ -37,10 +37,13 @@ We test on the latest patch release of each the earliest and latest version of T
 
 This Provider also works with Sonatype Nexus Repository Cloud. It runs in Cloud mode automatically when the provider `url` is on `*.repo.sonatype.app`, or when `cloud_mode` is set to `on`.
 
+> [!IMPORTANT]
+> **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues.
+
 * **Supported:** repositories of every format and type, capabilities, cleanup policies, content selectors, privileges (except script privileges), roles, routing rules, the IQ Server connection, Service Account Tokens, user tokens, Tasks (except the two below), every data source except the blob store ones, and the Cloud-only `sonatyperepo_cloud_user_roles` resource and `sonatyperepo_cloud_user` and `sonatyperepo_cloud_users` data sources.
 * **Not supported:** blob stores, LDAP, security realms, SAML, OAuth2 configuration, anonymous access, SSRF protection, the SSL truststore, email server, HTTP settings, the product license, script privileges, the `blobstore.compact` and `license.expiration.notification` Tasks, and creating or updating users with `sonatyperepo_user` (users are invited outside Terraform).
 
-Nexus Repository Cloud is not covered by our CI acceptance tests. See the [Sonatype Nexus Repository Cloud guide](./docs/guides/nexus-repository-cloud.md) for the full list, authentication and troubleshooting.
+See the [Sonatype Nexus Repository Cloud guide](./docs/guides/nexus-repository-cloud.md) for the full list, authentication and troubleshooting.
 
 ## Usage
 

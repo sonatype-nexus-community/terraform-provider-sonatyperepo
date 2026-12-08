@@ -196,24 +196,24 @@ func TestCloudUnsupportedMethods(t *testing.T) {
 	}
 }
 
-// TestCloudUnsupportedErrors checks that the error of each wholly unsupported service gives the
-// reason the Nexus Repository Cloud support registry gives for the resources that use it.
+// TestCloudUnsupportedErrors pins the error of each wholly or partly unsupported service, which
+// names what is not supported for Sonatype Nexus Repository Cloud.
 func TestCloudUnsupportedErrors(t *testing.T) {
 	tests := map[string]struct {
 		service  cloudUnsupportedService
 		expected string
 	}{
-		"BlobStore":       {newBlobStoreServiceCloud().cloudUnsupportedService, "blob stores are not supported on Nexus Repository Cloud: its REST API has no blob store endpoints"},
-		"Saml":            {newSamlServiceCloud().cloudUnsupportedService, "SAML configuration is not supported on Nexus Repository Cloud: its REST API has no SAML endpoints"},
-		"Realms":          {newRealmsServiceCloud().cloudUnsupportedService, "security realms are not supported on Nexus Repository Cloud: its REST API has no security realm endpoints"},
-		"AnonymousAccess": {newAnonymousAccessServiceCloud().cloudUnsupportedService, "anonymous access settings are not supported on Nexus Repository Cloud: its REST API has no anonymous access endpoint"},
-		"SsrfProtection":  {newSsrfProtectionServiceCloud().cloudUnsupportedService, "SSRF protection settings are not supported on Nexus Repository Cloud: its REST API has no SSRF protection endpoint"},
-		"Certificates":    {newCertificatesServiceCloud().cloudUnsupportedService, "SSL truststore certificates are not supported on Nexus Repository Cloud: its REST API has no SSL truststore endpoints"},
-		"License":         {newLicenseServiceCloud().cloudUnsupportedService, "product licenses are not supported on Nexus Repository Cloud: its REST API has no product license endpoints"},
-		"HttpSettings":    {newHttpSettingsServiceCloud().cloudUnsupportedService, "HTTP settings are not supported on Nexus Repository Cloud: its REST API has no HTTP settings endpoint"},
-		"OAuth2":          {newOAuth2ServiceCloud().cloudUnsupportedService, "OAuth2 configuration is not supported on Nexus Repository Cloud: its REST API has no OAuth2 configuration endpoint"},
-		"User":            {newUserServiceCloud(nil).cloudUnsupportedService, "creating and updating users is not supported on Nexus Repository Cloud: its REST API cannot create or update users"},
-		"Privilege":       {newPrivilegeServiceCloud(nil).cloudUnsupportedService, "script privileges are not supported on Nexus Repository Cloud: its REST API has no script privilege endpoints"},
+		"BlobStore":       {newBlobStoreServiceCloud().cloudUnsupportedService, "blob stores are not supported for Sonatype Nexus Repository Cloud"},
+		"Saml":            {newSamlServiceCloud().cloudUnsupportedService, "SAML configuration is not supported for Sonatype Nexus Repository Cloud"},
+		"Realms":          {newRealmsServiceCloud().cloudUnsupportedService, "security realms are not supported for Sonatype Nexus Repository Cloud"},
+		"AnonymousAccess": {newAnonymousAccessServiceCloud().cloudUnsupportedService, "anonymous access settings are not supported for Sonatype Nexus Repository Cloud"},
+		"SsrfProtection":  {newSsrfProtectionServiceCloud().cloudUnsupportedService, "SSRF protection settings are not supported for Sonatype Nexus Repository Cloud"},
+		"Certificates":    {newCertificatesServiceCloud().cloudUnsupportedService, "SSL truststore certificates are not supported for Sonatype Nexus Repository Cloud"},
+		"License":         {newLicenseServiceCloud().cloudUnsupportedService, "product licenses are not supported for Sonatype Nexus Repository Cloud"},
+		"HttpSettings":    {newHttpSettingsServiceCloud().cloudUnsupportedService, "HTTP settings are not supported for Sonatype Nexus Repository Cloud"},
+		"OAuth2":          {newOAuth2ServiceCloud().cloudUnsupportedService, "OAuth2 configuration is not supported for Sonatype Nexus Repository Cloud"},
+		"User":            {newUserServiceCloud(nil).cloudUnsupportedService, "creating and updating users is not supported for Sonatype Nexus Repository Cloud"},
+		"Privilege":       {newPrivilegeServiceCloud(nil).cloudUnsupportedService, "script privileges are not supported for Sonatype Nexus Repository Cloud"},
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {

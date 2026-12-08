@@ -38,7 +38,7 @@ type userServiceCloud struct {
 
 func newUserServiceCloud(client *sonatyperepoCloud.APIClient) *userServiceCloud {
 	return &userServiceCloud{
-		cloudUnsupportedService: newCloudUnsupportedService("creating and updating users is", cloudNotSupportedUserWrites),
+		cloudUnsupportedService: newCloudUnsupportedService("creating and updating users is"),
 		client:                  client,
 	}
 }

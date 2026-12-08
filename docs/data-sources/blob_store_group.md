@@ -11,7 +11,7 @@ description: |-
 Use this data source to get a specific File Blob Store by it's name
 
 > [!IMPORTANT]
-> **Not available on Nexus Repository Cloud:** its REST API has no blob store endpoints. In Cloud mode (see `cloud_mode` in the provider configuration), reading this data source fails.
+> **Not supported for Sonatype Nexus Repository Cloud.** In Cloud mode (see `cloud_mode` in the provider configuration), reading this data source fails.
 
 ## Example Usage
 
