@@ -87,7 +87,7 @@ func registeredDataSources(t *testing.T) map[string]datasource.DataSource {
 	return dataSources
 }
 
-// TestCloudSupportClassifiesEveryResource fails when a registered resource has no Nexus Repository Cloud
+// TestCloudSupportClassifiesEveryResource fails when a registered resource has no Sonatype Nexus Repository Cloud
 // support classification, or when the registry classifies a resource that is not registered.
 func TestCloudSupportClassifiesEveryResource(t *testing.T) {
 	resources := registeredResources(t)
@@ -100,7 +100,7 @@ func TestCloudSupportClassifiesEveryResource(t *testing.T) {
 	}
 }
 
-// TestCloudSupportClassifiesEveryDataSource fails when a registered data source has no Nexus Repository Cloud
+// TestCloudSupportClassifiesEveryDataSource fails when a registered data source has no Sonatype Nexus Repository Cloud
 // support classification, or when the registry classifies a data source that is not registered.
 func TestCloudSupportClassifiesEveryDataSource(t *testing.T) {
 	dataSources := registeredDataSources(t)
@@ -113,7 +113,7 @@ func TestCloudSupportClassifiesEveryDataSource(t *testing.T) {
 	}
 }
 
-// TestCloudSupportNotSupportedTypes pins the resources and data sources that Nexus Repository Cloud does not
+// TestCloudSupportNotSupportedTypes pins the resources and data sources that Sonatype Nexus Repository Cloud does not
 // support.
 func TestCloudSupportNotSupportedTypes(t *testing.T) {
 	expectedResources := []string{
@@ -130,7 +130,7 @@ func TestCloudSupportNotSupportedTypes(t *testing.T) {
 	assert.ElementsMatch(t, expectedDataSources, notSupported(common.CloudSupportDataSources()))
 }
 
-// TestCloudSupportCloudOnlyTypes pins the resources and data sources that only Nexus Repository Cloud supports.
+// TestCloudSupportCloudOnlyTypes pins the resources and data sources that only Sonatype Nexus Repository Cloud supports.
 func TestCloudSupportCloudOnlyTypes(t *testing.T) {
 	assert.ElementsMatch(t, []string{"cloud_user_roles"}, cloudOnly(common.CloudSupportResources()))
 	assert.ElementsMatch(t, []string{"cloud_user", "cloud_users"}, cloudOnly(common.CloudSupportDataSources()))
@@ -187,7 +187,7 @@ func cloudOnly(classifications map[string]common.CloudSupport) []string {
 	return typeNames
 }
 
-// providerData returns provider data in or out of Cloud mode. In Cloud mode it holds the Nexus Repository Cloud
+// providerData returns provider data in or out of Cloud mode. In Cloud mode it holds the Sonatype Nexus Repository Cloud
 // services, which these tests never call.
 func providerData(cloud bool) common.SonatypeDataSourceData {
 	if !cloud {
@@ -276,7 +276,7 @@ func TestCloudSupportResourcePlans(t *testing.T) {
 
 // TestCloudSupportBlobStoreDeletes deletes every blob store resource in Cloud mode, as when one is still in state
 // once the provider is switched to Cloud mode. A blob store's Delete calls the generated client directly rather than
-// a service, so without the check it would send a DELETE to Nexus Repository Cloud. It must instead fail with the
+// a service, so without the check it would send a DELETE to Sonatype Nexus Repository Cloud. It must instead fail with the
 // message naming the resource type, keep the resource in state, and send no request at all.
 func TestCloudSupportBlobStoreDeletes(t *testing.T) {
 	ctx := context.Background()
@@ -339,7 +339,7 @@ func TestCloudSupportBlobStoreDeletes(t *testing.T) {
 			assert.True(t, resp.State.Raw.Equal(state.Raw), "the blob store stays in state")
 			mu.Lock()
 			defer mu.Unlock()
-			assert.Empty(t, requests, "no request is sent to Nexus Repository Cloud")
+			assert.Empty(t, requests, "no request is sent to Sonatype Nexus Repository Cloud")
 		})
 	}
 	assert.Equal(t, 5, blobStores, "the blob store resources")

@@ -38,7 +38,7 @@ const (
 	cloudDockerProxyRepoPath  = cloudDockerProxyPath + "/example-docker-proxy"
 )
 
-// Docker repositories shaped like Nexus Repository Cloud responses: storage has no blobStoreName
+// Docker repositories shaped like Sonatype Nexus Repository Cloud responses: storage has no blobStoreName
 // (and, for group and proxy, no writePolicy), and docker has no forceBasicAuth.
 const (
 	cloudDockerGroupBody = `{
@@ -141,7 +141,7 @@ const (
 }`
 )
 
-// What the provider sends to Nexus Repository Cloud, both for the requests the docker*FromState
+// What the provider sends to Sonatype Nexus Repository Cloud, both for the requests the docker*FromState
 // functions build and for the bodies above read back: no blobStoreName, no group or proxy
 // writePolicy, no forceBasicAuth and no preemptive, with the routing rule as routingRuleName.
 const (

@@ -36,7 +36,7 @@ const (
 	cloudPrivilegePath  = cloudPrivilegesPath + "/example-privilege"
 )
 
-// cloudPrivilegeListBody is a privilege list shaped like a Nexus Repository Cloud response, with
+// cloudPrivilegeListBody is a privilege list shaped like a Sonatype Nexus Repository Cloud response, with
 // one privilege of each type Cloud can create.
 const cloudPrivilegeListBody = `[ {
   "type" : "wildcard",
@@ -78,7 +78,7 @@ const cloudPrivilegeListBody = `[ {
   "actions" : [ "READ" ]
 } ]`
 
-// newCloudSecurityTestClient returns a Nexus Repository Cloud API client pointed at a fake Cloud
+// newCloudSecurityTestClient returns a Sonatype Nexus Repository Cloud API client pointed at a fake Cloud
 // server (see newCloudRepositoryTestService), for the security service adapter tests.
 func newCloudSecurityTestClient(t *testing.T, respond func(r cloudRequest) (int, string)) (*sonatyperepoCloud.APIClient, *cloudTestServer) {
 	t.Helper()
@@ -602,7 +602,7 @@ func TestPrivilegeServiceCloudWriteErrors(t *testing.T) {
 }
 
 // TestPrivilegeServiceCloudScriptPrivilegesUnsupported checks that the script privilege operations
-// fail without sending a request, as Nexus Repository Cloud has no script privileges, and keep the
+// fail without sending a request, as Sonatype Nexus Repository Cloud has no script privileges, and keep the
 // contract of every unsupported method: an error wrapping errCloudUnsupported and a non-nil
 // response that no caller mistakes for "not found".
 func TestPrivilegeServiceCloudScriptPrivilegesUnsupported(t *testing.T) {

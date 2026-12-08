@@ -32,7 +32,7 @@ const (
 	cloudHuggingfaceProxyPath     = "/service/rest/v1/repositories/huggingface/proxy"
 	cloudHuggingfaceProxyRepoPath = cloudHuggingfaceProxyPath + "/example-huggingface-proxy"
 
-	// cloudHuggingfaceProxyBody is a Hugging Face proxy repository as Nexus Repository Cloud
+	// cloudHuggingfaceProxyBody is a Hugging Face proxy repository as Sonatype Nexus Repository Cloud
 	// returns it: storage has no blobStoreName, httpClient.authentication has no preemptive, it
 	// has xet attributes, and the inline firewall mode is QUARANTINE.
 	cloudHuggingfaceProxyBody = `{
@@ -96,7 +96,7 @@ const (
 	  "httpClient" : { "blocked" : false, "autoBlock" : true }
 	}`
 
-	// cloudHuggingfaceProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudHuggingfaceProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudHuggingfaceProxyFromState with the QUARANTINE firewall mode: no blobStoreName,
 	// writePolicy, preemptive or xet, and routingRule sent as routingRuleName.
 	cloudHuggingfaceProxyRequestBody = `{

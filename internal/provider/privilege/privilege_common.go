@@ -61,7 +61,7 @@ func (r *privilegeResource) Metadata(_ context.Context, req resource.MetadataReq
 	resp.TypeName = fmt.Sprintf("%s_%s", req.ProviderTypeName, r.PrivilegeType.ResourceName(r.PrivilegeTypeType))
 }
 
-// ModifyPlan fails the plan in Cloud mode when Nexus Repository Cloud does not support this Privilege type.
+// ModifyPlan fails the plan in Cloud mode when Sonatype Nexus Repository Cloud does not support this Privilege type.
 func (r *privilegeResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotSupportedOnCloud(r.PrivilegeType.ResourceName(r.PrivilegeTypeType), req, resp)
 }

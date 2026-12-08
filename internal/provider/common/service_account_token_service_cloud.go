@@ -26,7 +26,7 @@ import (
 	sonatyperepoV397 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v397"
 )
 
-// serviceAccountTokenServiceCloud implements ServiceAccountTokenService against the Nexus
+// serviceAccountTokenServiceCloud implements ServiceAccountTokenService against the Sonatype Nexus
 // Repository Cloud API client. ServiceAccountTokenService is expressed in V397 types (the only
 // on-premise generation with this API), so requests/responses are bridged to/from V397 shapes
 // via JSON. The Cloud service account token API has the same operations and fields as V397's.
@@ -39,7 +39,7 @@ type serviceAccountTokenServiceCloud struct {
 	client *sonatyperepoCloud.APIClient
 }
 
-// NewServiceAccountTokenServiceCloud creates a Nexus Repository Cloud ServiceAccountTokenService
+// NewServiceAccountTokenServiceCloud creates a Sonatype Nexus Repository Cloud ServiceAccountTokenService
 // adapter.
 func NewServiceAccountTokenServiceCloud(client *sonatyperepoCloud.APIClient) ServiceAccountTokenService {
 	return &serviceAccountTokenServiceCloud{client: client}

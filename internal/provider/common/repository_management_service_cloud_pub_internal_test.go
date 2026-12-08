@@ -36,7 +36,7 @@ const (
 	cloudPubProxyPath      = "/service/rest/v1/repositories/pub/proxy"
 	cloudPubProxyRepoPath  = cloudPubProxyPath + "/example-pub-proxy"
 
-	// cloudPubGroupBody is a Pub group repository as Nexus Repository Cloud returns it: storage
+	// cloudPubGroupBody is a Pub group repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName and no writePolicy.
 	cloudPubGroupBody = `{
 	  "name" : "example-pub-group",
@@ -52,7 +52,7 @@ const (
 	  }
 	}`
 
-	// cloudPubHostedBody is a Pub hosted repository as Nexus Repository Cloud returns it: storage
+	// cloudPubHostedBody is a Pub hosted repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName.
 	cloudPubHostedBody = `{
 	  "name" : "example-pub-hosted",
@@ -72,7 +72,7 @@ const (
 	  }
 	}`
 
-	// cloudPubProxyBody is a Pub proxy repository as Nexus Repository Cloud returns it: storage
+	// cloudPubProxyBody is a Pub proxy repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName, httpClient.authentication has no preemptive, and the inline firewall
 	// mode is AUDIT.
 	cloudPubProxyBody = `{
@@ -129,7 +129,7 @@ const (
 	  "httpClient" : { "blocked" : false, "autoBlock" : true }
 	}`
 
-	// cloudPubGroupRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudPubGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudPubGroupFromState: no blobStoreName, no writePolicy.
 	cloudPubGroupRequestBody = `{
 		"name": "example-pub-group",
@@ -138,7 +138,7 @@ const (
 		"group": {"memberNames": ["example-pub-hosted", "example-pub-proxy"]}
 	}`
 
-	// cloudPubHostedRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudPubHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudPubHostedFromState: no blobStoreName.
 	cloudPubHostedRequestBody = `{
 		"name": "example-pub-hosted",
@@ -148,7 +148,7 @@ const (
 		"component": {"proprietaryComponents": true}
 	}`
 
-	// cloudPubProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudPubProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudPubProxyFromState with the AUDIT firewall mode: no blobStoreName, writePolicy or
 	// preemptive, and routingRule sent as routingRuleName.
 	cloudPubProxyRequestBody = `{

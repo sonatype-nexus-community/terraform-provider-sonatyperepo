@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// R repositories on Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
+// R repositories on Sonatype Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
 // describes. Cloud's R proxy httpClient.authentication has no preemptive, as on-premise (see
 // GH-493), so a V382 preemptive is dropped.
 

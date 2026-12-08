@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Maven repositories on Nexus Repository Cloud. These are the reference pattern for every other
+// Maven repositories on Sonatype Nexus Repository Cloud. These are the reference pattern for every other
 // format: requests go through cloudWriteBridge, responses through cloudReadBridge. On Cloud, a
 // read has no blob store name (see IsAbsentBlobStoreName) and no maven.contentDisposition, so
 // Maven.ContentDisposition is nil, and a contentDisposition in a request is dropped.

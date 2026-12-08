@@ -187,7 +187,7 @@ func TestPrivilegeResourceFailures(t *testing.T) {
 	}
 }
 
-// TestPrivilegeResourceReadOnCloud reads a privilege through the Nexus Repository Cloud services:
+// TestPrivilegeResourceReadOnCloud reads a privilege through the Sonatype Nexus Repository Cloud services:
 // a privilege deleted outside Terraform (404) is removed from state with a warning, and a request
 // that gets no response at all (the server is unreachable) is an error diagnostic, not a panic.
 func TestPrivilegeResourceReadOnCloud(t *testing.T) {

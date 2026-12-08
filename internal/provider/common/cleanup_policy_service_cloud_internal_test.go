@@ -34,7 +34,7 @@ const (
 	cloudCleanupPoliciesPath = "/service/rest/v1/cleanup-policies"
 	cloudCleanupPolicyPath   = cloudCleanupPoliciesPath + "/example-policy"
 
-	// cloudCleanupPolicyBody is a cleanup policy as Nexus Repository Cloud returns it, including
+	// cloudCleanupPolicyBody is a cleanup policy as Sonatype Nexus Repository Cloud returns it, including
 	// 'repositories', which V382 does not have.
 	cloudCleanupPolicyBody = `{
   "name" : "example-policy",
@@ -47,7 +47,7 @@ const (
   "repositories" : [ "example-hosted" ]
 }`
 
-	// cloudCleanupPolicyRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudCleanupPolicyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// cleanup policy in cloudCleanupPolicyBody: no 'repositories'.
 	cloudCleanupPolicyRequestBody = `{
 		"name": "example-policy",
@@ -60,7 +60,7 @@ const (
 	}`
 )
 
-// newCloudCleanupPolicyTestService returns a Cloud cleanup policy adapter pointed at a fake Nexus
+// newCloudCleanupPolicyTestService returns a Cloud cleanup policy adapter pointed at a fake Sonatype Nexus
 // Repository Cloud server, set up as newCloudRepositoryTestService sets one up.
 func newCloudCleanupPolicyTestService(t *testing.T, respond func(r cloudRequest) (int, string)) (*cleanupPolicyServiceCloud, *cloudTestServer) {
 	t.Helper()

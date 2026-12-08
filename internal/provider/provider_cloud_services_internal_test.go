@@ -46,7 +46,7 @@ const (
 	cloudMavenHostedReadPath = cloudMavenHostedPath + "/example-hosted"
 )
 
-// cloudMavenHostedResponse is a Maven hosted repository as Nexus Repository Cloud returns it:
+// cloudMavenHostedResponse is a Maven hosted repository as Sonatype Nexus Repository Cloud returns it:
 // storage has no blobStoreName, and maven has only versionPolicy and layoutPolicy.
 const cloudMavenHostedResponse = `{
   "name" : "example-hosted",
@@ -75,7 +75,7 @@ type cloudServerRequest struct {
 	Body   string
 }
 
-// cloudServer answers like Nexus Repository Cloud: the writable check, and Maven hosted
+// cloudServer answers like Sonatype Nexus Repository Cloud: the writable check, and Maven hosted
 // repository create and read with Cloud-shaped JSON. It sends no Server header, has no cluster
 // status check, and answers every other request with 404. It records the requests it received.
 type cloudServer struct {
@@ -137,7 +137,7 @@ func configureCloudProvider(t *testing.T, server *cloudServer, block map[string]
 }
 
 // TestConfigureCloudModeSelectsCloudServices checks that Configure in Cloud mode builds every
-// service on the Nexus Repository Cloud API client, leaving none nil, and sends its writable
+// service on the Sonatype Nexus Repository Cloud API client, leaving none nil, and sends its writable
 // check through the Cloud status service.
 func TestConfigureCloudModeSelectsCloudServices(t *testing.T) {
 	server := newCloudServer(t)

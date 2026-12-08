@@ -35,7 +35,7 @@ const (
 	cloudYumProxyPath      = "/service/rest/v1/repositories/yum/proxy"
 	cloudYumProxyRepoPath  = cloudYumProxyPath + "/example-proxy"
 
-	// Yum repositories as Nexus Repository Cloud returns them: no storage.blobStoreName.
+	// Yum repositories as Sonatype Nexus Repository Cloud returns them: no storage.blobStoreName.
 	cloudYumGroupBody = `{
 	  "name" : "example-group", "format" : "yum", "type" : "group",
 	  "url" : "https://nexus.example.com/repository/example-group", "online" : true,
@@ -97,7 +97,7 @@ const (
 		"yumSigning": {"keypair": "example-keypair", "passphrase": "example-passphrase"}
 	}`
 
-	// What the provider sends to Nexus Repository Cloud for the requests above.
+	// What the provider sends to Sonatype Nexus Repository Cloud for the requests above.
 	cloudYumGroupRequestBody = `{
 		"name": "example-group", "online": true,
 		"storage": {"strictContentTypeValidation": true},

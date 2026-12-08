@@ -24,7 +24,7 @@ import (
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 )
 
-// errCloudClusterStatusUnsupported is returned by statusServiceCloud.ClusterNodeCount. The Nexus
+// errCloudClusterStatusUnsupported is returned by statusServiceCloud.ClusterNodeCount. The Sonatype Nexus
 // Repository Cloud API has no cluster status checks endpoint, so there is no node count to read.
 // Provider bootstrap does not ask for one in Cloud mode and assumes a single node (see
 // SonatypeDataSourceData.ClusterNodeCount).
@@ -33,7 +33,7 @@ var errCloudClusterStatusUnsupported = fmt.Errorf("cluster status checks are %w"
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ StatusService = (*statusServiceCloud)(nil)
 
-// statusServiceCloud implements StatusService against the Nexus Repository Cloud API client. It
+// statusServiceCloud implements StatusService against the Sonatype Nexus Repository Cloud API client. It
 // differs from the on-premise adapters in two ways:
 //   - ClusterNodeCount always fails with errCloudClusterStatusUnsupported and
 //     cloudUnsupportedResponse, without calling the API: Cloud has no cluster status checks

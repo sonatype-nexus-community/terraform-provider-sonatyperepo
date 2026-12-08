@@ -27,7 +27,7 @@ import (
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ UserService = (*userServiceCloud)(nil)
 
-// userServiceCloud implements UserService against the Nexus Repository Cloud API client. The Cloud API lists and
+// userServiceCloud implements UserService against the Sonatype Nexus Repository Cloud API client. The Cloud API lists and
 // deletes users but cannot create or update them, so CreateUser, UpdateUser and ChangePassword fail without calling
 // the API (the user resource is classified as not supported for creating and updating, so its plans fail first).
 // Users are bridged to V382 shapes via JSON, as CloudUserService does.
@@ -65,7 +65,7 @@ func (s *userServiceCloud) DeleteUser(ctx context.Context, userId string) (*http
 	return s.client.SecurityManagementUsersAPI.DeleteSecurityUsers(ctx, userId).Execute()
 }
 
-// listCloudUsers lists the users of Nexus Repository Cloud, bridged to V382 shapes. An empty userId or source is not
+// listCloudUsers lists the users of Sonatype Nexus Repository Cloud, bridged to V382 shapes. An empty userId or source is not
 // sent as a filter (see userServiceV382.GetUsers).
 func listCloudUsers(ctx context.Context, client *sonatyperepoCloud.APIClient, userId string, source string) ([]sonatyperepoV382.ApiUser, *http.Response, error) {
 	req := client.SecurityManagementUsersAPI.ListSecurityUsers(ctx)

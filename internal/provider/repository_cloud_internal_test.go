@@ -46,9 +46,9 @@ import (
 
 const cloudTestRepositoryName = "cloud-test"
 
-// cloudRepositoryServer is a fake Nexus Repository Cloud server for one repository resource. It keeps the body
+// cloudRepositoryServer is a fake Sonatype Nexus Repository Cloud server for one repository resource. It keeps the body
 // of every create and update request, and answers a read of the repository with the body last written. A read
-// therefore has exactly the fields the provider sent through the Nexus Repository Cloud API client, and none of
+// therefore has exactly the fields the provider sent through the Sonatype Nexus Repository Cloud API client, and none of
 // the fields that client has no place for.
 type cloudRepositoryServer struct {
 	mu       sync.Mutex
@@ -258,12 +258,12 @@ func authenticationOverrides(authenticationType string) map[string]tftypes.Value
 	return overrides
 }
 
-// cloudIgnoredAttributes returns the attributes of the repository resource r that Nexus Repository Cloud does
+// cloudIgnoredAttributes returns the attributes of the repository resource r that Sonatype Nexus Repository Cloud does
 // not return.
 func cloudIgnoredAttributes(t *testing.T, r resource.Resource) []path.Path {
 	t.Helper()
 	withIgnored, ok := r.(interface{ CloudIgnoredAttributes() []path.Path })
-	require.True(t, ok, "%T does not list the attributes Nexus Repository Cloud ignores", r)
+	require.True(t, ok, "%T does not list the attributes Sonatype Nexus Repository Cloud ignores", r)
 	return withIgnored.CloudIgnoredAttributes()
 }
 
@@ -289,7 +289,7 @@ func TestRepositoryCloudIgnoredAttributesExist(t *testing.T) {
 }
 
 // TestRepositoryResourcesOnCloud creates, reads, updates and imports every repository resource in Cloud mode,
-// against a fake Nexus Repository Cloud server that answers each read with what the provider last wrote. Every
+// against a fake Sonatype Nexus Repository Cloud server that answers each read with what the provider last wrote. Every
 // attribute is set to a value other than its default, with and without storage.blob_store_name. State after
 // apply must equal the plan, and a read must not change it, so the same configuration applies with no "Provider
 // produced inconsistent result after apply" and plans with no changes afterwards. An import leaves

@@ -27,11 +27,11 @@ import (
 const (
 	// CLOUD_SUPPORT_DOC_TEMPLATE_HEADER starts every template that CloudSupportDocTemplates returns, so that a
 	// generated template can be told apart from one written by hand. It renders to nothing.
-	CLOUD_SUPPORT_DOC_TEMPLATE_HEADER string = `{{/* Generated from the Nexus Repository Cloud support registry in internal/provider/common/cloud_support.go by "cd tools && go generate". DO NOT EDIT. */ -}}`
+	CLOUD_SUPPORT_DOC_TEMPLATE_HEADER string = `{{/* Generated from the Sonatype Nexus Repository Cloud support registry in internal/provider/common/cloud_support.go by "cd tools && go generate". DO NOT EDIT. */ -}}`
 	// CLOUD_SUPPORT_DOC_NOTE_TITLE starts the note on the documentation page of every resource and data source
 	// that Sonatype Nexus Repository Cloud does not support.
 	CLOUD_SUPPORT_DOC_NOTE_TITLE string = CLOUD_NOT_SUPPORTED_SUMMARY
-	// CLOUD_EARLY_ACCESS_NOTE says that support for Sonatype Nexus Repository Cloud is early access. The Nexus
+	// CLOUD_EARLY_ACCESS_NOTE says that support for Sonatype Nexus Repository Cloud is early access. The Sonatype Nexus
 	// Repository Cloud guide, the provider documentation, the README and the descriptions of the Cloud-only
 	// resources and data sources quote it, each in a callout of its own kind of document.
 	CLOUD_EARLY_ACCESS_NOTE string = "**Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. " +
@@ -97,7 +97,7 @@ func (cs CloudSupport) cloudModeConsequence(dataSource bool) string {
 	}
 }
 
-// CloudSupportGuide returns the Markdown that the Nexus Repository Cloud guide (templates/guides/nexus-repository-cloud.md.tmpl)
+// CloudSupportGuide returns the Markdown that the Sonatype Nexus Repository Cloud guide (templates/guides/nexus-repository-cloud.md.tmpl)
 // shows for the classification of every resource, data source and Task type: a table of the resources, a table of
 // the data sources and a list of the Task types that Sonatype Nexus Repository Cloud does not support.
 func CloudSupportGuide() string {
@@ -124,18 +124,18 @@ func CloudSupportGuide() string {
 // writeCloudSupportGuideTable writes a Markdown table of the classification of every type in classification, keyed
 // by type name without the provider prefix, to b. column heads the column of type names.
 func writeCloudSupportGuideTable(b *strings.Builder, column string, classification map[string]CloudSupport, dataSource bool) {
-	fmt.Fprintf(b, "| %s | Nexus Repository Cloud | Details |\n|---|---|---|\n", column)
+	fmt.Fprintf(b, "| %s | Sonatype Nexus Repository Cloud | Details |\n|---|---|---|\n", column)
 	for _, typeName := range slices.Sorted(maps.Keys(classification)) {
 		support := classification[typeName]
 		fmt.Fprintf(b, "| `%s_%s` | %s | %s |\n", PROVIDER_TYPE_NAME, typeName, support.guideStatus(), support.guideDetails(dataSource))
 	}
 }
 
-// guideStatus is the classification as the Nexus Repository Cloud guide shows it.
+// guideStatus is the classification as the Sonatype Nexus Repository Cloud guide shows it.
 func (cs CloudSupport) guideStatus() string {
 	switch {
 	case cs.CloudOnly:
-		return "Supported (only on Nexus Repository Cloud)"
+		return "Supported (only on Sonatype Nexus Repository Cloud)"
 	case cs.Supported:
 		return "Supported"
 	case cs.OnlyCreateAndUpdate:
@@ -145,7 +145,7 @@ func (cs CloudSupport) guideStatus() string {
 	}
 }
 
-// guideDetails explains the classification in the Nexus Repository Cloud guide, for a resource (dataSource false) or
+// guideDetails explains the classification in the Sonatype Nexus Repository Cloud guide, for a resource (dataSource false) or
 // data source (dataSource true). It is empty for a type that is Supported in and out of Cloud mode.
 func (cs CloudSupport) guideDetails(dataSource bool) string {
 	switch {

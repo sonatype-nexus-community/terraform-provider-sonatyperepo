@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Conan group, hosted and proxy repositories on Nexus Repository Cloud, following
+// Conan group, hosted and proxy repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go. As on the V397 adapter, a proxy request's
 // routingRule is sent as routingRuleName and firewallMode as firewall.mode, and a proxy read
 // returns firewall.mode as the *FirewallMode. A read has no blob store name (see

@@ -180,7 +180,7 @@ func TestCheckWritableAndGetVersion(t *testing.T) {
 	}
 }
 
-// In Cloud mode the writable check goes through the Nexus Repository Cloud status service, not the
+// In Cloud mode the writable check goes through the Sonatype Nexus Repository Cloud status service, not the
 // bootstrap client, and the version is always CloudModeVersion: it is not read from a Server
 // response header.
 func TestCheckWritableCloud(t *testing.T) {

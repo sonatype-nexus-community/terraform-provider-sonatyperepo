@@ -117,7 +117,7 @@ func stringValue(s string) tftypes.Value {
 
 // TestConfigureCloudMode checks Configure end to end: on-prem detection is unchanged, while in Cloud
 // mode the Server header and version_hint are not used, the cluster status check is not called and
-// the Nexus Repository Cloud services are used.
+// the Sonatype Nexus Repository Cloud services are used.
 func TestConfigureCloudMode(t *testing.T) {
 	testCases := map[string]struct {
 		cloudMode         *string

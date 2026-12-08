@@ -33,7 +33,7 @@ const (
 	cloudCocoapodsProxyPath     = "/service/rest/v1/repositories/cocoapods/proxy"
 	cloudCocoapodsProxyRepoPath = cloudCocoapodsProxyPath + "/cocoapods-proxy"
 
-	// cloudCocoapodsProxyBody is a CocoaPods proxy repository shaped like a Nexus Repository Cloud
+	// cloudCocoapodsProxyBody is a CocoaPods proxy repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName or writePolicy, and httpClient.authentication has no
 	// preemptive.
 	cloudCocoapodsProxyBody = `{

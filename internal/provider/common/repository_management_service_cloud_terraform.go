@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Terraform repositories on Nexus Repository Cloud, bridged as
+// Terraform repositories on Sonatype Nexus Repository Cloud, bridged as
 // repository_management_service_cloud_maven.go describes. Gaps:
 //   - Cloud's Terraform hosted repository has no component attributes, so a read leaves
 //     Component nil and a V382 component.proprietaryComponents is dropped.

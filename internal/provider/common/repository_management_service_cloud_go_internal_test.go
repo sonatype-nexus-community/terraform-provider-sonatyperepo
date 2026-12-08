@@ -37,7 +37,7 @@ const (
 	cloudGoProxyPath      = "/service/rest/v1/repositories/go/proxy"
 	cloudGoProxyRepoPath  = cloudGoProxyPath + "/example-proxy"
 
-	// cloudGoGroupBody is a Go group repository shaped like a Nexus Repository Cloud response:
+	// cloudGoGroupBody is a Go group repository shaped like a Sonatype Nexus Repository Cloud response:
 	// storage has no blobStoreName and no writePolicy.
 	cloudGoGroupBody = `{
 	  "name" : "example-group",
@@ -53,7 +53,7 @@ const (
 	  }
 	}`
 
-	// cloudGoGroupRequestBody is what the provider sends to Nexus Repository Cloud for the Go
+	// cloudGoGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the Go
 	// group repository in cloudGoGroupBody: no blobStoreName or writePolicy.
 	cloudGoGroupRequestBody = `{
 		"name": "example-group",
@@ -62,7 +62,7 @@ const (
 		"group": {"memberNames": ["example-hosted", "example-proxy"]}
 	}`
 
-	// cloudGoHostedBody is a Go hosted repository shaped like a Nexus Repository Cloud response:
+	// cloudGoHostedBody is a Go hosted repository shaped like a Sonatype Nexus Repository Cloud response:
 	// storage has no blobStoreName.
 	cloudGoHostedBody = `{
 	  "name" : "example-hosted",
@@ -80,7 +80,7 @@ const (
 	  }
 	}`
 
-	// cloudGoHostedRequestBody is what the provider sends to Nexus Repository Cloud for the Go
+	// cloudGoHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the Go
 	// hosted repository in cloudGoHostedBody: no blobStoreName.
 	cloudGoHostedRequestBody = `{
 		"name": "example-hosted",
@@ -89,7 +89,7 @@ const (
 		"component": {"proprietaryComponents": false}
 	}`
 
-	// cloudGoProxyBody is a Go proxy repository shaped like a Nexus Repository Cloud response:
+	// cloudGoProxyBody is a Go proxy repository shaped like a Sonatype Nexus Repository Cloud response:
 	// storage has no blobStoreName, and authentication has no preemptive.
 	cloudGoProxyBody = `{
 	  "name" : "example-proxy",
@@ -134,7 +134,7 @@ const (
 	  }
 	}`
 
-	// cloudGoProxyRequestBody is what the provider sends to Nexus Repository Cloud for the Go
+	// cloudGoProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the Go
 	// proxy repository in cloudGoProxyBody: the routing rule as routingRuleName, the firewall
 	// mode as firewall.mode, and no blobStoreName, writePolicy or preemptive.
 	cloudGoProxyRequestBody = `{

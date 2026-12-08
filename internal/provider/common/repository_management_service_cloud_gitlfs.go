@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Git LFS hosted repositories on Nexus Repository Cloud, following
+// Git LFS hosted repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go. A read has no blob store name (see
 // IsAbsentBlobStoreName); every other field has the same name and shape as on V382.
 

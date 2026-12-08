@@ -34,7 +34,7 @@ const (
 	cloudCapabilityId     = "a1b2c3d4e5f60718"
 	cloudCapabilityPath   = cloudCapabilitiesPath + "/" + cloudCapabilityId
 
-	// cloudCapabilityBody is a capability shaped like a Nexus Repository Cloud Capabilities API
+	// cloudCapabilityBody is a capability shaped like a Sonatype Nexus Repository Cloud Capabilities API
 	// response, including the read-only fields (typeName, active, error, description, state,
 	// stateDescription, status) and a field neither client generation declares (extra), which
 	// must be dropped.
@@ -60,7 +60,7 @@ const (
   "extra" : "not in any client generation"
 }`
 
-	// cloudCapabilityListBody is a capability list as the Nexus Repository Cloud Capabilities
+	// cloudCapabilityListBody is a capability list as the Sonatype Nexus Repository Cloud Capabilities
 	// API returns it: a JSON array.
 	cloudCapabilityListBody = `[ ` + cloudCapabilityBody + `, {
   "id" : "0f1e2d3c4b5a6978",
@@ -75,7 +75,7 @@ const (
   }
 } ]`
 
-	// cloudCapabilityRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudCapabilityRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudCapabilityRequest.
 	cloudCapabilityRequestBody = `{
 		"type": "firewall.audit",
@@ -96,7 +96,7 @@ func cloudCapabilityRequest() sonatyperepoV382.CapabilityDTO {
 	}
 }
 
-// newCloudCapabilityTestService returns a Cloud capability adapter pointed at the fake Nexus
+// newCloudCapabilityTestService returns a Cloud capability adapter pointed at the fake Sonatype Nexus
 // Repository Cloud server of newCloudRepositoryTestService.
 func newCloudCapabilityTestService(t *testing.T, respond func(r cloudRequest) (int, string)) (*capabilityServiceCloud, *cloudTestServer) {
 	t.Helper()

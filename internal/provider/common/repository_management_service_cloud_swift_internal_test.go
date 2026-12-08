@@ -33,7 +33,7 @@ const (
 	cloudSwiftProxyPath     = "/service/rest/v1/repositories/swift/proxy"
 	cloudSwiftProxyRepoPath = cloudSwiftProxyPath + "/example-proxy"
 
-	// Swift repositories as Nexus Repository Cloud returns them: no storage.blobStoreName. The
+	// Swift repositories as Sonatype Nexus Repository Cloud returns them: no storage.blobStoreName. The
 	// proxy carries httpClient.autoBlockStatusCodes and firewall.mode, which the provider has no
 	// equivalent for.
 	cloudSwiftGroupBody = `{
@@ -72,7 +72,7 @@ const (
 		"swift": {"requireAuthentication": true}
 	}`
 
-	// What the provider sends to Nexus Repository Cloud for the requests above: no firewall, as
+	// What the provider sends to Sonatype Nexus Repository Cloud for the requests above: no firewall, as
 	// the interface takes no firewall mode for Swift proxy.
 	cloudSwiftGroupRequestBody = `{
 		"name": "example-group", "online": true,

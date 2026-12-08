@@ -27,17 +27,17 @@ import (
 	sonatyperepoV395 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v395"
 )
 
-// errCloudUnsupported is wrapped by every service method that Nexus Repository Cloud does not support, so callers
+// errCloudUnsupported is wrapped by every service method that Sonatype Nexus Repository Cloud does not support, so callers
 // and tests can recognise it with errors.Is.
 var errCloudUnsupported = errors.New("not supported for Sonatype Nexus Repository Cloud")
 
-// cloudUnsupportedError is the error of a service method that Nexus Repository Cloud does not support, for example
+// cloudUnsupportedError is the error of a service method that Sonatype Nexus Repository Cloud does not support, for example
 // "blob stores are not supported for Sonatype Nexus Repository Cloud". subject ends with its verb.
 func cloudUnsupportedError(subject string) error {
 	return fmt.Errorf("%s %w", subject, errCloudUnsupported)
 }
 
-// cloudUnsupportedResponse is the HTTP response that a service method whose API Nexus Repository Cloud does not have
+// cloudUnsupportedResponse is the HTTP response that a service method whose API Sonatype Nexus Repository Cloud does not have
 // returns with its error. No request is sent. The response exists so that a caller that reads the status code of a
 // failed call, as most resources do to spot a 404, never dereferences a nil response. Its status, 501 Not
 // Implemented, is not one that any caller treats as "not found", so a resource is not silently dropped from state.
@@ -53,7 +53,7 @@ func cloudUnsupportedResponse() *http.Response {
 	}
 }
 
-// cloudUnsupportedService is embedded in the Nexus Repository Cloud adapter of a service whose API Cloud does not
+// cloudUnsupportedService is embedded in the Sonatype Nexus Repository Cloud adapter of a service whose API Cloud does not
 // have, or only partly has. Each unsupported method returns fail(), without calling the API.
 type cloudUnsupportedService struct {
 	err error
@@ -67,10 +67,10 @@ func (s cloudUnsupportedService) fail() (*http.Response, error) {
 	return cloudUnsupportedResponse(), s.err
 }
 
-// The adapters below are the Nexus Repository Cloud adapters of the services whose API Cloud does not have at all.
+// The adapters below are the Sonatype Nexus Repository Cloud adapters of the services whose API Cloud does not have at all.
 // NewServicesCloud sets them so that no Services field is nil in Cloud mode: a resource that reaches one (for example
 // when it refreshes or deletes a resource that is in state but not supported on Cloud) gets an error, not a nil
-// pointer dereference. The resources that use them are classified as not supported in the Nexus Repository Cloud
+// pointer dereference. The resources that use them are classified as not supported in the Sonatype Nexus Repository Cloud
 // support registry, so their plans fail before they are created or updated.
 
 // Compile-time checks that each adapter implements the whole interface.
@@ -86,7 +86,7 @@ var (
 	_ OAuth2Service          = (*oauth2ServiceCloud)(nil)
 )
 
-// blobStoreServiceCloud implements BlobStoreService for Nexus Repository Cloud, which has no blob store API.
+// blobStoreServiceCloud implements BlobStoreService for Sonatype Nexus Repository Cloud, which has no blob store API.
 type blobStoreServiceCloud struct {
 	cloudUnsupportedService
 }
@@ -165,7 +165,7 @@ func (s *blobStoreServiceCloud) ListBlobStores(_ context.Context) ([]sonatyperep
 	return nil, httpResponse, err
 }
 
-// samlServiceCloud implements SamlService for Nexus Repository Cloud, which has no SAML API.
+// samlServiceCloud implements SamlService for Sonatype Nexus Repository Cloud, which has no SAML API.
 type samlServiceCloud struct {
 	cloudUnsupportedService
 }
@@ -187,7 +187,7 @@ func (s *samlServiceCloud) DeleteSamlConfiguration(_ context.Context) (*http.Res
 	return s.fail()
 }
 
-// realmsServiceCloud implements RealmsService for Nexus Repository Cloud, which has no security realm API.
+// realmsServiceCloud implements RealmsService for Sonatype Nexus Repository Cloud, which has no security realm API.
 type realmsServiceCloud struct {
 	cloudUnsupportedService
 }
@@ -205,7 +205,7 @@ func (s *realmsServiceCloud) SetActiveRealms(_ context.Context, _ []string) (*ht
 	return s.fail()
 }
 
-// anonymousAccessServiceCloud implements AnonymousAccessService for Nexus Repository Cloud, which has no anonymous
+// anonymousAccessServiceCloud implements AnonymousAccessService for Sonatype Nexus Repository Cloud, which has no anonymous
 // access API.
 type anonymousAccessServiceCloud struct {
 	cloudUnsupportedService
@@ -225,7 +225,7 @@ func (s *anonymousAccessServiceCloud) UpdateAnonymousAccessSettings(_ context.Co
 	return nil, httpResponse, err
 }
 
-// ssrfProtectionServiceCloud implements SsrfProtectionService for Nexus Repository Cloud, which has no SSRF
+// ssrfProtectionServiceCloud implements SsrfProtectionService for Sonatype Nexus Repository Cloud, which has no SSRF
 // protection API.
 type ssrfProtectionServiceCloud struct {
 	cloudUnsupportedService
@@ -244,7 +244,7 @@ func (s *ssrfProtectionServiceCloud) UpdateSsrfProtectionConfiguration(_ context
 	return s.fail()
 }
 
-// certificatesServiceCloud implements CertificatesService for Nexus Repository Cloud, which has no SSL truststore API.
+// certificatesServiceCloud implements CertificatesService for Sonatype Nexus Repository Cloud, which has no SSL truststore API.
 type certificatesServiceCloud struct {
 	cloudUnsupportedService
 }
@@ -267,7 +267,7 @@ func (s *certificatesServiceCloud) RemoveCertificate(_ context.Context, _ string
 	return s.fail()
 }
 
-// licenseServiceCloud implements LicenseService for Nexus Repository Cloud, which has no product license API.
+// licenseServiceCloud implements LicenseService for Sonatype Nexus Repository Cloud, which has no product license API.
 type licenseServiceCloud struct {
 	cloudUnsupportedService
 }
@@ -290,7 +290,7 @@ func (s *licenseServiceCloud) SetLicense(_ context.Context, _ *os.File) (*sonaty
 	return nil, httpResponse, err
 }
 
-// httpSettingsServiceCloud implements HttpSettingsService for Nexus Repository Cloud, which has no HTTP settings API.
+// httpSettingsServiceCloud implements HttpSettingsService for Sonatype Nexus Repository Cloud, which has no HTTP settings API.
 type httpSettingsServiceCloud struct {
 	cloudUnsupportedService
 }
@@ -312,7 +312,7 @@ func (s *httpSettingsServiceCloud) UpdateHttpSettings(_ context.Context, _ sonat
 	return s.fail()
 }
 
-// oauth2ServiceCloud implements OAuth2Service for Nexus Repository Cloud, which has no OAuth2 configuration API.
+// oauth2ServiceCloud implements OAuth2Service for Sonatype Nexus Repository Cloud, which has no OAuth2 configuration API.
 type oauth2ServiceCloud struct {
 	cloudUnsupportedService
 }

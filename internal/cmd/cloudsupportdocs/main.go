@@ -21,8 +21,8 @@
 // It removes the templates it wrote earlier for types that are now Supported, and never overwrites a template
 // written by hand.
 //
-// It also fills the generated blocks of the Nexus Repository Cloud guide template (guideTemplate): the tables of
-// what Nexus Repository Cloud supports, from the same registry, and the table of contents. The rest of the guide is
+// It also fills the generated blocks of the Sonatype Nexus Repository Cloud guide template (guideTemplate): the tables of
+// what Sonatype Nexus Repository Cloud supports, from the same registry, and the table of contents. The rest of the guide is
 // written by hand.
 //
 // It runs from tools/tools.go, before tfplugindocs, with the templates directory as argument:
@@ -48,7 +48,7 @@ import (
 // templateSubDirs are the templates subdirectories that hold resource and data source templates.
 var templateSubDirs = []string{"resources", "data-sources"}
 
-// guideTemplate is the template of the Nexus Repository Cloud guide, relative to the templates directory.
+// guideTemplate is the template of the Sonatype Nexus Repository Cloud guide, relative to the templates directory.
 const guideTemplate = "guides/nexus-repository-cloud.md.tmpl"
 
 // The names of the generated blocks of the guide (see blockMarkers).

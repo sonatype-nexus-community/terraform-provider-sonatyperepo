@@ -23,7 +23,7 @@ import (
 	sonatyperepoCloud "github.com/sonatype-nexus-community/nexus-cloud-api-client-go"
 )
 
-// OCI group, hosted and proxy repositories on Nexus Repository Cloud, following
+// OCI group, hosted and proxy repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go but bridging the local OCI types in
 // repository_oci_types.go, as the V397 adapter does. Cloud's oci, ociProxy and cosign attributes
 // match those types field for field. Where Cloud's OCI API differs:

@@ -27,7 +27,7 @@ import (
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ PrivilegeService = (*privilegeServiceCloud)(nil)
 
-// privilegeServiceCloud implements PrivilegeService against the Nexus Repository Cloud API
+// privilegeServiceCloud implements PrivilegeService against the Sonatype Nexus Repository Cloud API
 // client. Requests/responses are bridged to/from V382 shapes, as the V395 and V397 adapters do:
 // writes go through cloudWriteBridge and reads through jsonBridge.
 //

@@ -28,7 +28,7 @@ import (
 
 const (
 	cloudOnlyTypeName = "cloud_example"
-	cloudOnlyError    = "sonatyperepo_cloud_example is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
+	cloudOnlyError    = "sonatyperepo_cloud_example is only supported on Sonatype Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration."
 )
 
 func TestCloudOnlyMessage(t *testing.T) {
@@ -85,7 +85,7 @@ func TestFailIfCloudServiceUnavailable(t *testing.T) {
 			require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
 			assert.Equal(t, common.CLOUD_NOT_YET_AVAILABLE_SUMMARY, diags[0].Summary())
 			assert.Equal(t,
-				"sonatyperepo_cloud_example is not yet available on Nexus Repository Cloud in this version of the provider. Remove it from your configuration.",
+				"sonatyperepo_cloud_example is not yet available on Sonatype Nexus Repository Cloud in this version of the provider. Remove it from your configuration.",
 				diags[0].Detail(),
 			)
 		})

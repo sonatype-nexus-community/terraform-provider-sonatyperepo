@@ -37,7 +37,7 @@ const (
 	cloudHelmProxyPath      = "/service/rest/v1/repositories/helm/proxy"
 	cloudHelmProxyRepoPath  = cloudHelmProxyPath + "/example-proxy"
 
-	// cloudHelmGroupBody is a Helm group repository shaped like a Nexus Repository Cloud
+	// cloudHelmGroupBody is a Helm group repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName and no writePolicy.
 	cloudHelmGroupBody = `{
 	  "name" : "example-group",
@@ -53,7 +53,7 @@ const (
 	  }
 	}`
 
-	// cloudHelmGroupRequestBody is what the provider sends to Nexus Repository Cloud for the Helm
+	// cloudHelmGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the Helm
 	// group repository in cloudHelmGroupBody: no blobStoreName or writePolicy.
 	cloudHelmGroupRequestBody = `{
 		"name": "example-group",
@@ -62,7 +62,7 @@ const (
 		"group": {"memberNames": ["example-hosted", "example-proxy"]}
 	}`
 
-	// cloudHelmHostedBody is a Helm hosted repository shaped like a Nexus Repository Cloud
+	// cloudHelmHostedBody is a Helm hosted repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName.
 	cloudHelmHostedBody = `{
 	  "name" : "example-hosted",
@@ -82,7 +82,7 @@ const (
 	  }
 	}`
 
-	// cloudHelmHostedRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudHelmHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Helm hosted repository in cloudHelmHostedBody: no blobStoreName.
 	cloudHelmHostedRequestBody = `{
 		"name": "example-hosted",
@@ -92,7 +92,7 @@ const (
 		"component": {"proprietaryComponents": false}
 	}`
 
-	// cloudHelmProxyBody is a Helm proxy repository shaped like a Nexus Repository Cloud
+	// cloudHelmProxyBody is a Helm proxy repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName, authentication has no preemptive, and it has a
 	// firewall.mode, which the Helm proxy methods do not carry.
 	cloudHelmProxyBody = `{
@@ -133,7 +133,7 @@ const (
 	  }
 	}`
 
-	// cloudHelmProxyRequestBody is what the provider sends to Nexus Repository Cloud for the Helm
+	// cloudHelmProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the Helm
 	// proxy repository in cloudHelmProxyBody: the routing rule as routingRuleName, and no
 	// blobStoreName, writePolicy, preemptive or firewall.
 	cloudHelmProxyRequestBody = `{

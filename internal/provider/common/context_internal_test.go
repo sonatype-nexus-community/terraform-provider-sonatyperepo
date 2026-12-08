@@ -29,7 +29,7 @@ import (
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// TestWithAuthCloudClient checks that the provider's credentials reach Nexus Repository Cloud as
+// TestWithAuthCloudClient checks that the provider's credentials reach Sonatype Nexus Repository Cloud as
 // basic auth, e.g. a service account name and its token, through the same context every other
 // client uses.
 func TestWithAuthCloudClient(t *testing.T) {

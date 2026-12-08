@@ -138,7 +138,7 @@ func (f *fakeCloudUserService) rolesResult() ([]string, *http.Response, error) {
 	return f.roles, f.response(http.StatusOK), nil
 }
 
-// existingCloudUser is a user that Nexus Repository Cloud reports.
+// existingCloudUser is a user that Sonatype Nexus Repository Cloud reports.
 func existingCloudUser() *sonatyperepo.ApiUser {
 	userId, source := testCloudUserId, common.CLOUD_USER_SOURCE_OAUTH2
 	return &sonatyperepo.ApiUser{UserId: &userId, Source: &source, Status: "active"}
@@ -218,7 +218,7 @@ func assertCloudUserNotFound(t *testing.T, diags diag.Diagnostics) {
 
 func TestCloudUserNotFoundDetail(t *testing.T) {
 	assert.Equal(t,
-		`No user "jane.doe@example.com" was found in realm "OAuth2Realm". Users are invited outside Terraform, through the Nexus Repository Cloud UI or API, `+
+		`No user "jane.doe@example.com" was found in realm "OAuth2Realm". Users are invited outside Terraform, through the Sonatype Nexus Repository Cloud UI or API, `+
 			`and the user must have signed in at least once before Terraform can manage their roles. If the user has been deleted, `+
 			"remove this resource from the configuration and from the Terraform state (for example with `terraform state rm`).",
 		cloudUserNotFoundDetail(testCloudRealm, testCloudUserId),
@@ -300,7 +300,7 @@ func TestCloudUserRolesResourceCreate(t *testing.T) {
 			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", `ReplaceRoles jane.doe@example.com ["not-a-role"]`},
 			expectError: func(t *testing.T, diags diag.Diagnostics) {
 				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-				assert.Equal(t, "Error setting the roles of Nexus Repository Cloud user", diags[0].Summary())
+				assert.Equal(t, "Error setting the roles of Sonatype Nexus Repository Cloud user", diags[0].Summary())
 			},
 		},
 		{
@@ -310,7 +310,7 @@ func TestCloudUserRolesResourceCreate(t *testing.T) {
 			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com"},
 			expectError: func(t *testing.T, diags diag.Diagnostics) {
 				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-				assert.Equal(t, "Error reading Nexus Repository Cloud user", diags[0].Summary())
+				assert.Equal(t, "Error reading Sonatype Nexus Repository Cloud user", diags[0].Summary())
 			},
 		},
 	}
@@ -378,7 +378,7 @@ func TestCloudUserRolesResourceRead(t *testing.T) {
 			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", "GetRoles jane.doe@example.com"},
 			expectError: func(t *testing.T, diags diag.Diagnostics) {
 				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-				assert.Equal(t, "Error reading the roles of Nexus Repository Cloud user", diags[0].Summary())
+				assert.Equal(t, "Error reading the roles of Sonatype Nexus Repository Cloud user", diags[0].Summary())
 			},
 		},
 	}
@@ -472,7 +472,7 @@ func TestCloudUserRolesResourceDelete(t *testing.T) {
 			assert.Equal(t, []string{`ReplaceRoles jane.doe@example.com []`}, service.calls, "the user is not deleted")
 			if tc.expectError {
 				require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
-				assert.Equal(t, "Error removing the roles of Nexus Repository Cloud user", resp.Diagnostics[0].Summary())
+				assert.Equal(t, "Error removing the roles of Sonatype Nexus Repository Cloud user", resp.Diagnostics[0].Summary())
 				return
 			}
 			assert.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)
@@ -513,7 +513,7 @@ func TestCloudUserRolesResourceCreateStatus(t *testing.T) {
 			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles, "UpdateStatus jane.doe@example.com disabled"},
 			expectError: func(t *testing.T, diags diag.Diagnostics) {
 				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-				assert.Equal(t, "Error setting the status of Nexus Repository Cloud user", diags[0].Summary())
+				assert.Equal(t, "Error setting the status of Sonatype Nexus Repository Cloud user", diags[0].Summary())
 			},
 		},
 		{
@@ -523,7 +523,7 @@ func TestCloudUserRolesResourceCreateStatus(t *testing.T) {
 			expectCalls: []string{"GetUser OAuth2Realm jane.doe@example.com", replaceRoles, "UpdateStatus jane.doe@example.com active"},
 			expectError: func(t *testing.T, diags diag.Diagnostics) {
 				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-				assert.Equal(t, "Error setting the status of Nexus Repository Cloud user", diags[0].Summary())
+				assert.Equal(t, "Error setting the status of Sonatype Nexus Repository Cloud user", diags[0].Summary())
 				assert.Contains(t, diags[0].Detail(), "OAuth2 users API: 200")
 			},
 		},
@@ -608,7 +608,7 @@ func TestCloudUserRolesResourceReadStatus(t *testing.T) {
 			expectCalls:  []string{"GetUser OAuth2Realm jane.doe@example.com", "GetRoles jane.doe@example.com", "GetStatus jane.doe@example.com"},
 			expectError: func(t *testing.T, diags diag.Diagnostics) {
 				require.Equal(t, 1, diags.ErrorsCount(), "%v", diags)
-				assert.Equal(t, "Error reading the status of Nexus Repository Cloud user", diags[0].Summary())
+				assert.Equal(t, "Error reading the status of Sonatype Nexus Repository Cloud user", diags[0].Summary())
 			},
 		},
 	}
@@ -715,7 +715,7 @@ func TestCloudUserRolesResourceUpdateStatus(t *testing.T) {
 			assert.Equal(t, tc.expectCalls, service.calls)
 			if tc.expectError {
 				require.Equal(t, 1, resp.Diagnostics.ErrorsCount(), "%v", resp.Diagnostics)
-				assert.Equal(t, "Error setting the status of Nexus Repository Cloud user", resp.Diagnostics[0].Summary())
+				assert.Equal(t, "Error setting the status of Sonatype Nexus Repository Cloud user", resp.Diagnostics[0].Summary())
 				return
 			}
 			require.False(t, resp.Diagnostics.HasError(), "%v", resp.Diagnostics)

@@ -33,7 +33,7 @@ const (
 	cloudGitlfsHostedPath     = "/service/rest/v1/repositories/gitlfs/hosted"
 	cloudGitlfsHostedRepoPath = cloudGitlfsHostedPath + "/example-hosted"
 
-	// cloudGitlfsHostedBody is a Git LFS hosted repository shaped like a Nexus Repository Cloud
+	// cloudGitlfsHostedBody is a Git LFS hosted repository shaped like a Sonatype Nexus Repository Cloud
 	// response: storage has no blobStoreName.
 	cloudGitlfsHostedBody = `{
 	  "name" : "example-hosted",
@@ -53,7 +53,7 @@ const (
 	  }
 	}`
 
-	// cloudGitlfsHostedRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudGitlfsHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Git LFS hosted repository in cloudGitlfsHostedBody: no blobStoreName.
 	cloudGitlfsHostedRequestBody = `{
 		"name": "example-hosted",

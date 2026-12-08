@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// routingRuleServiceCloud implements RoutingRuleService against the Nexus Repository Cloud API
+// routingRuleServiceCloud implements RoutingRuleService against the Sonatype Nexus Repository Cloud API
 // client. The Cloud routing rules API has the same operations as V397's, so requests and
 // responses are bridged to and from V382 shapes via JSON in the same way. The one difference is
 // includeQueryParameters, which only Cloud's routing rules have and so has no V382 field: it is

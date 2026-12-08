@@ -34,7 +34,7 @@ const (
 	cloudIqDisablePath          = cloudIqPath + "/disable"
 	cloudIqVerifyConnectionPath = cloudIqPath + "/verify-connection"
 
-	// cloudIqConnectionBody is an IQ Connection as Nexus Repository Cloud returns it. It has no
+	// cloudIqConnectionBody is an IQ Connection as Sonatype Nexus Repository Cloud returns it. It has no
 	// authenticationType, timeoutSeconds, properties, useTrustStoreForUrl or failOpenModeEnabled.
 	cloudIqConnectionBody = `{
   "enabled" : true,
@@ -48,7 +48,7 @@ const (
   } ]
 }`
 
-	// cloudIqConnectionRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudIqConnectionRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// iqConnectionFromPlan: only the fields the Cloud API accepts.
 	cloudIqConnectionRequestBody = `{
 		"enabled": true,
@@ -73,7 +73,7 @@ var iqConnectionFromPlan = sonatyperepoV382.IqConnectionXo{
 	Username:            StringPointer("example-user"),
 }
 
-// newCloudConfigurationTestService returns a Cloud configuration adapter pointed at a fake Nexus
+// newCloudConfigurationTestService returns a Cloud configuration adapter pointed at a fake Sonatype Nexus
 // Repository Cloud server, set up as newCloudRepositoryTestService sets one up.
 func newCloudConfigurationTestService(t *testing.T, respond func(r cloudRequest) (int, string)) (*configurationServiceCloud, *cloudTestServer) {
 	t.Helper()
@@ -335,7 +335,7 @@ func TestConfigurationServiceCloudVerifyIqConnectionErrors(t *testing.T) {
 
 // TestConfigurationServiceCloudEmailAndLdapUnsupported checks that every Email and LDAP method
 // fails with errCloudConfigurationUnsupported, returns nothing else and sends no request, since
-// the Nexus Repository Cloud API has neither.
+// the Sonatype Nexus Repository Cloud API has neither.
 func TestConfigurationServiceCloudEmailAndLdapUnsupported(t *testing.T) {
 	const (
 		emailUnsupported = "email server configuration is not supported for Sonatype Nexus Repository Cloud"

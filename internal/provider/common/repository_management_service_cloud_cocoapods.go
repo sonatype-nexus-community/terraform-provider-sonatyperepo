@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// CocoaPods repositories on Nexus Repository Cloud, following
+// CocoaPods repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go. CocoaPods has only a proxy type, on Cloud and in
 // RepositoryManagementService. Where the Cloud API differs from the V382 shapes:
 //   - Reads have no blob store name (see IsAbsentBlobStoreName).

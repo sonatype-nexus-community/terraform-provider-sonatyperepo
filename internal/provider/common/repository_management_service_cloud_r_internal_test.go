@@ -35,7 +35,7 @@ const (
 	cloudRProxyPath      = "/service/rest/v1/repositories/r/proxy"
 	cloudRProxyRepoPath  = cloudRProxyPath + "/example-proxy"
 
-	// R repositories as Nexus Repository Cloud returns them: no storage.blobStoreName.
+	// R repositories as Sonatype Nexus Repository Cloud returns them: no storage.blobStoreName.
 	cloudRGroupBody = `{
 	  "name" : "example-group", "format" : "r", "type" : "group",
 	  "url" : "https://nexus.example.com/repository/example-group", "online" : true,
@@ -83,7 +83,7 @@ const (
 		"routingRule": "example-rule"
 	}`
 
-	// What the provider sends to Nexus Repository Cloud for the requests above.
+	// What the provider sends to Sonatype Nexus Repository Cloud for the requests above.
 	cloudRGroupRequestBody = `{
 		"name": "example-group", "online": true,
 		"storage": {"strictContentTypeValidation": true},

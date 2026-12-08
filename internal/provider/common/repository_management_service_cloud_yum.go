@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Yum repositories on Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
+// Yum repositories on Sonatype Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
 // describes. A Yum proxy read sets the V382 RoutingRuleName, from Cloud's routingRuleName, and
 // leaves the V382 RoutingRule nil, as a V397 read does. Cloud's Yum proxy httpClient.authentication
 // has no preemptive, as on-premise (see GH-493), so a V382 preemptive is dropped.

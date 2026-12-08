@@ -24,20 +24,20 @@ import (
 
 // CLOUD_ONLY_SUMMARY is the summary of the error for a resource or data source that only Sonatype Nexus Repository
 // Cloud supports, used while the provider is not in Cloud mode.
-const CLOUD_ONLY_SUMMARY string = "Only supported on Nexus Repository Cloud"
+const CLOUD_ONLY_SUMMARY string = "Only supported on Sonatype Nexus Repository Cloud"
 
 // CloudOnlyMessage is the error detail for the Cloud-only resource or data source typeName, given without the
 // provider prefix.
 func CloudOnlyMessage(typeName string) string {
 	return fmt.Sprintf(
-		"sonatyperepo_%s is only supported on Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration.",
+		"sonatyperepo_%s is only supported on Sonatype Nexus Repository Cloud, and the provider is not in Cloud mode (see `cloud_mode` in the provider configuration). Remove it from your configuration.",
 		typeName,
 	)
 }
 
 // FailIfNotCloud adds an error to diags and returns true when the provider is not in Cloud mode, for the Cloud-only
 // resource typeName, given without the provider prefix. Call it first in Create, Read, Update and Delete, and return
-// when it returns true. FailPlanIfNotSupportedOnCloud fails the plan the same way for a resource that the Nexus
+// when it returns true. FailPlanIfNotSupportedOnCloud fails the plan the same way for a resource that the Sonatype Nexus
 // Repository Cloud support registry classifies as CloudOnly, and FailReadIfNotSupportedOnCloud does so for a data
 // source.
 func (r *BaseResource) FailIfNotCloud(typeName string, diags *diag.Diagnostics) bool {
@@ -50,19 +50,19 @@ func (r *BaseResource) FailIfNotCloud(typeName string, diags *diag.Diagnostics) 
 
 // CLOUD_NOT_YET_AVAILABLE_SUMMARY is the summary of the error for a Cloud-only resource or data source that this
 // version of the provider cannot use yet, even in Cloud mode.
-const CLOUD_NOT_YET_AVAILABLE_SUMMARY string = "Not yet available on Nexus Repository Cloud"
+const CLOUD_NOT_YET_AVAILABLE_SUMMARY string = "Not yet available on Sonatype Nexus Repository Cloud"
 
 // CloudNotYetAvailableMessage is the error detail for the Cloud-only resource or data source typeName, given without
 // the provider prefix, while this version of the provider cannot use it yet.
 func CloudNotYetAvailableMessage(typeName string) string {
 	return fmt.Sprintf(
-		"sonatyperepo_%s is not yet available on Nexus Repository Cloud in this version of the provider. Remove it from your configuration.",
+		"sonatyperepo_%s is not yet available on Sonatype Nexus Repository Cloud in this version of the provider. Remove it from your configuration.",
 		typeName,
 	)
 }
 
 // FailIfCloudServiceUnavailable adds an error to diags and returns true when available is false, for the Cloud-only
-// resource or data source typeName, given without the provider prefix. A service that only Nexus Repository Cloud
+// resource or data source typeName, given without the provider prefix. A service that only Sonatype Nexus Repository Cloud
 // has is only set by NewServicesCloud, so it is nil whenever the provider data was built without it. Call it after the
 // Cloud mode check, passing whether the service the type uses is set, and return when it returns true.
 func FailIfCloudServiceUnavailable(available bool, typeName string, diags *diag.Diagnostics) bool {

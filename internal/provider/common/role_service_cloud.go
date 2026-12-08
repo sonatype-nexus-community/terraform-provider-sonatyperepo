@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// roleServiceCloud implements RoleService against the Nexus Repository Cloud API client.
+// roleServiceCloud implements RoleService against the Sonatype Nexus Repository Cloud API client.
 // Requests/responses are bridged to/from V382 shapes via JSON, as the V395 and V397 adapters do.
 // The Cloud roles API has the same operations and fields as V397's.
 //

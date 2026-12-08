@@ -31,7 +31,7 @@ const (
 	cloudMavenHostedPath     = "/service/rest/v1/repositories/maven/hosted"
 	cloudMavenHostedRepoPath = cloudMavenHostedPath + "/example-hosted"
 
-	// cloudMavenHostedRequestBody is what the provider sends to Nexus Repository Cloud for the
+	// cloudMavenHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for the
 	// Maven hosted repository in cloudMavenHostedBody: no blobStoreName, no contentDisposition.
 	cloudMavenHostedRequestBody = `{
 		"name": "example-hosted",
@@ -210,7 +210,7 @@ const (
 	cloudMavenProxyPath     = "/service/rest/v1/repositories/maven/proxy"
 	cloudMavenProxyRepoPath = cloudMavenProxyPath + "/example-proxy"
 
-	// cloudMavenGroupBody is a Maven group repository as Nexus Repository Cloud returns it: no
+	// cloudMavenGroupBody is a Maven group repository as Sonatype Nexus Repository Cloud returns it: no
 	// storage.blobStoreName.
 	cloudMavenGroupBody = `{
 	  "name" : "example-group",
@@ -222,7 +222,7 @@ const (
 	  "group" : {"memberNames" : ["example-hosted", "example-proxy"]}
 	}`
 
-	// cloudMavenProxyBody is a Maven proxy repository as Nexus Repository Cloud returns it: no
+	// cloudMavenProxyBody is a Maven proxy repository as Sonatype Nexus Repository Cloud returns it: no
 	// storage.blobStoreName or maven.contentDisposition, the routing rule as routingRuleName and
 	// the firewall mode as firewall.mode.
 	cloudMavenProxyBody = `{
@@ -250,7 +250,7 @@ const (
 		"group": {"memberNames": ["example-hosted", "example-proxy"]}
 	}`
 
-	// cloudMavenGroupRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudMavenGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// v382MavenGroupRequest.
 	cloudMavenGroupRequestBody = `{
 		"name": "example-group",
@@ -273,7 +273,7 @@ const (
 		"maven": {"contentDisposition": "ATTACHMENT", "versionPolicy": "RELEASE", "layoutPolicy": "PERMISSIVE"}
 	}`
 
-	// cloudMavenProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudMavenProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// v382MavenProxyRequest with no firewall mode: no blobStoreName or contentDisposition, the
 	// routing rule as routingRuleName, and preemptive kept, as Cloud's Maven proxy supports it.
 	cloudMavenProxyRequestBody = `{

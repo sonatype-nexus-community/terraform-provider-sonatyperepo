@@ -50,7 +50,7 @@ func (r *anonymousAccessSystemResource) Metadata(_ context.Context, req resource
 	resp.TypeName = req.ProviderTypeName + "_system_anonymous_access"
 }
 
-// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
 func (r *anonymousAccessSystemResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotSupportedOnCloud("system_anonymous_access", req, resp)
 }

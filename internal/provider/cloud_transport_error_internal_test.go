@@ -83,7 +83,7 @@ func unreachableCloudProviderData() common.SonatypeDataSourceData {
 }
 
 // TestCloudResourcesReportTransportErrors creates, reads, updates and deletes every resource that
-// runs on Nexus Repository Cloud against a server that cannot be reached, so that every request
+// runs on Sonatype Nexus Repository Cloud against a server that cannot be reached, so that every request
 // fails with no HTTP response at all. Each operation must report the failure as an error
 // diagnostic rather than dereference the missing response.
 func TestCloudResourcesReportTransportErrors(t *testing.T) {
@@ -148,7 +148,7 @@ func TestCloudResourcesReportTransportErrors(t *testing.T) {
 			}
 		})
 	}
-	assert.NotZero(t, tested, "no resource runs on Nexus Repository Cloud")
+	assert.NotZero(t, tested, "no resource runs on Sonatype Nexus Repository Cloud")
 }
 
 // TestCloudDataSourcesReportTransportErrors reads every data source that runs on Nexus Repository
@@ -186,5 +186,5 @@ func TestCloudDataSourcesReportTransportErrors(t *testing.T) {
 			assert.True(t, resp.Diagnostics.HasError(), "the failed request is reported: %v", resp.Diagnostics)
 		})
 	}
-	assert.NotZero(t, tested, "no data source runs on Nexus Repository Cloud")
+	assert.NotZero(t, tested, "no data source runs on Sonatype Nexus Repository Cloud")
 }

@@ -30,7 +30,7 @@ import (
 const (
 	cloudUserTokensPath = "/service/rest/v1/security/user-tokens"
 
-	// cloudUserTokensBody is the user token configuration shaped like a Nexus Repository Cloud
+	// cloudUserTokensBody is the user token configuration shaped like a Sonatype Nexus Repository Cloud
 	// response.
 	cloudUserTokensBody = `{
   "enabled" : true,

@@ -6,8 +6,8 @@ resource "sonatyperepo_role" "developers" {
   privileges  = ["nx-repository-view-*-*-read"]
 }
 
-# Manage the roles of an existing Nexus Repository Cloud user. The user is
-# invited outside Terraform, through the Nexus Repository Cloud UI or API, and
+# Manage the roles of an existing Sonatype Nexus Repository Cloud user. The user is
+# invited outside Terraform, through the Sonatype Nexus Repository Cloud UI or API, and
 # must have signed in at least once before Terraform can manage their roles.
 #
 # The roles are authoritative: applying this replaces every role the user has,

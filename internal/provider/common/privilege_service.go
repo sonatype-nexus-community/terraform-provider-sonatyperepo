@@ -45,7 +45,7 @@ type PrivilegeService interface {
 	UpdateRepositoryContentSelectorPrivilege(ctx context.Context, privilegeName string, body sonatyperepoV382.ApiPrivilegeRepositoryContentSelectorRequest) (*http.Response, error)
 	CreateRepositoryViewPrivilege(ctx context.Context, body sonatyperepoV382.ApiPrivilegeRepositoryViewRequest) (*http.Response, error)
 	UpdateRepositoryViewPrivilege(ctx context.Context, privilegeName string, body sonatyperepoV382.ApiPrivilegeRepositoryViewRequest) (*http.Response, error)
-	// CreateScriptPrivilege and UpdateScriptPrivilege fail on Nexus Repository Cloud, whose API has
+	// CreateScriptPrivilege and UpdateScriptPrivilege fail on Sonatype Nexus Repository Cloud, whose API has
 	// no script privileges.
 	CreateScriptPrivilege(ctx context.Context, body sonatyperepoV382.ApiPrivilegeScriptRequest) (*http.Response, error)
 	UpdateScriptPrivilege(ctx context.Context, privilegeName string, body sonatyperepoV382.ApiPrivilegeScriptRequest) (*http.Response, error)

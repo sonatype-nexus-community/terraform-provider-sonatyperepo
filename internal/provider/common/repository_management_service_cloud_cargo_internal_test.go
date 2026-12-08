@@ -35,7 +35,7 @@ const (
 	cloudCargoProxyPath  = "/service/rest/v1/repositories/cargo/proxy"
 
 	// cloudCargoGroupBody, cloudCargoHostedBody and cloudCargoProxyBody are Cargo repositories
-	// shaped like Nexus Repository Cloud responses: storage has no blobStoreName, group and proxy
+	// shaped like Sonatype Nexus Repository Cloud responses: storage has no blobStoreName, group and proxy
 	// storage has no writePolicy, and the proxy's httpClient.authentication has no preemptive. The
 	// hosted repository's cargo.requireAuthentication has no V382 equivalent.
 	cloudCargoGroupBody = `{

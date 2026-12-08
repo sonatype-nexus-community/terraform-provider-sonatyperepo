@@ -104,7 +104,7 @@ func TestWriteTemplates(t *testing.T) {
 }
 
 // TestCommittedTemplatesAreCurrent fails when the templates directory does not hold exactly the templates that the
-// Nexus Repository Cloud support registry generates: run "cd tools && go generate" and commit the result.
+// Sonatype Nexus Repository Cloud support registry generates: run "cd tools && go generate" and commit the result.
 func TestCommittedTemplatesAreCurrent(t *testing.T) {
 	templatesDir := filepath.Join(repositoryRoot, "templates")
 	expected := common.CloudSupportDocTemplates()
@@ -249,7 +249,7 @@ func renderGuide(t *testing.T, content string) string {
 	return rendered.String()
 }
 
-// TestCommittedGuideIsCurrent fails when the generated blocks of the Nexus Repository Cloud guide template do not
+// TestCommittedGuideIsCurrent fails when the generated blocks of the Sonatype Nexus Repository Cloud guide template do not
 // match the registry or the headings of the guide, or when docs/guides does not hold the guide rendered from the
 // template: run "cd tools && go generate" and commit the result.
 func TestCommittedGuideIsCurrent(t *testing.T) {
@@ -265,7 +265,7 @@ func TestCommittedGuideIsCurrent(t *testing.T) {
 	assert.Equal(t, renderGuide(t, string(committed)), string(page), "docs/guides is out of date: run \"cd tools && go generate\"")
 }
 
-// TestGuideQuotesMessages fails when the Nexus Repository Cloud guide no longer quotes the messages of the common
+// TestGuideQuotesMessages fails when the Sonatype Nexus Repository Cloud guide no longer quotes the messages of the common
 // package as they are: update templates/guides/nexus-repository-cloud.md.tmpl.
 func TestGuideQuotesMessages(t *testing.T) {
 	content, err := os.ReadFile(filepath.Join(repositoryRoot, "templates", filepath.FromSlash(guideTemplate)))

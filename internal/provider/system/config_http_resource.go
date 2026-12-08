@@ -62,7 +62,7 @@ func (r *systemConfigHttpResource) Metadata(_ context.Context, req resource.Meta
 	resp.TypeName = req.ProviderTypeName + "_system_config_http"
 }
 
-// ModifyPlan fails the plan in Cloud mode, because Nexus Repository Cloud does not support this resource.
+// ModifyPlan fails the plan in Cloud mode, because Sonatype Nexus Repository Cloud does not support this resource.
 func (r *systemConfigHttpResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotSupportedOnCloud("system_config_http", req, resp)
 }

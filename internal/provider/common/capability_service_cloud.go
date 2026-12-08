@@ -27,7 +27,7 @@ import (
 // Compile-time check that the Cloud adapter implements the whole interface.
 var _ CapabilityService = (*capabilityServiceCloud)(nil)
 
-// capabilityServiceCloud implements CapabilityService against the Nexus Repository Cloud API
+// capabilityServiceCloud implements CapabilityService against the Sonatype Nexus Repository Cloud API
 // client. The Cloud Capabilities API has the same operations and the same CapabilityDTO fields as
 // V397, so, like capabilityServiceV397, it bridges to and from the V382 shape via JSON: requests
 // through cloudWriteBridge, responses through jsonBridge (a capability has no blob store, so

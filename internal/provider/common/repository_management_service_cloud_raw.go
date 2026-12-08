@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// Raw repositories on Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
+// Raw repositories on Sonatype Nexus Repository Cloud, bridged as repository_management_service_cloud_maven.go
 // describes, except for the raw attributes. Cloud's API declares raw as an object with no
 // properties, so none of the V382 raw attributes (contentDisposition, forwardQueryParameters,
 // excludedQueryParameters) has a Cloud equivalent:
@@ -38,14 +38,14 @@ import (
 // Cloud's Raw proxy httpClient.authentication has no preemptive, as on-premise (see GH-493), so a
 // V382 preemptive is dropped.
 
-// cloudRawRequestAttributes returns the raw attributes sent to Nexus Repository Cloud: none. The
+// cloudRawRequestAttributes returns the raw attributes sent to Sonatype Nexus Repository Cloud: none. The
 // Cloud client holds raw as a free-form map, which jsonBridge passes through whole rather than
 // pruning, so each Raw request replaces it outright.
 func cloudRawRequestAttributes() map[string]interface{} {
 	return map[string]interface{}{}
 }
 
-// withCloudRawAttributes returns raw, the raw attributes of a Raw repository read from Nexus
+// withCloudRawAttributes returns raw, the raw attributes of a Raw repository read from Sonatype Nexus
 // Repository Cloud, or an empty set if the response has none.
 func withCloudRawAttributes(raw map[string]interface{}) map[string]interface{} {
 	if raw == nil {

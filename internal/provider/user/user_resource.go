@@ -55,7 +55,7 @@ func (r *userResource) Metadata(_ context.Context, req resource.MetadataRequest,
 	resp.TypeName = req.ProviderTypeName + "_user"
 }
 
-// ModifyPlan fails a plan that creates or updates a user in Cloud mode, because Nexus Repository Cloud cannot create or update users.
+// ModifyPlan fails a plan that creates or updates a user in Cloud mode, because Sonatype Nexus Repository Cloud cannot create or update users.
 func (r *userResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	r.FailPlanIfNotSupportedOnCloud("user", req, resp)
 }

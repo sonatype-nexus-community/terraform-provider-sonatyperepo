@@ -24,7 +24,7 @@ import (
 	sonatyperepoV382 "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
 )
 
-// NuGet group, hosted and proxy repositories on Nexus Repository Cloud, following
+// NuGet group, hosted and proxy repositories on Sonatype Nexus Repository Cloud, following
 // repository_management_service_cloud_maven.go. As on the V397 adapter, the V382 routingRule is
 // sent as routingRuleName and the inline firewall mode as firewall.mode. On Cloud:
 //   - A read has no blob store name (see IsAbsentBlobStoreName).

@@ -50,7 +50,7 @@ var (
 )
 
 // cloudUserRolesResource is the resource implementation. It manages the roles, and optionally the status, of an
-// existing Nexus Repository Cloud user, and never creates or deletes the user.
+// existing Sonatype Nexus Repository Cloud user, and never creates or deletes the user.
 type cloudUserRolesResource struct {
 	common.BaseResource
 }
@@ -76,23 +76,23 @@ func (r *cloudUserRolesResource) Schema(_ context.Context, _ resource.SchemaRequ
 	realm.Validators = []validator.String{stringvalidator.OneOf(common.AllCloudUserRealms()...)}
 
 	userId := schema.ResourceRequiredStringWithPlanModifier(
-		"The user ID of the existing user, exactly as Nexus Repository Cloud reports it (see the `sonatyperepo_cloud_users` "+
+		"The user ID of the existing user, exactly as Sonatype Nexus Repository Cloud reports it (see the `sonatyperepo_cloud_users` "+
 			"data source). Changing this manages the roles of a different user.",
 		replaceString,
 	)
 	userId.Validators = []validator.String{stringvalidator.LengthAtLeast(1)}
 
 	resp.Schema = tfschema.Schema{
-		MarkdownDescription: "Manage the roles, and optionally the status, of an existing Nexus Repository Cloud user.\n\n" +
+		MarkdownDescription: "Manage the roles, and optionally the status, of an existing Sonatype Nexus Repository Cloud user.\n\n" +
 			cloudOnlyNote + "\n\n" +
 			cloudEarlyAccessNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, creating or reading this resource fails with an error saying so.\n\n" +
 			"~> **Authoritative.** `roles` is the complete set of roles of the user. Creating or updating this resource " +
-			"replaces every role the user has, including roles assigned outside Terraform, for example in the Nexus " +
-			"Repository Cloud UI. Manage each user with no more than one `sonatyperepo_cloud_user_roles`.\n\n" +
+			"replaces every role the user has, including roles assigned outside Terraform, for example in the Sonatype " +
+			"Nexus Repository Cloud UI. Manage each user with no more than one `sonatyperepo_cloud_user_roles`.\n\n" +
 			"~> **Destroying this resource removes every role from the user, but does not delete the user.** It leaves the " +
 			"status of the user unchanged.\n\n" +
-			"If the user is deleted from Nexus Repository Cloud, reading this resource fails: remove it from the " +
+			"If the user is deleted from Sonatype Nexus Repository Cloud, reading this resource fails: remove it from the " +
 			"configuration and from the Terraform state (for example with `terraform state rm`).",
 		Attributes: map[string]tfschema.Attribute{
 			"realm":   realm,
@@ -154,7 +154,7 @@ func (r *cloudUserRolesResource) Create(ctx context.Context, req resource.Create
 	}
 
 	roles, httpResponse, err := r.Services.CloudUsers.ReplaceRoles(ctx, plan.UserId.ValueString(), plan.RolesToApi())
-	if !handleCloudUserRolesResponse("Error setting the roles of Nexus Repository Cloud user", plan, err, httpResponse, &resp.Diagnostics) {
+	if !handleCloudUserRolesResponse("Error setting the roles of Sonatype Nexus Repository Cloud user", plan, err, httpResponse, &resp.Diagnostics) {
 		return
 	}
 	plan.MapRolesFromApi(roles)
@@ -187,7 +187,7 @@ func (r *cloudUserRolesResource) Read(ctx context.Context, req resource.ReadRequ
 	}
 
 	roles, httpResponse, err := r.Services.CloudUsers.GetRoles(ctx, state.UserId.ValueString())
-	if !handleCloudUserRolesResponse("Error reading the roles of Nexus Repository Cloud user", state, err, httpResponse, &resp.Diagnostics) {
+	if !handleCloudUserRolesResponse("Error reading the roles of Sonatype Nexus Repository Cloud user", state, err, httpResponse, &resp.Diagnostics) {
 		return
 	}
 
@@ -196,7 +196,7 @@ func (r *cloudUserRolesResource) Read(ctx context.Context, req resource.ReadRequ
 	// A status that Terraform does not manage is not tracked.
 	if !state.Status.IsNull() {
 		status, httpResponse, err := r.Services.CloudUsers.GetStatus(ctx, state.UserId.ValueString())
-		if !handleCloudUserResponse("Error reading the status of Nexus Repository Cloud user", "OAuth2 users", http.StatusOK, state, err, httpResponse, &resp.Diagnostics) {
+		if !handleCloudUserResponse("Error reading the status of Sonatype Nexus Repository Cloud user", "OAuth2 users", http.StatusOK, state, err, httpResponse, &resp.Diagnostics) {
 			return
 		}
 		state.Status = types.StringValue(status)
@@ -223,7 +223,7 @@ func (r *cloudUserRolesResource) Update(ctx context.Context, req resource.Update
 	ctx = r.AuthContext(ctx)
 
 	roles, httpResponse, err := r.Services.CloudUsers.ReplaceRoles(ctx, plan.UserId.ValueString(), plan.RolesToApi())
-	if !handleCloudUserRolesResponse("Error setting the roles of Nexus Repository Cloud user", plan, err, httpResponse, &resp.Diagnostics) {
+	if !handleCloudUserRolesResponse("Error setting the roles of Sonatype Nexus Repository Cloud user", plan, err, httpResponse, &resp.Diagnostics) {
 		return
 	}
 	plan.MapRolesFromApi(roles)
@@ -254,10 +254,10 @@ func (r *cloudUserRolesResource) Delete(ctx context.Context, req resource.Delete
 	_, httpResponse, err := r.Services.CloudUsers.ReplaceRoles(ctx, state.UserId.ValueString(), []string{})
 	// A user that no longer exists has no roles left to remove.
 	if err != nil && httpResponse != nil && errors.IsNotFound(httpResponse.StatusCode) {
-		tflog.Info(ctx, fmt.Sprintf("Nexus Repository Cloud user %q no longer exists, so has no roles to remove", state.UserId.ValueString()))
+		tflog.Info(ctx, fmt.Sprintf("Sonatype Nexus Repository Cloud user %q no longer exists, so has no roles to remove", state.UserId.ValueString()))
 		return
 	}
-	handleCloudUserRolesResponse("Error removing the roles of Nexus Repository Cloud user", state, err, httpResponse, &resp.Diagnostics)
+	handleCloudUserRolesResponse("Error removing the roles of Sonatype Nexus Repository Cloud user", state, err, httpResponse, &resp.Diagnostics)
 }
 
 // ImportState imports the roles of an existing user, identified as <realm>/<user_id>. Read then fills in the roles.
@@ -280,16 +280,16 @@ func (r *cloudUserRolesResource) ImportState(ctx context.Context, req resource.I
 // succeeded.
 func (r *cloudUserRolesResource) updateStatus(ctx context.Context, m model.CloudUserRolesModel, diags *diag.Diagnostics) bool {
 	httpResponse, err := r.Services.CloudUsers.UpdateStatus(ctx, m.UserId.ValueString(), m.Status.ValueString())
-	return handleCloudUserResponse("Error setting the status of Nexus Repository Cloud user", "OAuth2 users", http.StatusNoContent, m, err, httpResponse, diags)
+	return handleCloudUserResponse("Error setting the status of Sonatype Nexus Repository Cloud user", "OAuth2 users", http.StatusNoContent, m, err, httpResponse, diags)
 }
 
-// userExists adds an error to diags and returns false unless Nexus Repository Cloud reports the user userId in
+// userExists adds an error to diags and returns false unless Sonatype Nexus Repository Cloud reports the user userId in
 // realm.
 func (r *cloudUserRolesResource) userExists(ctx context.Context, realm, userId string, diags *diag.Diagnostics) bool {
 	user, httpResponse, err := r.Services.CloudUsers.GetUser(ctx, realm, userId)
 	if err != nil {
 		errors.HandleAPIError(
-			"Error reading Nexus Repository Cloud user",
+			"Error reading Sonatype Nexus Repository Cloud user",
 			&err,
 			httpResponse,
 			diags,

@@ -38,7 +38,7 @@ const (
 	cloudUserRolesPath  = cloudUserPath + "/roles"
 	cloudOAuth2UserPath = "/service/rest/v1/security/oauth2/users/" + cloudUserId
 
-	// cloudUserBody is a user shaped like a Nexus Repository Cloud response.
+	// cloudUserBody is a user shaped like a Sonatype Nexus Repository Cloud response.
 	cloudUserBody = `{
   "userId" : "jane.doe@example.com",
   "firstName" : "Jane",
@@ -51,7 +51,7 @@ const (
   "externalRoles" : [ ]
 }`
 
-	// cloudUserListBody is a user list shaped like a Nexus Repository Cloud response. Its first user's ID contains
+	// cloudUserListBody is a user list shaped like a Sonatype Nexus Repository Cloud response. Its first user's ID contains
 	// cloudUserId, so a userId search for cloudUserId matches it as well.
 	cloudUserListBody = `[ {
   "userId" : "jane.doe@example.com.example.org",
@@ -65,7 +65,7 @@ const (
   "externalRoles" : [ "external-role" ]
 }, ` + cloudUserBody + ` ]`
 
-	// cloudUserRolesBody is a user roles response shaped like a Nexus Repository Cloud response.
+	// cloudUserRolesBody is a user roles response shaped like a Sonatype Nexus Repository Cloud response.
 	cloudUserRolesBody = `{
   "userId" : "jane.doe@example.com",
   "roles" : [ "nx-anonymous", "example-role" ],
@@ -73,7 +73,7 @@ const (
 }`
 )
 
-// cloudUserRequest is one request received by the fake Nexus Repository Cloud server of the user tests. Unlike
+// cloudUserRequest is one request received by the fake Sonatype Nexus Repository Cloud server of the user tests. Unlike
 // cloudRequest it records the query, which carries the realm and the user ID search.
 type cloudUserRequest struct {
 	Method string
@@ -82,7 +82,7 @@ type cloudUserRequest struct {
 	Body   string
 }
 
-// newCloudUserTestService returns a Cloud users adapter pointed at a fake Nexus Repository Cloud server that
+// newCloudUserTestService returns a Cloud users adapter pointed at a fake Sonatype Nexus Repository Cloud server that
 // answers every request with status and body, and a function returning the requests the server received.
 func newCloudUserTestService(t *testing.T, status int, body string) (*cloudUserServiceCloud, func() []cloudUserRequest) {
 	t.Helper()
@@ -126,7 +126,7 @@ func assertCloudExampleUser(t *testing.T, user *sonatyperepoV382.ApiUser) {
 	assert.Empty(t, user.ExternalRoles)
 }
 
-// TestCloudUserRealms pins the realm that Nexus Repository Cloud users are in, and the source the users API
+// TestCloudUserRealms pins the realm that Sonatype Nexus Repository Cloud users are in, and the source the users API
 // reports for it. Only the realm is accepted: the source is not a realm.
 func TestCloudUserRealms(t *testing.T) {
 	assert.Equal(t, []string{"OAuth2Realm"}, AllCloudUserRealms())

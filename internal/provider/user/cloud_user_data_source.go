@@ -60,11 +60,11 @@ func (d *cloudUserDataSource) Schema(_ context.Context, req datasource.SchemaReq
 		stringvalidator.OneOf(common.AllCloudUserRealms()...),
 	)
 	attributes["user_id"] = schema.DataSourceRequiredString(
-		"The user ID of the user, exactly as Nexus Repository Cloud reports it (see the `sonatyperepo_cloud_users` data source).",
+		"The user ID of the user, exactly as Sonatype Nexus Repository Cloud reports it (see the `sonatyperepo_cloud_users` data source).",
 	)
 
 	resp.Schema = tfschema.Schema{
-		MarkdownDescription: "Use this data source to read an existing Nexus Repository Cloud user, by realm and user ID.\n\n" +
+		MarkdownDescription: "Use this data source to read an existing Sonatype Nexus Repository Cloud user, by realm and user ID.\n\n" +
 			cloudOnlyNote + "\n\n" +
 			cloudEarlyAccessNote + "\n\n" +
 			cloudUserInvitedNote + " Until then, reading this data source fails with an error saying so.",
@@ -91,7 +91,7 @@ func (d *cloudUserDataSource) Read(ctx context.Context, req datasource.ReadReque
 	user, httpResponse, err := d.Services.CloudUsers.GetUser(ctx, realm, userId)
 	if err != nil {
 		errors.HandleAPIError(
-			"Unable to read Nexus Repository Cloud user",
+			"Unable to read Sonatype Nexus Repository Cloud user",
 			&err,
 			httpResponse,
 			&resp.Diagnostics,

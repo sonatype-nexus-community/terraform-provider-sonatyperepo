@@ -36,7 +36,7 @@ const (
 	cloudNugetProxyPath      = "/service/rest/v1/repositories/nuget/proxy"
 	cloudNugetProxyRepoPath  = cloudNugetProxyPath + "/example-nuget-proxy"
 
-	// cloudNugetGroupBody is a NuGet group repository as Nexus Repository Cloud returns it: storage
+	// cloudNugetGroupBody is a NuGet group repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName and no writePolicy.
 	cloudNugetGroupBody = `{
 	  "name" : "example-nuget-group",
@@ -52,7 +52,7 @@ const (
 	  }
 	}`
 
-	// cloudNugetHostedBody is a NuGet hosted repository as Nexus Repository Cloud returns it:
+	// cloudNugetHostedBody is a NuGet hosted repository as Sonatype Nexus Repository Cloud returns it:
 	// storage has no blobStoreName.
 	cloudNugetHostedBody = `{
 	  "name" : "example-nuget-hosted",
@@ -72,7 +72,7 @@ const (
 	  }
 	}`
 
-	// cloudNugetProxyBody is a NuGet proxy repository as Nexus Repository Cloud returns it: storage
+	// cloudNugetProxyBody is a NuGet proxy repository as Sonatype Nexus Repository Cloud returns it: storage
 	// has no blobStoreName, httpClient.authentication has no preemptive, nugetProxy has the symbol
 	// server attributes, and the inline firewall mode is QUARANTINE.
 	cloudNugetProxyBody = `{
@@ -136,7 +136,7 @@ const (
 	  "nugetProxy" : { }
 	}`
 
-	// cloudNugetGroupRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudNugetGroupRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudNugetGroupFromState: no blobStoreName, no writePolicy.
 	cloudNugetGroupRequestBody = `{
 		"name": "example-nuget-group",
@@ -145,7 +145,7 @@ const (
 		"group": {"memberNames": ["example-nuget-hosted", "example-nuget-proxy"]}
 	}`
 
-	// cloudNugetHostedRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudNugetHostedRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudNugetHostedFromState: no blobStoreName.
 	cloudNugetHostedRequestBody = `{
 		"name": "example-nuget-hosted",
@@ -155,7 +155,7 @@ const (
 		"component": {"proprietaryComponents": true}
 	}`
 
-	// cloudNugetProxyRequestBody is what the provider sends to Nexus Repository Cloud for
+	// cloudNugetProxyRequestBody is what the provider sends to Sonatype Nexus Repository Cloud for
 	// cloudNugetProxyFromState with the QUARANTINE firewall mode: no blobStoreName, writePolicy
 	// or preemptive, no symbol server attributes, and routingRule sent as routingRuleName.
 	cloudNugetProxyRequestBody = `{
