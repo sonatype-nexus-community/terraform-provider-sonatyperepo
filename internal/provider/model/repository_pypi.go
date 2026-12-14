@@ -60,7 +60,34 @@ func (m *RepositoryPyPiHostedModel) ToApiUpdateModel() sonatyperepo.PypiHostedRe
 // --------------------------------------------
 type RepositoryPyPiProxyModel struct {
 	RepositoryProxyModel
+	Pypi                       PyPiProxyAttributesModel                 `tfsdk:"pypi"`
 	FirewallAuditAndQuarantine *FirewallAuditAndQuarantineWithPccsModel `tfsdk:"repository_firewall"`
+}
+
+// PyPiProxyAttributesModel holds the PyPI specific attributes of a PyPI Proxy Repository (GH-590)
+type PyPiProxyAttributesModel struct {
+	RemoteIndexPath types.String `tfsdk:"remote_index_path"`
+}
+
+// MapFromApi maps the Remote Index Path (pypi.suffix on NXRM 3.97+). Where the API does not return it
+// (NXRM before 3.97, or Sonatype Nexus Repository Cloud) the value already held (the plan or prior
+// state) is kept, falling back to the default of NXRM for an import.
+func (m *PyPiProxyAttributesModel) MapFromApi(api *sonatyperepo.PyPiProxyAttributes) {
+	if api.IndexPath != nil && *api.IndexPath != "" {
+		m.RemoteIndexPath = types.StringValue(*api.IndexPath)
+		return
+	}
+	if m.RemoteIndexPath.IsNull() || m.RemoteIndexPath.IsUnknown() {
+		m.RemoteIndexPath = types.StringValue(common.DEFAULT_PYPI_REMOTE_INDEX_PATH)
+	}
+}
+
+func (m *PyPiProxyAttributesModel) MapToApi(api *sonatyperepo.PyPiProxyAttributes) {
+	if m.RemoteIndexPath.IsNull() || m.RemoteIndexPath.IsUnknown() {
+		api.IndexPath = nil
+		return
+	}
+	api.IndexPath = m.RemoteIndexPath.ValueStringPointer()
 }
 
 func (m *RepositoryPyPiProxyModel) MapMissingApiFieldsFromPlan(planModel RepositoryPyPiProxyModel) {
@@ -99,6 +126,9 @@ func (m *RepositoryPyPiProxyModel) FromApiModel(api sonatyperepo.PyPiProxyApiRep
 		}
 	}
 
+	// PyPI Specific
+	m.Pypi.MapFromApi(&api.Pypi)
+
 	// Firewall Audit and Quarantine (with PCCS)
 	if m.FirewallAuditAndQuarantine != nil && api.Pypi.RemoveQuarantined {
 		m.FirewallAuditAndQuarantine.PccsEnabled = types.BoolValue(api.Pypi.RemoveQuarantined)
@@ -115,6 +145,7 @@ func (m *RepositoryPyPiProxyModel) ToApiCreateModel() sonatyperepo.PypiProxyRepo
 		},
 		Pypi: &sonatyperepo.PyPiProxyAttributes{},
 	}
+	m.Pypi.MapToApi(apiModel.Pypi)
 	m.Storage.MapToApi(&apiModel.Storage)
 	if m.Cleanup != nil {
 		mapCleanupToApi(m.Cleanup, apiModel.Cleanup)

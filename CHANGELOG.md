@@ -4,6 +4,7 @@
 
 ENHANCEMENTS:
 * Added support for Sonatype Nexus Repository 3.99.x [GH-554]
+* `sonatyperepo_repository_pypi_proxy` has a new `pypi.remote_index_path` attribute, the _Remote Index Path_ (`pypi.suffix`) of a PyPI proxy [GH-590] - it allows a PyPI proxy to front an index that does not serve `/simple`, such as the PyTorch wheel indexes. It defaults to `/simple`, is read back so a change made outside Terraform shows as drift, and is no longer reset to `/simple` by an update. It requires Sonatype Nexus Repository 3.97.0 or later: on earlier versions a value other than the default is ignored, with a plan warning. On Sonatype Nexus Repository Cloud it is ignored, with a plan warning
 
 NOTES:
 * Tested against [Sonatype Nexus Repository Manager 3.99.0](https://help.sonatype.com/en/sonatype-nexus-repository-3-99-0-release-notes.html) [GH-554] - no provider code changes were required. NXRM 3.99 uses the existing v397 API client generation, updated to v397.99.0

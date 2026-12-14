@@ -221,6 +221,12 @@ func (s *SystemVersion) SupportsInlineFirewall() bool {
 	return s.NewerThan(3, 94, 0, 0)
 }
 
+// SupportsPypiRemoteIndexPath reports whether PyPI proxy Repositories have a Remote Index Path
+// (`pypi.suffix`), which was introduced in NXRM 3.97.0 (GH-590).
+func (s *SystemVersion) SupportsPypiRemoteIndexPath() bool {
+	return s.NewerThan(3, 96, 127, 127)
+}
+
 // FirewallMode represents the inline `firewall.mode` value supported by NXRM 3.94+
 // proxy repository APIs, replacing the separate Capability-based firewall configuration.
 type FirewallMode string

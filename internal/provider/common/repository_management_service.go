@@ -817,16 +817,32 @@ func (s *repositoryManagementServiceV382) UpdatePypiHostedRepository(ctx context
 	return s.client.RepositoryManagementAPI.UpdatePypiHostedRepository(ctx, repositoryName).Body(body).Execute()
 }
 
+// withoutPypiIndexPath drops the Remote Index Path (pypi.suffix needs NXRM 3.97.0+; GH-590). Earlier versions
+// call it pypi.indexPath, which is deliberately neither sent nor read, so that it is ignored consistently.
+func withoutPypiIndexPath(body sonatyperepoV382.PypiProxyRepositoryApiRequest) sonatyperepoV382.PypiProxyRepositoryApiRequest {
+	if body.Pypi != nil {
+		pypi := *body.Pypi
+		pypi.IndexPath = nil
+		body.Pypi = &pypi
+	}
+	return body
+}
+
 func (s *repositoryManagementServiceV382) CreatePypiProxyRepository(ctx context.Context, body sonatyperepoV382.PypiProxyRepositoryApiRequest, firewallMode *FirewallMode) (*http.Response, error) {
+	body = withoutPypiIndexPath(body)
 	return s.client.RepositoryManagementAPI.CreatePypiProxyRepository(ctx).Body(body).Execute()
 }
 
 func (s *repositoryManagementServiceV382) GetPypiProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.PyPiProxyApiRepository, *FirewallMode, *http.Response, error) {
 	apiResponse, httpResponse, err := s.client.RepositoryManagementAPI.GetPypiProxyRepository(ctx, repositoryName).Execute()
+	if apiResponse != nil {
+		apiResponse.Pypi.IndexPath = nil
+	}
 	return apiResponse, nil, httpResponse, err
 }
 
 func (s *repositoryManagementServiceV382) UpdatePypiProxyRepository(ctx context.Context, repositoryName string, body sonatyperepoV382.PypiProxyRepositoryApiRequest, firewallMode *FirewallMode) (*http.Response, error) {
+	body = withoutPypiIndexPath(body)
 	return s.client.RepositoryManagementAPI.UpdatePypiProxyRepository(ctx, repositoryName).Body(body).Execute()
 }
 
@@ -2538,6 +2554,7 @@ func (s *repositoryManagementServiceV395) UpdatePypiHostedRepository(ctx context
 }
 
 func (s *repositoryManagementServiceV395) CreatePypiProxyRepository(ctx context.Context, body sonatyperepoV382.PypiProxyRepositoryApiRequest, firewallMode *FirewallMode) (*http.Response, error) {
+	body = withoutPypiIndexPath(body)
 	var v395Body sonatyperepoV395.PypiProxyRepositoryApiRequest
 	if err := jsonBridge(body, &v395Body); err != nil {
 		return nil, err
@@ -2562,10 +2579,12 @@ func (s *repositoryManagementServiceV395) GetPypiProxyRepository(ctx context.Con
 	if err := jsonBridge(apiV395, &result); err != nil {
 		return nil, nil, httpResponse, err
 	}
+	result.Pypi.IndexPath = nil
 	return &result, firewallMode, httpResponse, nil
 }
 
 func (s *repositoryManagementServiceV395) UpdatePypiProxyRepository(ctx context.Context, repositoryName string, body sonatyperepoV382.PypiProxyRepositoryApiRequest, firewallMode *FirewallMode) (*http.Response, error) {
+	body = withoutPypiIndexPath(body)
 	var v395Body sonatyperepoV395.PypiProxyRepositoryApiRequest
 	if err := jsonBridge(body, &v395Body); err != nil {
 		return nil, err

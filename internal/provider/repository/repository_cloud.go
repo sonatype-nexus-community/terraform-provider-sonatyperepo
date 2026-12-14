@@ -28,6 +28,7 @@ import (
 	tfschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/defaults"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/repository/format"
@@ -85,6 +86,8 @@ func cloudIgnoredWarning(attributePath string) string {
 var (
 	pathBlobStoreName = path.Root("storage").AtName("blob_store_name")
 	pathPreemptive    = path.Root("http_client").AtName("authentication").AtName("preemptive")
+
+	pathPypiRemoteIndexPath = path.Root("pypi").AtName("remote_index_path")
 )
 
 // cloudIgnoredAttributes lists every repository attribute the Sonatype Nexus Repository Cloud REST API has no field for
@@ -121,6 +124,13 @@ var cloudIgnoredAttributes = []cloudIgnoredAttribute{
 		},
 		types:         []format.RepositoryType{format.REPO_TYPE_PROXY},
 		warning:       cloudIgnoredWarning("http_client.authentication.preemptive"),
+	},
+	{
+		// The Sonatype Nexus Repository Cloud PyPI proxy API does not return pypi.suffix (the Remote Index Path)
+		path:    pathPypiRemoteIndexPath,
+		formats: []string{common.REPO_FORMAT_PYPI},
+		types:   []format.RepositoryType{format.REPO_TYPE_PROXY},
+		warning: cloudIgnoredWarning("pypi.remote_index_path"),
 	},
 	{
 		// A PyPI proxy takes preemptive authentication, but does not return it
@@ -162,6 +172,7 @@ func (r *repositoryResource) ModifyPlan(ctx context.Context, req resource.Modify
 
 	if !r.IsCloud() {
 		r.checkBlobStoreName(ctx, req.Config, &resp.Diagnostics)
+		r.warnPypiRemoteIndexPathUnsupported(ctx, req.Config, &resp.Diagnostics)
 		return
 	}
 
@@ -179,6 +190,25 @@ func (r *repositoryResource) ModifyPlan(ctx context.Context, req resource.Modify
 		}
 		resp.Diagnostics.AddAttributeWarning(a.path, CLOUD_IGNORED_SUMMARY, a.warning)
 	}
+}
+
+// warnPypiRemoteIndexPathUnsupported adds a warning to diags when pypi.remote_index_path is configured to a value
+// other than the default on a PyPI proxy, for a version of Sonatype Nexus Repository before 3.97.0, which has no
+// pypi.suffix: the value is then neither sent nor read (GH-590). It does nothing until the provider is configured,
+// because the version is not known before then.
+func (r *repositoryResource) warnPypiRemoteIndexPathUnsupported(ctx context.Context, config tfsdk.Config, diags *diag.Diagnostics) {
+	if r.RepositoryFormat.Key() != common.REPO_FORMAT_PYPI || r.RepositoryType != format.REPO_TYPE_PROXY ||
+		!r.IsConfigured() || r.NxrmVersion.SupportsPypiRemoteIndexPath() {
+		return
+	}
+	var configured types.String
+	if d := config.GetAttribute(ctx, pathPypiRemoteIndexPath, &configured); d.HasError() ||
+		configured.IsNull() || configured.IsUnknown() || configured.ValueString() == common.DEFAULT_PYPI_REMOTE_INDEX_PATH {
+		return
+	}
+	diags.AddAttributeWarning(pathPypiRemoteIndexPath, "Ignored on this version of Sonatype Nexus Repository",
+		fmt.Sprintf("pypi.remote_index_path requires Sonatype Nexus Repository 3.97.0 or later and is ignored on %s. "+
+			"Its value is kept in Terraform state, but has no effect on the Repository.", r.NxrmVersion.SemVerString()))
 }
 
 // checkBlobStoreName adds an error to diags when the configuration has a storage block without
