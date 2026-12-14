@@ -1,6 +1,6 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
-## 1.23.0 Dec 07, 2026
+## 1.23.0 Dec 08, 2026
 
 UPGRADE NOTES:
 * `storage.blob_store_name` is now `Optional` in the schema of every repository resource, so that the same configuration works on self-hosted Sonatype Nexus Repository and on Sonatype Nexus Repository Cloud [GH-560]. For self-hosted Sonatype Nexus Repository it is still required, but its presence is now checked when Terraform plans, not by the schema: `terraform validate` alone no longer reports a missing `blob_store_name`, and a plan without it fails with `Missing blob_store_name`. Configurations that set it are unaffected
