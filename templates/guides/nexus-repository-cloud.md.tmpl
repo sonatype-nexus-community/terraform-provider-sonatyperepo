@@ -384,6 +384,7 @@ Sonatype Nexus Repository Cloud does not support the repository attributes below
 | `maven.content_disposition` | `sonatyperepo_repository_maven2_hosted`, `sonatyperepo_repository_maven2_proxy`, and the deprecated `sonatyperepo_repository_maven_hosted` and `sonatyperepo_repository_maven_proxy` | Ignored. Warning when set to a value other than the default, `ATTACHMENT`. |
 | `raw.content_disposition` | `sonatyperepo_repository_raw_hosted`, `sonatyperepo_repository_raw_proxy`, `sonatyperepo_repository_raw_group` | Ignored. The attribute is required and has no default, so a Raw repository always gets the warning. |
 | `http_client.authentication.preemptive` | Every proxy repository resource except Conda, Maven, PyPI and Terraform | Ignored. Warning when set to `true`. |
+| `pypi.remote_index_path` | `sonatyperepo_repository_pypi_proxy` | Ignored. Warning when set to a value other than the default, `/simple`. |
 | `http_client.authentication.preemptive` | `sonatyperepo_repository_pypi_proxy` | Sent to Sonatype Nexus Repository Cloud, which does not return it. No warning. |
 
 For the Maven and Terraform proxy repositories, `http_client.authentication.preemptive` works as on self-hosted Sonatype Nexus Repository.

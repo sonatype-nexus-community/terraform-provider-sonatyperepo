@@ -26,6 +26,7 @@ const (
 	DEFAULT_PROXY_NEGATIVE_CACHE_ENABLED                     bool   = true
 	DEFAULT_PROXY_NEGATIVE_CACHE_TTL                         int64  = 1440
 	DEFAULT_PROXY_PREEMPTIVE_PULL                            bool   = false
+	DEFAULT_PYPI_REMOTE_INDEX_PATH                           string = "/simple"
 	DEFAULT_HTTP_CLIENT_AUTO_BLOCK                           bool   = true
 	DEFAULT_HTTP_CLIENT_BLOCKED                              bool   = false
 	DEFAULT_HTTP_CLIENT_CONNECTION_ENABLE_CIRCULAR_REDIRECTS bool   = false

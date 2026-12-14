@@ -1521,10 +1521,23 @@ func (s *repositoryManagementServiceV397) CreatePypiProxyRepository(ctx context.
 		return nil, err
 	}
 	v397Body.RoutingRuleName = body.RoutingRule
+	setPypiSuffixFromIndexPath(&v397Body, body)
 	if firewallMode != nil {
 		v397Body.Firewall = &sonatyperepoV397.FirewallAttributes{Mode: (*string)(firewallMode)}
 	}
 	return s.client.RepositoryManagementAPI.CreatePypiProxyRepository(ctx).PypiProxyRepositoryApiRequest(v397Body).Execute()
+}
+
+// setPypiSuffixFromIndexPath sends the Remote Index Path (held as indexPath in the common model) as pypi.suffix.
+// The request takes the field from the JSON bridge only if names match, and they do not (GH-590).
+func setPypiSuffixFromIndexPath(dst *sonatyperepoV397.PypiProxyRepositoryApiRequest, src sonatyperepoV382.PypiProxyRepositoryApiRequest) {
+	if src.Pypi == nil || src.Pypi.IndexPath == nil {
+		return
+	}
+	if dst.Pypi == nil {
+		dst.Pypi = &sonatyperepoV397.PyPiProxyAttributes{}
+	}
+	dst.Pypi.Suffix = src.Pypi.IndexPath
 }
 
 func (s *repositoryManagementServiceV397) GetPypiProxyRepository(ctx context.Context, repositoryName string) (*sonatyperepoV382.PyPiProxyApiRepository, *FirewallMode, *http.Response, error) {
@@ -1540,6 +1553,8 @@ func (s *repositoryManagementServiceV397) GetPypiProxyRepository(ctx context.Con
 	if err := jsonBridge(apiV397, &result); err != nil {
 		return nil, nil, httpResponse, err
 	}
+	// pypi.suffix (3.97+) is the Remote Index Path, which the common model holds as indexPath
+	result.Pypi.IndexPath = apiV397.Pypi.Suffix
 	return &result, firewallMode, httpResponse, nil
 }
 
@@ -1549,6 +1564,7 @@ func (s *repositoryManagementServiceV397) UpdatePypiProxyRepository(ctx context.
 		return nil, err
 	}
 	v397Body.RoutingRuleName = body.RoutingRule
+	setPypiSuffixFromIndexPath(&v397Body, body)
 	if firewallMode != nil {
 		v397Body.Firewall = &sonatyperepoV397.FirewallAttributes{Mode: (*string)(firewallMode)}
 	}

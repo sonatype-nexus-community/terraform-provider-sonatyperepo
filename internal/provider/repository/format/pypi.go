@@ -18,17 +18,23 @@ package format
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"terraform-provider-sonatyperepo/internal/provider/common"
 	"terraform-provider-sonatyperepo/internal/provider/model"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	tfschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectdefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	sonatyperepo "github.com/sonatype-nexus-community/nexus-repo-api-client-go/v3"
+	"github.com/sonatype-nexus-community/terraform-provider-shared/schema"
 )
 
 type PyPiRepositoryFormat struct {
@@ -183,7 +189,37 @@ func (f *PyPiRepositoryFormatProxy) DoImportRequest(repositoryName string, apiCl
 }
 
 func (f *PyPiRepositoryFormatProxy) FormatSchemaAttributes() map[string]tfschema.Attribute {
-	return commonProxySchemaAttributes(f.SupportsRepositoryFirewall(), f.SupportsRepositoryFirewallPccs(), f.SupportsPreemptiveAuthentication())
+	additionalAttributes := commonProxySchemaAttributes(f.SupportsRepositoryFirewall(), f.SupportsRepositoryFirewallPccs(), f.SupportsPreemptiveAuthentication())
+	maps.Copy(additionalAttributes, pypiProxySchemaAttributes())
+	return additionalAttributes
+}
+
+// pypiProxySchemaAttributes defines `pypi`, the PyPI specific configuration of a proxy (GH-590).
+// NXRM 3.97+ always has a Remote Index Path (/simple unless set), so `pypi` is Computed with a
+// matching default, and `remote_index_path` defaults to the same - a configuration that omits either
+// plans no changes, while a value changed outside Terraform shows as drift.
+func pypiProxySchemaAttributes() map[string]tfschema.Attribute {
+	thisAttr := schema.ResourceComputedOptionalSingleNestedAttribute(
+		"PyPI specific configuration for this Repository",
+		map[string]tfschema.Attribute{
+			"remote_index_path": schema.ResourceOptionalStringWithDefault(
+				"Remote Index Path: the suffix appended to the Remote URL to reach the PyPI Simple API (NXRM `pypi.suffix`), "+
+					"for a remote index that does not serve `/simple` (for example `/cpu` with a Remote URL of `https://download.pytorch.org/whl`). "+
+					"Requires Sonatype Nexus Repository 3.97.0 or later - ignored, with a warning, on earlier versions",
+				common.DEFAULT_PYPI_REMOTE_INDEX_PATH,
+			),
+		},
+	)
+	thisAttr.Default = objectdefault.StaticValue(types.ObjectValueMust(
+		map[string]attr.Type{"remote_index_path": types.StringType},
+		map[string]attr.Value{"remote_index_path": types.StringValue(common.DEFAULT_PYPI_REMOTE_INDEX_PATH)},
+	))
+	thisAttr.PlanModifiers = []planmodifier.Object{
+		objectplanmodifier.UseStateForUnknown(),
+	}
+	return map[string]tfschema.Attribute{
+		"pypi": thisAttr,
+	}
 }
 
 // PyPI proxy is one of only three formats (alongside Maven and Terraform) whose NXRM API
