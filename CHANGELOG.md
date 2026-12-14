@@ -1,10 +1,13 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
-## 1.24.0 (Unreleased)
+## 1.24.0 Dec 14, 2026
 
 ENHANCEMENTS:
 * Added support for Sonatype Nexus Repository 3.99.x [GH-554]
 * `sonatyperepo_repository_pypi_proxy` has a new `pypi.remote_index_path` attribute, the _Remote Index Path_ (`pypi.suffix`) of a PyPI proxy [GH-590] - it allows a PyPI proxy to front an index that does not serve `/simple`, such as the PyTorch wheel indexes. It defaults to `/simple`, is read back so a change made outside Terraform shows as drift, and is no longer reset to `/simple` by an update. It requires Sonatype Nexus Repository 3.97.0 or later: on earlier versions a value other than the default is ignored, with a plan warning. On Sonatype Nexus Repository Cloud it is ignored, with a plan warning
+
+BUG FIXES:
+* `sonatyperepo_security_saml` failed to read with `json: unknown field "authnRequestSigning"` on Sonatype Nexus Repository 3.99 [GH-553] - resolved by updating the API client to v397.99.0. The `authnRequestSigning` setting is not yet exposed by the provider, and existing values are left unchanged
 
 NOTES:
 * Tested against [Sonatype Nexus Repository Manager 3.99.0](https://help.sonatype.com/en/sonatype-nexus-repository-3-99-0-release-notes.html) [GH-554] - no provider code changes were required. NXRM 3.99 uses the existing v397 API client generation, updated to v397.99.0
