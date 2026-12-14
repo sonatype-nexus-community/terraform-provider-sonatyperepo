@@ -25,6 +25,7 @@ NOTES:
 * Sonatype Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its API can differ from that of any released self-hosted version
 * Tested against [Sonatype Nexus Repository Manager 3.99.0](https://help.sonatype.com/en/sonatype-nexus-repository-3-99-0-release-notes.html) [GH-554] - no provider code changes were required. NXRM 3.99 uses the existing v397 API client generation, updated to v397.99.0
 * Added the `nexus-cloud-api-client-go` dependency (v1.202649.1), used only in Cloud mode [GH-559]
+* Dependency updates
 
 ## 1.22.2 Dec 05, 2026
 
