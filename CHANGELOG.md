@@ -1,5 +1,14 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
+## 1.24.0 (Unreleased)
+
+ENHANCEMENTS:
+* Added support for Sonatype Nexus Repository 3.99.x [GH-554]
+
+NOTES:
+* Tested against [Sonatype Nexus Repository Manager 3.99.0](https://help.sonatype.com/en/sonatype-nexus-repository-3-99-0-release-notes.html) [GH-554] - no provider code changes were required. NXRM 3.99 uses the existing v397 API client generation, updated to v397.99.0
+* Dependency updates
+
 ## 1.23.0 Dec 08, 2026
 
 UPGRADE NOTES:
