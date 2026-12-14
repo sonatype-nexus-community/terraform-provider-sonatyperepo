@@ -141,7 +141,8 @@ jobs:
             matrix:
                 nxrm:
                     - '3.89.1-02' # First version tested HA against
-                    - '3.98.1-01' # LATEST
+                    - '3.98.1-01'
+                    - '3.99.0-15' # LATEST
                 terraform:
                     # - '1.14.x'
                     # - '1.15.x'
