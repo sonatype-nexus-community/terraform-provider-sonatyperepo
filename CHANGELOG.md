@@ -1,6 +1,15 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
-## 1.23.0 (Unreleased)
+## 1.24.0 (Unreleased)
+
+ENHANCEMENTS:
+* Added support for Sonatype Nexus Repository 3.99.x [GH-554]
+
+NOTES:
+* Tested against [Sonatype Nexus Repository Manager 3.99.0](https://help.sonatype.com/en/sonatype-nexus-repository-3-99-0-release-notes.html) [GH-554] - no provider code changes were required. NXRM 3.99 uses the existing v397 API client generation, updated to v397.99.0
+* Dependency updates
+
+## 1.23.0 Dec 08, 2026
 
 UPGRADE NOTES:
 * `storage.blob_store_name` is now `Optional` in the schema of every repository resource, so that the same configuration works on self-hosted Sonatype Nexus Repository and on Sonatype Nexus Repository Cloud [GH-560]. For self-hosted Sonatype Nexus Repository it is still required, but its presence is now checked when Terraform plans, not by the schema: `terraform validate` alone no longer reports a missing `blob_store_name`, and a plan without it fails with `Missing blob_store_name`. Configurations that set it are unaffected
@@ -14,18 +23,13 @@ FEATURES:
 * New provider attribute `cloud_mode` (`auto`, `on` or `off`, default `auto`) and environment variable `NXRM_CLOUD_MODE` [GH-558] - Cloud mode is decided by `cloud_mode` if it is `on` or `off`, otherwise by `NXRM_CLOUD_MODE` if it is `on` or `off`, otherwise it is on when the host of `url` matches `*.repo.sonatype.app`. `off` always wins over this automatic detection. Setting `on` for another host is allowed, with a warning
 * New provider attribute `bearer_token` (sensitive) and environment variable `NXRM_SERVER_BEARER_TOKEN` [GH-562] - authenticate with a bearer token, for example a Service Account Token, sent as `Authorization: Bearer <token>` to any Sonatype Nexus Repository server. It cannot be combined with `username` and `password`. Bearer-token rate limits apply. A Service Account Token can also be used with `username` set to the service account name and `password` to the token
 
-ENHANCEMENTS:
-* Added support for Sonatype Nexus Repository 3.99.x [GH-554]
-
 DOCUMENTATION:
 * New _Sonatype Nexus Repository Cloud_ guide: what is supported and not supported (generated from the provider's Sonatype Nexus Repository Cloud support registry), how Cloud mode is chosen, authentication, repositories, users, version handling and troubleshooting [GH-563]. The documentation page of each resource and data source that is not supported for Sonatype Nexus Repository Cloud carries a _Not supported for Sonatype Nexus Repository Cloud_ note [GH-561]
 
 NOTES:
 * **Early Access:** support for Sonatype Nexus Repository Cloud is released as early access in v1.23.0. The resources and attributes listed as Supported are implemented, but the project does not run its acceptance tests against Sonatype Nexus Repository Cloud, so behaviour, schema and diagnostics may change in later releases as we gather feedback. Please report problems at https://github.com/sonatype-nexus-community/terraform-provider-sonatyperepo/issues. [GH-551]
 * Sonatype Nexus Repository Cloud may run ahead of the latest self-hosted (on-premise) release, so its API can differ from that of any released self-hosted version
-* Tested against [Sonatype Nexus Repository Manager 3.99.0](https://help.sonatype.com/en/sonatype-nexus-repository-3-99-0-release-notes.html) [GH-554] - no provider code changes were required. NXRM 3.99 uses the existing v397 API client generation, updated to v397.99.0
 * Added the `nexus-cloud-api-client-go` dependency (v1.202649.1), used only in Cloud mode [GH-559]
-* Dependency updates
 
 ## 1.22.2 Dec 05, 2026
 
