@@ -60,7 +60,7 @@ func (m *RepositoryPyPiHostedModel) ToApiUpdateModel() sonatyperepo.PypiHostedRe
 // --------------------------------------------
 type RepositoryPyPiProxyModel struct {
 	RepositoryProxyModel
-	Pypi                       PyPiProxyAttributesModel                 `tfsdk:"pypi"`
+	Pypi                       *PyPiProxyAttributesModel                `tfsdk:"pypi"`
 	FirewallAuditAndQuarantine *FirewallAuditAndQuarantineWithPccsModel `tfsdk:"repository_firewall"`
 }
 
@@ -126,7 +126,10 @@ func (m *RepositoryPyPiProxyModel) FromApiModel(api sonatyperepo.PyPiProxyApiRep
 		}
 	}
 
-	// PyPI Specific
+	// PyPI Specific. Nil where state pre-dates `pypi` (provider before v1.24.0, GH-592).
+	if m.Pypi == nil {
+		m.Pypi = &PyPiProxyAttributesModel{RemoteIndexPath: types.StringNull()}
+	}
 	m.Pypi.MapFromApi(&api.Pypi)
 
 	// Firewall Audit and Quarantine (with PCCS)
@@ -145,7 +148,9 @@ func (m *RepositoryPyPiProxyModel) ToApiCreateModel() sonatyperepo.PypiProxyRepo
 		},
 		Pypi: &sonatyperepo.PyPiProxyAttributes{},
 	}
-	m.Pypi.MapToApi(apiModel.Pypi)
+	if m.Pypi != nil {
+		m.Pypi.MapToApi(apiModel.Pypi)
+	}
 	m.Storage.MapToApi(&apiModel.Storage)
 	if m.Cleanup != nil {
 		mapCleanupToApi(m.Cleanup, apiModel.Cleanup)

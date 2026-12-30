@@ -1,5 +1,10 @@
 <!-- See https://developer.hashicorp.com/terraform/plugin/best-practices/versioning#changelog-specification -->
 
+## 1.24.1 (Unreleased)
+
+BUG FIXES:
+* Fixed `sonatyperepo_repository_pypi_proxy` failing with `Value Conversion Error` (`Received null value ... Path: pypi`) on plan, apply and destroy for a PyPI proxy Repository created with Provider v1.23.x or earlier [GH-592] - v1.24.0 added the `pypi` attribute, which is absent from existing state, and the provider could not read a missing value. Existing state is now handled: the first plan after upgrading shows `pypi.remote_index_path` being added (`/simple`, or the value configured), and applying it records the value in state. Only PyPI proxy Repositories created before v1.24.0 were affected
+
 ## 1.24.0 Dec 14, 2026
 
 ENHANCEMENTS:
